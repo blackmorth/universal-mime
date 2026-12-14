@@ -1,22 +1,25 @@
 # UniversalMime
 
 Lecture **et** écriture de tout message MIME en PHP : email, HTTP/1.x, HTTP/2, HTTP/3, SIP, RTSP, MSRP
-et CPIM. PHP 8.2+ et extension `zlib` ; `openssl` pour S/MIME et le programme `gpg` pour PGP, facultatifs.
+et CPIM. PHP 8.2+ et extension `zlib`. Facultatifs : `openssl` pour S/MIME et DKIM,
+`sodium` pour DKIM en Ed25519, `intl` pour les domaines accentués, `fileinfo` pour deviner le type d'un
+fichier, et le programme `gpg` pour PGP.
 
 ## Par rapport à symfony/mime
 
-`symfony/mime` construit des emails à envoyer. UniversalMime commence là où il s'arrête :
+`symfony/mime` construit des emails à envoyer. UniversalMime le fait aussi, et va plus loin :
 
 | | symfony/mime | UniversalMime |
 |---|---|---|
-| Écrire un email | oui | oui |
+| Composer un email : adresses, images intégrées, pièces jointes | oui | oui |
+| Signer (DKIM, S/MIME, PGP) et chiffrer | oui | oui |
 | Lire un message reçu | non | oui |
 | Lire puis réécrire un message | non | oui |
 | Messages HTTP, SIP, RTSP, MSRP, CPIM | non | oui |
 | Ouvrir un email transféré, un avis de remise | non | oui |
 | Lecture depuis une socket, message par message | non | oui |
 | Déchiffrer et vérifier S/MIME et PGP | non | oui |
-| Signer (DKIM, S/MIME) et chiffrer, gabarits Twig, détection du type d'un fichier | oui | non |
+| Gabarits Twig, version texte tirée du HTML, envoi par `symfony/mailer` | oui | non |
 
 ## Lire un message
 
@@ -57,6 +60,58 @@ $message = UniversalMime::parse($stream);
 
 Le corps est délimité par `Transfer-Encoding: chunked` ou `Content-Length`, ou par la ligne de fin en MSRP.
 Sur une connexion persistante, lire le corps en entier avant d'analyser le message suivant.
+
+## Composer un email
+
+```php
+use UniversalMime\Email\{AttachedFile, Email};
+
+$email = (new Email())
+    ->from('"Dupont, Élodie" <elodie@example.com>')
+    ->to('bob@example.com', 'Équipe <equipe@example.com>')
+    ->bcc('archive@example.com')               // jamais écrit dans le message
+    ->subject('Réunion décalée')
+    ->text('Bonjour')
+    ->html('<p>Bonjour</p><img src="cid:logo.png">')
+    ->embed(AttachedFile::fromPath('/images/logo.png'))
+    ->attach(AttachedFile::fromPath('/rapports/12.pdf', 'résumé.pdf'))
+    ->header('Auto-Submitted', 'auto-generated');
+
+$raw = UniversalMime::write($email->toMessage()); // Date et Message-ID ajoutés
+
+// Pour l'envoi SMTP, que la bibliothèque ne fait pas :
+$email->envelopeSender()->toWire();               // MAIL FROM
+foreach ($email->recipients() as $recipient) {    // RCPT TO, copies cachées comprises
+    $recipient->toWire();
+}
+```
+
+`answering($message)` range l'email dans la conversation du message reçu. `Email` est immuable : garder
+la valeur rendue par chaque méthode.
+
+Les adresses d'un message reçu se lisent avec `AddressList::parse($headers->get('To')->value)->addresses()`.
+
+## Signer et chiffrer un email
+
+```php
+use UniversalMime\Security\{DkimSigner, GpgCommand, PgpEncrypter, PgpSigner, SmimeEncrypter, SmimeSigner};
+
+$message = $email->toMessage();
+
+// S/MIME : signer, puis chiffrer
+$message = (new SmimeSigner($certificatePem, $privateKeyPem, $passphrase))->sign($message);
+$message = (new SmimeEncrypter($recipientCertificatePem))->encrypt($message);
+
+// ou PGP/MIME
+$gpg = new GpgCommand('/chemin/du/trousseau');
+$message = (new PgpSigner($gpg, $fingerprint, $passphrase))->sign($message);
+$message = (new PgpEncrypter($gpg, $recipientFingerprint))->encrypt($message);
+
+// DKIM en dernier, sur le texte final
+$raw = (new DkimSigner('example.com', 'selecteur', $dkimPrivateKeyPem))->sign(UniversalMime::write($message));
+```
+
+S/MIME et PGP ne protègent que le contenu : `Subject`, `From` et `To` restent lisibles et non signés.
 
 ## Écrire un message
 
@@ -116,7 +171,7 @@ $complete = $reassembler->add($message);       // null tant qu'il manque des mor
 $chunks = (new MsrpChunker())->split($message); // à l'envoi
 ```
 
-## S/MIME et PGP
+## Déchiffrer et vérifier (S/MIME et PGP)
 
 ```php
 use UniversalMime\Security\{GpgCommand, PgpReader, SmimeReader};
@@ -171,7 +226,10 @@ $parser = ParserFactory::message(TransferEncodingRegistry::withDefaults(BrotliDe
 
 - Les parties d'un `multipart/signed` lu sont réécrites à l'octet près, et `$part->raw` donne les octets
   vérifiés.
-- S/MIME et PGP : lecture seulement, ni signature ni chiffrement. Le PGP collé dans un texte n'est pas traité.
+- S/MIME signe avec RSA ou une courbe elliptique et chiffre en AES-256-CBC. Le PGP collé dans un texte
+  n'est pas traité.
+- DKIM : signature seulement ; celle d'un email reçu n'est pas vérifiée.
+- Un email joint (`message/rfc822`) en 8bit ne peut pas être signé : le joindre en `application/octet-stream`.
 - S/MIME passe par des fichiers temporaires, lisibles par le seul utilisateur courant puis effacés.
 - Le corps décodé tient en mémoire, sans plafond : limiter la taille en amont pour des données non
   fiables, surtout compressées.

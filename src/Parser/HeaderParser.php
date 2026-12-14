@@ -37,7 +37,7 @@ final class HeaderParser implements HeaderParserInterface
             $res = $this->codec->splitField($line);
 
             $name  = trim($res['name']);
-            $value = EncodedWordDecoder::decode(rtrim($res['value'], " \t"));
+            $value = rtrim($res['value'], " \t");
 
             if ($name === '') {
                 continue;
@@ -47,7 +47,9 @@ final class HeaderParser implements HeaderParserInterface
                 continue;
             }
 
-            $headers[] = new Header($name, $value);
+            $headers[] = new Header($name, Header::holdsAddresses($name)
+                ? EncodedWordDecoder::decodeAddresses($value)
+                : EncodedWordDecoder::decode($value));
         }
 
         return new HeaderBag($headers);

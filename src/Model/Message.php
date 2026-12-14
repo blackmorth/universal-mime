@@ -50,4 +50,34 @@ final class Message
             $content->children
         );
     }
+
+    /**
+     * Contenu du message vu comme une partie, sans les headers du message lui-même.
+     */
+    public function content(): Part
+    {
+        return new Part(
+            new HeaderBag(array_values(array_filter($this->headers->headers(), self::describesContent(...)))),
+            $this->body ?? Body::fromString(''),
+            $this->parts
+        );
+    }
+
+    /**
+     * Remplace le contenu et garde les headers du message.
+     */
+    public function withReplacedContent(Part $content): self
+    {
+        $ownHeaders = array_filter($this->headers->headers(), static fn (Header $header): bool => !self::describesContent($header));
+
+        return self::withContent($this->startLine, new HeaderBag(array_values($ownHeaders)), $content);
+    }
+
+    /**
+     * Content-Length appartient au message : il donne la taille de ce qui circule.
+     */
+    private static function describesContent(Header $header): bool
+    {
+        return str_starts_with($header->lowerName(), 'content-') && $header->lowerName() !== 'content-length';
+    }
 }

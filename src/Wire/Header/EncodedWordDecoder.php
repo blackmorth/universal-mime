@@ -18,11 +18,45 @@ final class EncodedWordDecoder
 
     public static function decode(string $value): string
     {
+        return self::replaceWords($value, static fn (string $text): string => $text);
+    }
+
+    /**
+     * Décode les noms d'une liste d'adresses. Un nom qui contient une virgule ou un "<" est
+     * mis entre guillemets : laissé nu, il serait lu comme une autre adresse.
+     */
+    public static function decodeAddresses(string $value): string
+    {
+        $quote = static fn (string $text): string => '"' . addcslashes($text, '"\\') . '"';
+        $quoteIfNeeded = static fn (string $text): string => preg_match('/[()<>\[\]:;@\\\\,"]/', $text) ? $quote($text) : $text;
+
+        return preg_replace_callback(
+            '/"(?:[^"\\\\]++|\\\\.)*+"|[^"]++/s',
+            static function (array $match) use ($quote, $quoteIfNeeded): string {
+                if ($match[0][0] !== '"') {
+                    return self::replaceWords($match[0], $quoteIfNeeded);
+                }
+
+                // Interdit par la RFC 2047 §5, mais courant : un encoded-word entre guillemets.
+                return str_contains($match[0], '=?')
+                    ? $quote(self::decode(preg_replace('/\\\\(.)/s', '$1', substr($match[0], 1, -1)) ?? ''))
+                    : $match[0];
+            },
+            $value
+        ) ?? $value;
+    }
+
+    /**
+     * @param callable(string): string $present reçoit le texte d'une suite d'encoded-words voisins
+     */
+    private static function replaceWords(string $value, callable $present): string
+    {
         if (!preg_match_all(self::PATTERN, $value, $words, PREG_OFFSET_CAPTURE | PREG_SET_ORDER)) {
             return $value;
         }
 
         $result = '';
+        $run = '';
         $position = 0;
 
         // Des mots voisins de même charset sont convertis ensemble : beaucoup d'agents
@@ -45,11 +79,12 @@ final class EncodedWordDecoder
                 continue;
             }
 
-            $result .= Charset::toUtf8($pendingBytes ?? '', $pendingCharset);
+            $run .= Charset::toUtf8($pendingBytes ?? '', $pendingCharset);
 
             // L'espace entre deux encoded-words ne fait pas partie du texte.
             if (!$followsWord || $bytes === null) {
-                $result .= $between;
+                $result .= ($run === '' ? '' : $present($run)) . $between;
+                $run = '';
             }
             if ($bytes === null) {
                 $result .= $raw;
@@ -59,7 +94,9 @@ final class EncodedWordDecoder
             $pendingCharset = $charset;
         }
 
-        return $result . Charset::toUtf8($pendingBytes ?? '', $pendingCharset) . substr($value, $position);
+        $run .= Charset::toUtf8($pendingBytes ?? '', $pendingCharset);
+
+        return $result . ($run === '' ? '' : $present($run)) . substr($value, $position);
     }
 
     private static function bytes(string $encoding, string $text): ?string

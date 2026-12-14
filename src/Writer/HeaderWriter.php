@@ -24,12 +24,6 @@ use UniversalMime\Wire\Header\HeaderCodec;
 ])]
 final class HeaderWriter
 {
-    private const ADDRESS_HEADERS = [
-        'from', 'sender', 'reply-to', 'to', 'cc', 'bcc',
-        'resent-from', 'resent-sender', 'resent-to', 'resent-cc', 'resent-bcc',
-        'disposition-notification-to',
-    ];
-
     public function __construct(private readonly HeaderCodec $codec = new HeaderCodec())
     {
     }
@@ -68,7 +62,7 @@ final class HeaderWriter
 
     private function emailValue(Header $header): string
     {
-        return \in_array($header->lowerName(), self::ADDRESS_HEADERS, true)
+        return Header::holdsAddresses($header->name)
             ? EncodedWordEncoder::encodeAddresses($header->value)
             : EncodedWordEncoder::encodeText($header->value);
     }

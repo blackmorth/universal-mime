@@ -63,13 +63,17 @@ final class Part
         string $filename,
         string $mimeType = 'application/octet-stream'
     ): self {
+        // RFC 2046 §5.2.1 : un message joint ne peut pas être encodé en base64.
+        $encoding = str_starts_with(strtolower($mimeType), 'message/')
+            ? (preg_match('/[\x80-\xFF]/', $contents) ? '8bit' : '7bit')
+            : 'base64';
         $disposition = new ContentDisposition('attachment', [new Parameter('filename', $filename)]);
 
         return new self(
             new HeaderBag([
                 new Header('Content-Type', $mimeType),
                 new Header('Content-Disposition', $disposition->toHeaderValue()),
-                new Header('Content-Transfer-Encoding', 'base64'),
+                new Header('Content-Transfer-Encoding', $encoding),
             ]),
             Body::fromString($contents)
         );

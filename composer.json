@@ -8,7 +8,10 @@
     "ext-zlib": "*"
   },
   "suggest": {
-    "ext-openssl": "Déchiffrement et vérification S/MIME",
+    "ext-openssl": "S/MIME et signature DKIM",
+    "ext-sodium": "Signature DKIM avec une clé Ed25519",
+    "ext-intl": "Adresses dont le domaine n'est pas en ASCII",
+    "ext-fileinfo": "Type des pièces jointes dont l'extension est inconnue",
     "ext-iconv": "Conversion vers UTF-8 des headers écrits dans un autre charset",
     "ext-mbstring": "Conversion de charset quand iconv est absent ou ne connaît pas le charset"
   },

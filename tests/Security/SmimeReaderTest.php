@@ -6,9 +6,14 @@ namespace UniversalMime\Tests\Security;
 
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
+use UniversalMime\Email\AttachedFile;
+use UniversalMime\Email\Email;
 use UniversalMime\Exception\SecurityException;
+use UniversalMime\Exception\WriteException;
 use UniversalMime\Model\Message;
+use UniversalMime\Security\SmimeEncrypter;
 use UniversalMime\Security\SmimeReader;
+use UniversalMime\Security\SmimeSigner;
 use UniversalMime\Security\TemporaryFile;
 use UniversalMime\UniversalMime;
 
@@ -100,6 +105,47 @@ final class SmimeReaderTest extends TestCase
     {
         $this->expectException(SecurityException::class);
         (new SmimeReader())->verify(UniversalMime::parse(self::ENTITY));
+    }
+
+    public function testSignAndEncryptWithOurWriters(): void
+    {
+        $trusted = new TemporaryFile(self::$authority);
+        $email = (new Email())->from('a@example.com')->to('b@example.com')->subject('Sujet')
+            ->text("Été \nfin ")->attach(new AttachedFile("Subject: x \r\n\r\nx", 'a.eml'))->toMessage();
+
+        $signed = (new SmimeSigner(self::$certificate, self::$privateKey))->sign($email);
+        $this->assertSame('sha-256', $signed->contentType()->getParam('micalg')?->value);
+        $encrypted = UniversalMime::parse(UniversalMime::write((new SmimeEncrypter(self::$certificate))->encrypt($signed)));
+        $this->assertSame('Sujet', $encrypted->headers->get('Subject')?->value);
+
+        $reader = new SmimeReader();
+        $decrypted = $reader->decrypt($encrypted, self::$certificate, self::$privateKey)->content;
+        $opened = $reader->verify($decrypted, [$trusted->path]);
+        $this->assertSame("Été \r\nfin ", $opened->content->children[0]->textContents());
+        $this->assertCount(1, $opened->signers);
+    }
+
+    public function testEightBitContentIsEncodedBeforeSigning(): void
+    {
+        $signer = new SmimeSigner(self::$certificate, self::$privateKey);
+        $raw = UniversalMime::write($signer->sign(UniversalMime::parse(self::ENTITY)));
+
+        $this->assertDoesNotMatchRegularExpression('/[\x80-\xFF]/', $raw);
+        $trusted = new TemporaryFile(self::$authority);
+        $opened = (new SmimeReader())->verify(UniversalMime::parse($raw), [$trusted->path]);
+        $this->assertSame("Été =20\r\n", $opened->content->textContents());
+
+        $forwarded = UniversalMime::parse("Content-Type: message/rfc822\r\n\r\nSubject: x\r\n\r\nÉté");
+        $this->expectException(WriteException::class);
+        $signer->sign($forwarded);
+    }
+
+    public function testKeyOfAnotherCertificateIsRefused(): void
+    {
+        [, $otherKey] = self::certificate('Bob', null, null);
+
+        $this->expectException(SecurityException::class);
+        new SmimeSigner(self::$certificate, $otherKey);
     }
 
     private function encrypted(string $entity): Message

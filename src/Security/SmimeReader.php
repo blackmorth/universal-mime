@@ -55,11 +55,11 @@ final class SmimeReader
 
         $key = openssl_pkey_get_private($privateKey, $passphrase);
         if ($key === false) {
-            throw $this->failure('Clé privée illisible');
+            throw OpensslFailure::because('Clé privée illisible');
         }
 
         if (!@openssl_cms_decrypt($encrypted->path, $decrypted->path, $certificate, $key, OPENSSL_ENCODING_DER)) {
-            throw $this->failure('Déchiffrement S/MIME impossible');
+            throw OpensslFailure::because('Déchiffrement S/MIME impossible');
         }
 
         return new OpenedContent($this->mimeParser->parseEntity(new MemoryStream($decrypted->contents())));
@@ -105,7 +105,7 @@ final class SmimeReader
         }
 
         if (!$isValid) {
-            throw $this->failure('Signature S/MIME refusée');
+            throw OpensslFailure::because('Signature S/MIME refusée');
         }
 
         preg_match_all('/-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----/s', $certificates->contents(), $signers);
@@ -121,15 +121,5 @@ final class SmimeReader
         }
 
         return $contents;
-    }
-
-    private function failure(string $reason): SecurityException
-    {
-        $details = [];
-        while (($error = openssl_error_string()) !== false) {
-            $details[] = $error;
-        }
-
-        return new SecurityException($details === [] ? "{$reason}." : "{$reason} : " . end($details));
     }
 }

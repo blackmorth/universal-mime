@@ -7,6 +7,7 @@ En cas de désaccord entre le code et une RFC, c'est la RFC qui a raison, sauf �
 | RFC | Sujet | Lecture | Écriture |
 |---|---|---|---|
 | 5322 | Headers, repli | oui | oui |
+| 5322 §3.4, 6854 | Adresses et groupes, formes anciennes | oui | oui |
 | 6532 | Headers en UTF-8 brut | oui | adresses seulement, le reste est encodé (2047) |
 | 2045 | Content-Type, Content-Transfer-Encoding | oui | oui |
 | 2046 | multipart, digest, `message/rfc822` | oui | oui |
@@ -15,13 +16,16 @@ En cas de désaccord entre le code et une RFC, c'est la RFC qui a raison, sauf �
 | 2049 | Critères de conformité MIME | exemple de l'annexe A | – |
 | 2183 | Content-Disposition | oui | oui |
 | 2231 | Paramètres étendus, langue | oui | oui |
+| 2387, 2392 | `multipart/related`, `cid:` | oui | oui |
 | 2231 §3 | Paramètres découpés (`nom*0`) | oui | non : une seule valeur, même longue |
 | 6838, 6839 | Types et suffixes (`+json`) | oui | oui |
 | 1847 | `multipart/signed` | octets exacts gardés | à l'octet près |
 | 3462, 3464 | Avis de remise | oui | non |
 | 8098 | Avis de lecture | headers | non |
-| 8551 | S/MIME | déchiffrement et vérification (openssl) | non |
-| 3156 | PGP/MIME | déchiffrement et vérification (gpg) | non |
+| 8551 | S/MIME | déchiffrement et vérification (openssl) | signature détachée et chiffrement |
+| 3156 | PGP/MIME | déchiffrement et vérification (gpg) | signature et chiffrement |
+| 6376, 8301 | DKIM, `rsa-sha256` | non | oui, en `relaxed/relaxed` |
+| 8463 | DKIM, `ed25519-sha256` | non | oui |
 
 ## HTTP
 

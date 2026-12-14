@@ -11,6 +11,7 @@ use UniversalMime\Exception\WriteException;
 use UniversalMime\Model\CpimMessage;
 use UniversalMime\Model\HeaderBag;
 use UniversalMime\Model\Message;
+use UniversalMime\Model\Part;
 use UniversalMime\Model\StartLine;
 use UniversalMime\Reassembly\MsrpByteRange;
 
@@ -80,6 +81,14 @@ final class MessageWriter
             $entity->headers,
             EncodingLayers::ofContent($entity->headers)->encode($entity->body, $this->encoders)
         );
+    }
+
+    /**
+     * Une partie d'email seule, avec ses headers : c'est la forme que l'on signe ou chiffre.
+     */
+    public function writePart(Part $part): string
+    {
+        return $this->multipartWriter->writePart($part, true);
     }
 
     public function writeCpim(CpimMessage $message): string

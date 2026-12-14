@@ -6,6 +6,14 @@ src/
 │   ├── Protocol.php
 │   ├── RFC.php
 │   └── TransferEncoding.php
+├── Email/
+│   ├── Address.php
+│   ├── AddressGroup.php
+│   ├── AddressList.php
+│   ├── AddressListParser.php
+│   ├── AttachedFile.php
+│   ├── Email.php
+│   └── MediaTypeGuesser.php
 ├── Encoding/
 │   ├── Transfer/
 │   │   ├── Base64Encoder.php
@@ -27,6 +35,7 @@ src/
 │   │   └── UuStreamDecoder.php
 │   └── EncodingLayers.php
 ├── Exception/
+│   ├── InvalidAddressException.php
 │   ├── ParseException.php
 │   ├── SecurityException.php
 │   └── WriteException.php
@@ -100,12 +109,19 @@ src/
 │   ├── MsrpReassembler.php
 │   └── PartialReassembler.php
 ├── Security/
+│   ├── DkimSigner.php
 │   ├── GpgCommand.php
 │   ├── GpgResult.php
 │   ├── OpenedContent.php
+│   ├── OpensslFailure.php
+│   ├── PgpEncrypter.php
 │   ├── PgpReader.php
+│   ├── PgpSigner.php
+│   ├── SignableContent.php
 │   ├── SignedParts.php
+│   ├── SmimeEncrypter.php
 │   ├── SmimeReader.php
+│   ├── SmimeSigner.php
 │   └── TemporaryFile.php
 ├── Wire/
 │   ├── Header/
@@ -123,4 +139,5 @@ src/
 │   ├── MessageWriter.php
 │   ├── MultipartWriter.php
 │   └── WrittenEntity.php
+├── .gitkeep
 └── UniversalMime.php
