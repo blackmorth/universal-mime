@@ -11,11 +11,20 @@ final class HeaderValueTokenizer
      */
     public static function splitMainAndParameters(string $value): array
     {
+        if (!str_contains($value, '"')) {
+            $parts = array_map(
+                static fn (string $part): string => self::withoutTrailingComment(trim($part)),
+                explode(';', $value)
+            );
+
+            return [$parts[0], \array_slice($parts, 1)];
+        }
+
         $parts = [];
         $buffer = '';
         $inQuotes = false;
         $escaped = false;
-        $length = strlen($value);
+        $length = \strlen($value);
 
         for ($i = 0; $i < $length; $i++) {
             $char = $value[$i];
@@ -51,8 +60,8 @@ final class HeaderValueTokenizer
             $parts[] = self::withoutTrailingComment(trim($buffer));
         }
 
-        $main = $parts[0] ?? '';
-        $paramStrings = array_slice($parts, 1);
+        $main = $parts[0];
+        $paramStrings = \array_slice($parts, 1);
 
         return [$main, $paramStrings];
     }

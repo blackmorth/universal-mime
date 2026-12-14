@@ -50,14 +50,14 @@ final class Parameter
         if ($this->language !== null || preg_match('/[^\x20-\x7E]/', $this->value)) {
             $charset = preg_match('//u', $this->value) ? 'UTF-8' : '';
 
-            return sprintf("%s*=%s'%s'%s", $this->name, $charset, rawurlencode($this->language ?? ''), rawurlencode($this->value));
+            return \sprintf("%s*=%s'%s'%s", $this->name, $charset, rawurlencode($this->language ?? ''), rawurlencode($this->value));
         }
 
         if (preg_match(self::TOKEN, $this->value)) {
             return "{$this->name}={$this->value}";
         }
 
-        return sprintf('%s="%s"', $this->name, addcslashes($this->value, '"\\'));
+        return \sprintf('%s="%s"', $this->name, addcslashes($this->value, '"\\'));
     }
 
     /**
@@ -147,7 +147,7 @@ final class Parameter
 
             if ($index === 0 && $isExtended) {
                 $announced = explode("'", $value, 3);
-                if (count($announced) === 3) {
+                if (\count($announced) === 3) {
                     [$charset, $language, $value] = $announced;
                 }
             }
@@ -167,7 +167,7 @@ final class Parameter
     {
         $value = trim($value);
 
-        if (strlen($value) < 2 || $value[0] !== '"' || !str_ends_with($value, '"')) {
+        if (\strlen($value) < 2 || $value[0] !== '"' || !str_ends_with($value, '"')) {
             return $value;
         }
 

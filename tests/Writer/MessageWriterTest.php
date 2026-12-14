@@ -92,7 +92,7 @@ final class MessageWriterTest extends TestCase
     public static function encodingHeaders(): array
     {
         $gzip = (string) gzencode('data');
-        $chunked = dechex(strlen($gzip)) . "\r\n{$gzip}\r\n0\r\n\r\n";
+        $chunked = dechex(\strlen($gzip)) . "\r\n{$gzip}\r\n0\r\n\r\n";
 
         return [
             'gzip' => ['Content-Encoding: gzip', $gzip],

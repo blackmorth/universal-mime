@@ -49,6 +49,6 @@ final class RawHeaderLine
      */
     public function isBlank(): bool
     {
-        return in_array($this->raw, ['', Line::CRLF, Line::LF], true);
+        return \in_array($this->raw, ['', Line::CRLF, Line::LF], true);
     }
 }

@@ -17,23 +17,29 @@ final class DelimitedBody
      */
     public static function read(StreamInterface $stream, \Closure $isDelimiter): MemoryStream
     {
-        $body = new MemoryStream();
+        $body = '';
         $pendingLineBreak = '';
 
         while (($line = $stream->readLine()) !== null) {
             if ($isDelimiter($line)) {
                 $stream->unshift($line);
 
-                return $body;
+                return new MemoryStream($body);
             }
 
-            $content = preg_replace('/\r?\n\z/', '', $line) ?? $line;
-            $body->write($pendingLineBreak . $content);
-            $pendingLineBreak = substr($line, strlen($content));
+            $body .= $pendingLineBreak;
+            if (str_ends_with($line, "\r\n")) {
+                $pendingLineBreak = "\r\n";
+                $body .= substr($line, 0, -2);
+            } elseif (str_ends_with($line, "\n")) {
+                $pendingLineBreak = "\n";
+                $body .= substr($line, 0, -1);
+            } else {
+                $pendingLineBreak = '';
+                $body .= $line;
+            }
         }
 
-        $body->write($pendingLineBreak);
-
-        return $body;
+        return new MemoryStream($body . $pendingLineBreak);
     }
 }

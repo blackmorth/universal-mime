@@ -104,7 +104,7 @@ final class MessageWriter
 
         // SIP : obligatoire sur TCP, même à 0 (RFC 3261 §20.14).
         if ($body !== '' || $startLine->protocol === 'SIP' || $headers->has('Content-Length')) {
-            $headers = $headers->with('Content-Length', (string) strlen($body));
+            $headers = $headers->with('Content-Length', (string) \strlen($body));
         }
 
         return new WrittenEntity($headers, $body);
@@ -112,7 +112,7 @@ final class MessageWriter
 
     private function msrpEnd(string $transactionId, string $body, string $flag): string
     {
-        if (!in_array($flag, ['$', '+', '#'], true)) {
+        if (!\in_array($flag, ['$', '+', '#'], true)) {
             throw new WriteException('Drapeau de fin MSRP invalide.');
         }
 
@@ -127,7 +127,7 @@ final class MessageWriter
 
     private function chunk(string $body): string
     {
-        $chunks = $body === '' ? '' : dechex(strlen($body)) . "\r\n" . $body . "\r\n";
+        $chunks = $body === '' ? '' : dechex(\strlen($body)) . "\r\n" . $body . "\r\n";
 
         return $chunks . "0\r\n\r\n";
     }

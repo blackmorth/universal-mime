@@ -46,12 +46,12 @@ src/
 │   └── StartLine.php
 ├── Parser/
 │   ├── Stream/
+│   │   ├── BuffersReads.php
 │   │   ├── ChunkedStream.php
 │   │   ├── DelimitedBody.php
 │   │   ├── LengthLimitedStream.php
 │   │   ├── MemoryStream.php
 │   │   ├── MultipartStream.php
-│   │   ├── ReadsLinesFromBlocks.php
 │   │   ├── ResourceStream.php
 │   │   ├── StreamInterface.php
 │   │   └── StreamReader.php

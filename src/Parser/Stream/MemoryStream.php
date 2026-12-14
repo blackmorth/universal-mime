@@ -44,7 +44,7 @@ final class MemoryStream implements StreamInterface
         }
 
         $data = substr($this->buffer, $this->position, $length);
-        $this->position += strlen($data);
+        $this->position += \strlen($data);
 
         return $data;
     }
@@ -66,7 +66,7 @@ final class MemoryStream implements StreamInterface
 
         if ($pos === false) {
             $remaining = substr($this->buffer, $this->position);
-            $this->position = strlen($this->buffer);
+            $this->position = \strlen($this->buffer);
             return $remaining === '' ? null : $remaining;
         }
 
@@ -83,7 +83,7 @@ final class MemoryStream implements StreamInterface
             return $this->emptyConsumed;
         }
 
-        return $this->position >= strlen($this->buffer);
+        return $this->position >= \strlen($this->buffer);
     }
 
     public function write(string $data): void
@@ -115,7 +115,7 @@ final class MemoryStream implements StreamInterface
 
     public function unshift(string $data): void
     {
-        $length = strlen($data);
+        $length = \strlen($data);
 
         if ($length <= $this->position && substr($this->buffer, $this->position - $length, $length) === $data) {
             $this->position -= $length;

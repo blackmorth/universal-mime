@@ -38,8 +38,8 @@ final class EncodedWordEncoder
         // RFC 2047 §5 : un caractère multi-octets ne doit pas être coupé entre deux mots.
         $chunks = [''];
         foreach ($characters as $character) {
-            $last = count($chunks) - 1;
-            if (strlen($chunks[$last]) + strlen($character) > self::BYTES_PER_WORD) {
+            $last = \count($chunks) - 1;
+            if (\strlen($chunks[$last]) + \strlen($character) > self::BYTES_PER_WORD) {
                 $chunks[] = $character;
                 continue;
             }
@@ -47,7 +47,7 @@ final class EncodedWordEncoder
         }
 
         return implode(' ', array_map(
-            static fn (string $chunk): string => sprintf('=?%s?B?%s?=', $charset, base64_encode($chunk)),
+            static fn (string $chunk): string => \sprintf('=?%s?B?%s?=', $charset, base64_encode($chunk)),
             $chunks
         ));
     }

@@ -33,7 +33,7 @@ final class EncodedWordDecoder
         foreach ($words as $word) {
             [$raw, $offset] = $word[0];
             $between = substr($value, $position, $offset - $position);
-            $position = $offset + strlen($raw);
+            $position = $offset + \strlen($raw);
 
             // RFC 2231 §5 : le charset peut être suivi d'une langue ("utf-8*fr").
             $charset = strtolower(explode('*', $word['charset'][0], 2)[0]);

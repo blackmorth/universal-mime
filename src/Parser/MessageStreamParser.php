@@ -150,7 +150,7 @@ final class MessageStreamParser implements MessageParserInterface
             }
         }
 
-        if (count($lengths) > 1) {
+        if (\count($lengths) > 1) {
             throw new ParseException('Plusieurs Content-Length contradictoires.');
         }
 

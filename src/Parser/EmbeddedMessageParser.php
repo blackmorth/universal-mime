@@ -61,8 +61,8 @@ final class EmbeddedMessageParser
         return match (true) {
             $contents === null => null,
             $type === 'message/cpim' => $this->cpim($contents),
-            in_array($type, self::DELIVERY_STATUSES, true) => $this->deliveryStatus($contents),
-            in_array($type, self::WHOLE_MESSAGES, true) => $this->messageParser->parse(new MemoryStream($contents)),
+            \in_array($type, self::DELIVERY_STATUSES, true) => $this->deliveryStatus($contents),
+            \in_array($type, self::WHOLE_MESSAGES, true) => $this->messageParser->parse(new MemoryStream($contents)),
             default => null,
         };
     }
@@ -86,7 +86,7 @@ final class EmbeddedMessageParser
         $recipients = [];
         while (!$stream->eof()) {
             $recipient = $this->readHeaders($stream);
-            if (count($recipient) > 0) {
+            if (\count($recipient) > 0) {
                 $recipients[] = new Part($recipient, Body::fromString(''));
             }
         }

@@ -6,5 +6,10 @@ use PhpCsFixer\Config;
 use PhpCsFixer\Finder;
 
 return (new Config())
-    ->setRules(['@PSR12' => true, 'no_unused_imports' => true])
+    ->setRiskyAllowed(true)
+    ->setRules([
+        '@PSR12' => true, 'no_unused_imports' => true,
+        // Sans "\", PHP ne peut pas remplacer ces fonctions (strlen, in_array…) par leur opcode rapide.
+        'native_function_invocation' => ['include' => ['@compiler_optimized'], 'scope' => 'namespaced', 'strict' => true],
+    ])
     ->setFinder(Finder::create()->in([__DIR__ . '/src', __DIR__ . '/tests']));

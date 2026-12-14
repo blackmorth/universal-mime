@@ -66,6 +66,11 @@ final class MultipartStream implements \IteratorAggregate
 
     private function isAnyDelimiter(string $line): bool
     {
+        // Presque toutes les lignes sont du contenu : les écarter avant de les recopier.
+        if (!str_starts_with($line, $this->delimiter)) {
+            return false;
+        }
+
         $line = $this->withoutPadding($line);
 
         return $line === $this->delimiter || $line === $this->closeDelimiter;

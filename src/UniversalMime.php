@@ -11,6 +11,7 @@ use UniversalMime\Model\CpimMessage;
 use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
 use UniversalMime\Parser\HeaderParser;
+use UniversalMime\Parser\MessageStreamParser;
 use UniversalMime\Parser\MimeParser;
 use UniversalMime\Parser\ParserFactory;
 use UniversalMime\Parser\Stream\MemoryStream;
@@ -22,6 +23,9 @@ use UniversalMime\Writer\MessageWriter;
  */
 final class UniversalMime
 {
+    /** Sans état : le même parseur sert à tous les messages. */
+    private static ?MessageStreamParser $messageParser = null;
+
     /**
      * Lit un message email, HTTP, SIP, RTSP ou MSRP.
      *
@@ -30,8 +34,10 @@ final class UniversalMime
      */
     public static function parse(string|StreamInterface $message): Message
     {
-        return ParserFactory::message()->parse(
-            is_string($message) ? new MemoryStream($message) : $message
+        self::$messageParser ??= ParserFactory::message();
+
+        return self::$messageParser->parse(
+            \is_string($message) ? new MemoryStream($message) : $message
         );
     }
 

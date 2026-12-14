@@ -45,10 +45,11 @@ final class SipCompactForms
     public static function expand(HeaderBag $headers): HeaderBag
     {
         return new HeaderBag(array_map(
-            static fn (Header $header): Header => new Header(
-                self::LONG_NAMES[$header->lowerName()] ?? $header->name,
-                $header->value
-            ),
+            static function (Header $header): Header {
+                $longName = \strlen($header->name) === 1 ? self::LONG_NAMES[$header->lowerName()] ?? null : null;
+
+                return $longName === null ? $header : new Header($longName, $header->value);
+            },
             $headers->headers()
         ));
     }

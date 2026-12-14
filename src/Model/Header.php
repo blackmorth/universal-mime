@@ -11,6 +11,9 @@ use UniversalMime\Attributes\RFC;
 ])]
 final class Header
 {
+    /** Demandé à chaque recherche et à chaque copie d'un HeaderBag. */
+    private ?string $lowerName = null;
+
     public function __construct(
         public readonly string $name,    // canonical name, ex: "Content-Type"
         public readonly string $value,   // unfolded, raw
@@ -19,7 +22,7 @@ final class Header
 
     public function lowerName(): string
     {
-        return strtolower($this->name);
+        return $this->lowerName ??= strtolower($this->name);
     }
 
     /**

@@ -18,32 +18,9 @@ final class QPStreamDecoder implements TransferDecoderInterface
 {
     public function decode(StreamInterface $encoded): StreamInterface
     {
-        $segments = preg_split('/(\r\n|\n|\r)/', StreamReader::readAll($encoded), -1, PREG_SPLIT_DELIM_CAPTURE);
-        if ($segments === false) {
-            return new MemoryStream('');
-        }
+        // RFC 2045 §6.7: transport-padding at end of encoded lines MUST be deleted.
+        $encodedText = preg_replace('/(?<![ \t])[ \t]++(?=[\r\n]|\z)/', '', StreamReader::readAll($encoded)) ?? '';
 
-        $output = '';
-        $count = count($segments);
-
-        for ($i = 0; $i < $count; $i += 2) {
-            // RFC 2045 §6.7: transport-padding at end of encoded lines MUST be deleted.
-            $line = rtrim($segments[$i], " \t");
-            $lineBreak = $segments[$i + 1] ?? '';
-
-            if (str_ends_with($line, '=')) {
-                // Soft line break
-                $line = substr($line, 0, -1);
-                $lineBreak = '';
-            }
-
-            $output .= preg_replace_callback(
-                '/=([A-Fa-f0-9]{2})/',
-                static fn (array $m): string => pack('H2', $m[1]),
-                $line
-            ) . $lineBreak;
-        }
-
-        return new MemoryStream($output);
+        return new MemoryStream(quoted_printable_decode($encodedText));
     }
 }

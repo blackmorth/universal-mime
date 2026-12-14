@@ -68,7 +68,7 @@ final class HeaderWriter
 
     private function emailValue(Header $header): string
     {
-        return in_array($header->lowerName(), self::ADDRESS_HEADERS, true)
+        return \in_array($header->lowerName(), self::ADDRESS_HEADERS, true)
             ? EncodedWordEncoder::encodeAddresses($header->value)
             : EncodedWordEncoder::encodeText($header->value);
     }

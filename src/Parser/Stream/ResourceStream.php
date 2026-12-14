@@ -41,8 +41,8 @@ final class ResourceStream implements StreamInterface
         }
 
         $start = substr($this->pushback, 0, $length);
-        $this->pushback = substr($this->pushback, strlen($start));
-        $missing = $length - strlen($start);
+        $this->pushback = substr($this->pushback, \strlen($start));
+        $missing = $length - \strlen($start);
 
         // Compléter depuis une socket pourrait bloquer alors qu'on a déjà de quoi répondre.
         if ($missing < 1 || ($start !== '' && !stream_get_meta_data($this->handle)['seekable'])) {

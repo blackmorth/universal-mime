@@ -24,7 +24,7 @@ final class EncodersTest extends TestCase
 
         $this->assertSame($contents, StreamReader::readAll($decoded));
 
-        if (in_array($encoding, ['base64', 'quoted-printable'], true)) {
+        if (\in_array($encoding, ['base64', 'quoted-printable'], true)) {
             $this->assertDoesNotMatchRegularExpression('/[^\r\n]{77}|[^\x20-\x7E\r\n]/', $encoded);
         }
     }

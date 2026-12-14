@@ -14,22 +14,22 @@ final class Charset
     {
         $normalized = strtolower($charset ?? '');
 
-        if (in_array($normalized, ['', 'utf-8', 'utf8', 'us-ascii'], true)) {
+        if (\in_array($normalized, ['', 'utf-8', 'utf8', 'us-ascii'], true)) {
             return $value;
         }
 
-        if (function_exists('iconv')) {
+        if (\function_exists('iconv')) {
             $converted = @iconv($normalized, 'UTF-8', $value);
             if ($converted !== false) {
                 return $converted;
             }
         }
 
-        if (function_exists('mb_convert_encoding')) {
+        if (\function_exists('mb_convert_encoding')) {
             try {
                 $converted = mb_convert_encoding($value, 'UTF-8', $normalized);
 
-                return is_string($converted) ? $converted : $value;
+                return \is_string($converted) ? $converted : $value;
             } catch (\ValueError) {
                 return $value;
             }

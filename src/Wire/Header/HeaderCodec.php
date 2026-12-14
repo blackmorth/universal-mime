@@ -20,7 +20,7 @@ final class HeaderCodec
      */
     public function unfold(array $lines): string
     {
-        if (count($lines) === 0) {
+        if (\count($lines) === 0) {
             return '';
         }
 
@@ -28,7 +28,7 @@ final class HeaderCodec
         $buffer = $lines[0]->withoutCrlf();
 
         // On traite les lignes suivantes (continuations)
-        $count = count($lines);
+        $count = \count($lines);
         for ($i = 1; $i < $count; $i++) {
             $line = $lines[$i];
 
@@ -93,7 +93,7 @@ final class HeaderCodec
         $lines = [];
 
         foreach ($words as $word) {
-            if (strlen($line) + 1 + strlen($word) > $maxLength) {
+            if (\strlen($line) + 1 + \strlen($word) > $maxLength) {
                 $lines[] = $line;
                 $line = $word;
                 continue;

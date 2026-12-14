@@ -73,7 +73,7 @@ final class EncodingLayers
 
             // Le registre rend le décodeur identité pour un encodage qu'il ne connaît pas.
             $isUnknown = $decoder === null
-                || ($decoder instanceof IdentityStreamDecoder && !in_array($encoding, self::IDENTITY, true));
+                || ($decoder instanceof IdentityStreamDecoder && !\in_array($encoding, self::IDENTITY, true));
             if ($isUnknown) {
                 break;
             }

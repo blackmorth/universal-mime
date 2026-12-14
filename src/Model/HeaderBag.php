@@ -20,6 +20,8 @@ final class HeaderBag implements \IteratorAggregate, \Countable
     /** @var array<string, Header[]> lowercase index */
     private readonly array $index;
 
+    private ?ContentType $contentType = null;
+
     /**
      * @param Header[] $headers
      */
@@ -29,8 +31,7 @@ final class HeaderBag implements \IteratorAggregate, \Countable
 
         $idx = [];
         foreach ($headers as $h) {
-            $key = strtolower($h->name);
-            $idx[$key][] = $h;
+            $idx[$h->lowerName()][] = $h;
         }
         $this->index = $idx;
     }
@@ -59,7 +60,7 @@ final class HeaderBag implements \IteratorAggregate, \Countable
 
     public function count(): int
     {
-        return count($this->headers);
+        return \count($this->headers);
     }
 
     /**
@@ -80,11 +81,12 @@ final class HeaderBag implements \IteratorAggregate, \Countable
      */
     public function with(string $name, string $value): self
     {
+        $lowerName = strtolower($name);
         $headers = [];
         $replaced = false;
 
         foreach ($this->headers as $header) {
-            if ($header->lowerName() !== strtolower($name)) {
+            if ($header->lowerName() !== $lowerName) {
                 $headers[] = $header;
                 continue;
             }
@@ -111,9 +113,11 @@ final class HeaderBag implements \IteratorAggregate, \Countable
 
     public function without(string $name): self
     {
+        $lowerName = strtolower($name);
+
         return new self(array_values(array_filter(
             $this->headers,
-            static fn (Header $header): bool => $header->lowerName() !== strtolower($name)
+            static fn (Header $header): bool => $header->lowerName() !== $lowerName
         )));
     }
 
@@ -121,7 +125,11 @@ final class HeaderBag implements \IteratorAggregate, \Countable
     {
         $header = $this->get('Content-Type');
 
-        return $header === null ? null : ContentType::fromHeaderValue($header->value);
+        if ($header === null) {
+            return null;
+        }
+
+        return $this->contentType ??= ContentType::fromHeaderValue($header->value);
     }
 
     public function contentDisposition(): ?ContentDisposition

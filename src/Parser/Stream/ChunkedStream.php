@@ -17,12 +17,11 @@ use UniversalMime\Exception\ParseException;
 ])]
 final class ChunkedStream implements StreamInterface
 {
-    use ReadsLinesFromBlocks;
+    use BuffersReads;
 
     /** Au-delà, hexdec() rendrait un float et la taille serait fausse. */
     private const MAX_SIZE_DIGITS = 15;
 
-    private string $pushback = '';
     private int $remainingInChunk = 0;
     private bool $finished = false;
 
@@ -30,15 +29,8 @@ final class ChunkedStream implements StreamInterface
     {
     }
 
-    public function read(int $length): ?string
+    private function readSource(int $length): ?string
     {
-        if ($this->pushback !== '') {
-            $data = substr($this->pushback, 0, $length);
-            $this->pushback = substr($this->pushback, strlen($data));
-
-            return $data;
-        }
-
         if ($this->remainingInChunk === 0 && !$this->finished) {
             $this->openNextChunk();
         }
@@ -52,7 +44,7 @@ final class ChunkedStream implements StreamInterface
             throw new ParseException('Corps chunked tronqué.');
         }
 
-        $this->remainingInChunk -= strlen($data);
+        $this->remainingInChunk -= \strlen($data);
         if ($this->remainingInChunk === 0 && $data !== '') {
             $this->expectEndOfChunk();
         }
@@ -60,9 +52,9 @@ final class ChunkedStream implements StreamInterface
         return $data;
     }
 
-    public function eof(): bool
+    private function isSourceExhausted(): bool
     {
-        return $this->pushback === '' && $this->finished;
+        return $this->finished;
     }
 
     public function close(): void
@@ -80,11 +72,6 @@ final class ChunkedStream implements StreamInterface
         throw new \LogicException('Un flux chunked est en lecture seule.');
     }
 
-    public function unshift(string $data): void
-    {
-        $this->pushback = $data . $this->pushback;
-    }
-
     private function openNextChunk(): void
     {
         $line = $this->stream->readLine();
@@ -93,7 +80,7 @@ final class ChunkedStream implements StreamInterface
         }
 
         $size = trim(explode(';', $line, 2)[0]);
-        if (!ctype_xdigit($size) || strlen($size) > self::MAX_SIZE_DIGITS) {
+        if (!ctype_xdigit($size) || \strlen($size) > self::MAX_SIZE_DIGITS) {
             throw new ParseException('Taille de chunk invalide.');
         }
 

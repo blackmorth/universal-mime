@@ -30,7 +30,7 @@ final class Base64StreamDecoder implements TransferDecoderInterface
         $decoded = '';
         foreach (explode('=', $clean) as $block) {
             // Un caractère isolé ne code que 6 bits : il est perdu, mais pas le reste.
-            if (strlen($block) % 4 === 1) {
+            if (\strlen($block) % 4 === 1) {
                 $block = substr($block, 0, -1);
             }
             $decoded .= base64_decode($block);
