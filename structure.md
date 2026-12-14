@@ -109,7 +109,19 @@ src/
 │   ├── MsrpReassembler.php
 │   └── PartialReassembler.php
 ├── Security/
+│   ├── Dkim/
+│   │   ├── Canonicalization.php
+│   │   ├── DkimPublicKey.php
+│   │   ├── DkimRejection.php
+│   │   ├── DkimResult.php
+│   │   ├── DkimSignature.php
+│   │   ├── DkimStatus.php
+│   │   ├── SignedEmail.php
+│   │   ├── SystemTxtRecordResolver.php
+│   │   ├── TagList.php
+│   │   └── TxtRecordResolver.php
 │   ├── DkimSigner.php
+│   ├── DkimVerifier.php
 │   ├── GpgCommand.php
 │   ├── GpgResult.php
 │   ├── OpenedContent.php

@@ -7,6 +7,8 @@ namespace UniversalMime\Security;
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\SecurityException;
 use UniversalMime\Exception\WriteException;
+use UniversalMime\Security\Dkim\Canonicalization;
+use UniversalMime\Security\Dkim\SignedEmail;
 
 /**
  * Signe un email pour le compte d'un domaine. Travaille sur le texte final, car la moindre
@@ -92,9 +94,9 @@ final class DkimSigner
             throw new WriteException('DKIM demande des lignes terminées par CRLF.');
         }
 
-        [$headerBlock, $body] = explode("\r\n\r\n", $email, 2) + [1 => ''];
-        $headers = $this->relaxedHeaders($headerBlock);
-        if (!isset($headers['from'])) {
+        $form = Canonicalization::Relaxed;
+        $unsigned = new SignedEmail($email);
+        if ($unsigned->fields('from') === []) {
             throw new WriteException('Un email sans From ne peut pas être signé.');
         }
 
@@ -102,9 +104,9 @@ final class DkimSigner
         $signedText = '';
         foreach (self::SIGNED_HEADERS as $name) {
             // RFC 6376 §5.4.2 : les occurrences d'un header se signent en partant de la dernière.
-            foreach (array_reverse($headers[$name] ?? []) as $field) {
+            foreach (array_reverse($unsigned->fields($name)) as $field) {
                 $names[] = $name;
-                $signedText .= $field . "\r\n";
+                $signedText .= $form->header($field) . "\r\n";
             }
             if (\in_array($name, self::SEALED_HEADERS, true)) {
                 $names[] = $name;
@@ -116,11 +118,11 @@ final class DkimSigner
             "d={$this->domain}; s={$this->selector};",
             't=' . ($date ?? new \DateTimeImmutable())->getTimestamp() . ';',
             'h=' . wordwrap(implode(' : ', $names), 70, "\r\n ") . ';',
-            'bh=' . base64_encode(hash('sha256', $this->relaxedBody($body), true)) . ';',
+            'bh=' . base64_encode(hash('sha256', $form->body($unsigned->body), true)) . ';',
             'b=',
         ]);
 
-        $signature = $this->signature($signedText . $this->relaxedHeader($field));
+        $signature = $this->signature($signedText . $form->header($field));
 
         return $field . rtrim(chunk_split(base64_encode($signature), 70, "\r\n ")) . "\r\n" . $email;
     }
@@ -136,42 +138,6 @@ final class DkimSigner
         }
 
         return $signature;
-    }
-
-    /**
-     * @return array<string, list<string>> headers canoniques, par nom en minuscules
-     */
-    private function relaxedHeaders(string $headerBlock): array
-    {
-        $headers = [];
-        foreach (preg_split('/\r\n(?![ \t])/', $headerBlock) ?: [] as $field) {
-            $headers[strtolower(rtrim(explode(':', $field, 2)[0]))][] = $this->relaxedHeader($field);
-        }
-
-        return $headers;
-    }
-
-    /**
-     * RFC 6376 §3.4.2.
-     */
-    private function relaxedHeader(string $field): string
-    {
-        [$name, $value] = explode(':', $field, 2) + [1 => ''];
-        $value = preg_replace('/[ \t]+/', ' ', str_replace("\r\n", '', $value)) ?? '';
-
-        return strtolower(rtrim($name)) . ':' . trim($value, ' ');
-    }
-
-    /**
-     * RFC 6376 §3.4.4.
-     */
-    private function relaxedBody(string $body): string
-    {
-        $body = preg_replace(['/(?<![ \t])[ \t]++(?=\r\n|\z)/', '/[ \t]++/'], ['', ' '], $body)
-            ?? throw new \RuntimeException('Corps impossible à normaliser.');
-        $body = rtrim($body, "\r\n");
-
-        return $body === '' ? '' : $body . "\r\n";
     }
 
     /**

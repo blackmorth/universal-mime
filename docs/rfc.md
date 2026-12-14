@@ -24,8 +24,9 @@ En cas de désaccord entre le code et une RFC, c'est la RFC qui a raison, sauf �
 | 8098 | Avis de lecture | headers | non |
 | 8551 | S/MIME | déchiffrement et vérification (openssl) | signature détachée et chiffrement |
 | 3156 | PGP/MIME | déchiffrement et vérification (gpg) | signature et chiffrement |
-| 6376, 8301 | DKIM, `rsa-sha256` | non | oui, en `relaxed/relaxed` |
-| 8463 | DKIM, `ed25519-sha256` | non | oui |
+| 6376, 8301 | DKIM, `rsa-sha256` | oui ; SHA-1 et corps signé en partie refusés | oui, en `relaxed/relaxed` |
+| 8463 | DKIM, `ed25519-sha256` | oui | oui |
+| 8601 | Résultats d'authentification | noms des résultats DKIM | pas de header `Authentication-Results` |
 
 ## HTTP
 

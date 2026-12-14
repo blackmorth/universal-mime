@@ -18,7 +18,7 @@ fichier, et le programme `gpg` pour PGP.
 | Messages HTTP, SIP, RTSP, MSRP, CPIM | non | oui |
 | Ouvrir un email transféré, un avis de remise | non | oui |
 | Lecture depuis une socket, message par message | non | oui |
-| Déchiffrer et vérifier S/MIME et PGP | non | oui |
+| Déchiffrer et vérifier S/MIME et PGP, vérifier DKIM | non | oui |
 | Gabarits Twig, version texte tirée du HTML, envoi par `symfony/mailer` | oui | non |
 
 ## Lire un message
@@ -160,6 +160,26 @@ boundaries sont gérés par la bibliothèque. Un retour à la ligne dans un head
 
 Le modèle est immuable : `$headers->with('Subject', '…')` rend une nouvelle instance.
 
+## Vérifier la signature DKIM d'un email reçu
+
+```php
+use UniversalMime\Security\DkimVerifier;
+
+foreach ((new DkimVerifier())->verify($raw) as $result) { // un résultat par signature, vide si non signé
+    $result->isValid();
+    $result->status;         // Pass, Fail, Policy, TemporaryError (DNS muet : réessayer), PermanentError
+    $result->reason;         // "Le corps a été modifié."
+    $result->domain;         // domaine qui a signé
+    $result->signedHeaders;  // les autres headers ont pu être modifiés
+}
+```
+
+Donner l'email **tel que reçu** : lu puis réécrit, il ne serait plus identique. Une signature valide ne prouve
+que le domaine qui a signé, et n'importe qui peut signer pour le sien : comparer `domain` au domaine du `From`.
+
+La clé publique est lue dans le DNS. Pour un cache ou un autre résolveur, donner son propre
+`TxtRecordResolver` à `DkimVerifier`.
+
 ## Messages découpés
 
 ```php
@@ -228,7 +248,7 @@ $parser = ParserFactory::message(TransferEncodingRegistry::withDefaults(BrotliDe
   vérifiés.
 - S/MIME signe avec RSA ou une courbe elliptique et chiffre en AES-256-CBC. Le PGP collé dans un texte
   n'est pas traité.
-- DKIM : signature seulement ; celle d'un email reçu n'est pas vérifiée.
+- DKIM : les réponses du DNS ne sont pas gardées en cache. ARC, SPF et DMARC ne sont pas traités.
 - Un email joint (`message/rfc822`) en 8bit ne peut pas être signé : le joindre en `application/octet-stream`.
 - S/MIME passe par des fichiers temporaires, lisibles par le seul utilisateur courant puis effacés.
 - Le corps décodé tient en mémoire, sans plafond : limiter la taille en amont pour des données non
