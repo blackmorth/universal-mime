@@ -1,6 +1,6 @@
 {
   "name": "universalmime/universalmime",
-  "description": "Universal MIME encoder/decoder for email, HTTP, SIP, RTSP, MSRP and CPIM (PHP 8.2+)",
+  "description": "Universal MIME encoder/decoder for email, HTTP/1, HTTP/2, HTTP/3, SIP, RTSP, MSRP and CPIM (PHP 8.2+)",
   "type": "library",
   "license": "MIT",
   "require": {
@@ -8,6 +8,7 @@
     "ext-zlib": "*"
   },
   "suggest": {
+    "ext-openssl": "Déchiffrement et vérification S/MIME",
     "ext-iconv": "Conversion vers UTF-8 des headers écrits dans un autre charset",
     "ext-mbstring": "Conversion de charset quand iconv est absent ou ne connaît pas le charset"
   },

@@ -22,6 +22,6 @@ jobs:
     - uses: shivammathur/setup-php@2cb9b829437ee246e9b3cac53555a39208ca6d28
       with:
         php-version: ${{ matrix.php-version }}
-        extensions: zlib, mbstring, iconv
+        extensions: zlib, mbstring, iconv, openssl
     - run: composer install --no-interaction --no-progress --prefer-dist
     - run: composer check

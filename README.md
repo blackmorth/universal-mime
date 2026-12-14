@@ -1,7 +1,7 @@
 # UniversalMime
 
-Lecture **et** écriture de tout message MIME en PHP : email, HTTP/1.x, SIP, RTSP, MSRP et CPIM.
-PHP 8.2+, extension `zlib`, aucune autre dépendance.
+Lecture **et** écriture de tout message MIME en PHP : email, HTTP/1.x, HTTP/2, HTTP/3, SIP, RTSP, MSRP
+et CPIM. PHP 8.2+ et extension `zlib` ; `openssl` pour S/MIME et le programme `gpg` pour PGP, facultatifs.
 
 ## Par rapport à symfony/mime
 
@@ -15,7 +15,8 @@ PHP 8.2+, extension `zlib`, aucune autre dépendance.
 | Messages HTTP, SIP, RTSP, MSRP, CPIM | non | oui |
 | Ouvrir un email transféré, un avis de remise | non | oui |
 | Lecture depuis une socket, message par message | non | oui |
-| Signature DKIM et S/MIME, gabarits Twig, détection du type d'un fichier | oui | non |
+| Déchiffrer et vérifier S/MIME et PGP | non | oui |
+| Signer (DKIM, S/MIME) et chiffrer, gabarits Twig, détection du type d'un fichier | oui | non |
 
 ## Lire un message
 
@@ -104,6 +105,55 @@ boundaries sont gérés par la bibliothèque. Un retour à la ligne dans un head
 
 Le modèle est immuable : `$headers->with('Subject', '…')` rend une nouvelle instance.
 
+## Messages découpés
+
+```php
+use UniversalMime\Reassembly\{MsrpChunker, MsrpReassembler, PartialReassembler};
+
+$reassembler = new MsrpReassembler();          // une instance par session ; PartialReassembler pour message/partial
+$complete = $reassembler->add($message);       // null tant qu'il manque des morceaux
+
+$chunks = (new MsrpChunker())->split($message); // à l'envoi
+```
+
+## S/MIME et PGP
+
+```php
+use UniversalMime\Security\{GpgCommand, PgpReader, SmimeReader};
+
+$smime = new SmimeReader();
+$opened = $smime->decrypt($message, $certificatePem, $privateKeyPem);
+$opened = $smime->verify($opened->content, ['/etc/ssl/ma-ca.pem']);
+
+$pgp = new PgpReader(new GpgCommand('/chemin/du/trousseau'));
+$opened = $pgp->decrypt($message, $passphrase);   // ou verify($message)
+
+$opened->content;  // Part
+$opened->signers;  // certificats PEM ou empreintes PGP
+```
+
+Tout échec lève une `SecurityException`, sans rendre le contenu. Une signature valide dit **qui** a signé :
+comparer `signers` à l'expéditeur attendu reste à l'application.
+
+## HTTP/2 et HTTP/3
+
+```php
+use UniversalMime\Http\{Http2Reader, Http2Writer, Http3Reader, Http3Writer};
+
+$reader = new Http2Reader();                   // une instance par sens de connexion
+foreach ($reader->feed($bytes) as $received) { // octets après TLS, découpés n'importe où
+    $received->streamId;
+    $received->message;                        // même modèle que HTTP/1.1
+}
+$bytes = (new Http2Writer())->write($message, streamId: 1);
+
+$message = (new Http3Reader())->read($streamId, $streamContents); // contenu complet d'un flux QUIC
+$bytes = (new Http3Writer())->write($message);
+```
+
+La bibliothèque traite les messages, pas la connexion : TLS, QUIC, contrôle de flux, SETTINGS et PING restent
+au client ou au serveur qui l'utilise.
+
 ## Encodages
 
 `7bit`, `8bit`, `binary`, `base64`, `quoted-printable`, `uuencode`, `gzip`, `deflate`, `chunked`.
@@ -120,13 +170,15 @@ $parser = ParserFactory::message(TransferEncodingRegistry::withDefaults(BrotliDe
 ## Limites
 
 - Les parties d'un `multipart/signed` lu sont réécrites à l'octet près, et `$part->raw` donne les octets
-  à vérifier. La vérification elle-même, comme le déchiffrement S/MIME ou PGP, reste à l'application.
-- Les fragments `message/partial` ne sont pas réassemblés. HTTP/2 et HTTP/3, binaires, ne sont pas lus.
+  vérifiés.
+- S/MIME et PGP : lecture seulement, ni signature ni chiffrement. Le PGP collé dans un texte n'est pas traité.
+- S/MIME passe par des fichiers temporaires, lisibles par le seul utilisateur courant puis effacés.
 - Le corps décodé tient en mémoire, sans plafond : limiter la taille en amont pour des données non
   fiables, surtout compressées.
 - Un corps plus court que son `Content-Length` est accepté. Un corps chunked tronqué lève une `ParseException`.
 - Des données gzip ou deflate invalides donnent un corps vide.
-- Les trailers HTTP sont ignorés.
+- Les trailers sont lus et écrits en HTTP/2 et HTTP/3, mais ignorés en HTTP/1.1. Les réponses provisoires (103…)
+  HTTP/2 et HTTP/3 ne sont pas rendues.
 - La réponse à une requête HTTP `HEAD` ne peut pas être reconnue sans la requête.
 
 ## Conformité

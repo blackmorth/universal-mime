@@ -21,6 +21,7 @@ final class Message
     /**
      * @param Part[] $parts
      * @param ?string $msrpFlag MSRP seulement : "$" message complet, "+" suite à venir, "#" abandonné
+     * @param ?HeaderBag $trailers HTTP/2 et HTTP/3 seulement : champs envoyés après le corps
      */
     public function __construct(
         public readonly ?StartLine $startLine,
@@ -28,6 +29,7 @@ final class Message
         public readonly ?Body $body = null,
         public readonly array $parts = [],
         public readonly ?string $msrpFlag = null,
+        public readonly ?HeaderBag $trailers = null,
     ) {
     }
 

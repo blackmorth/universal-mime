@@ -28,7 +28,34 @@ src/
 │   └── EncodingLayers.php
 ├── Exception/
 │   ├── ParseException.php
+│   ├── SecurityException.php
 │   └── WriteException.php
+├── Http/
+│   ├── Compression/
+│   │   ├── ByteCursor.php
+│   │   ├── DynamicTable.php
+│   │   ├── FieldList.php
+│   │   ├── HpackDecoder.php
+│   │   ├── HpackEncoder.php
+│   │   ├── HpackStaticTable.php
+│   │   ├── HuffmanCode.php
+│   │   ├── PrimitiveEncoder.php
+│   │   ├── QpackDecoder.php
+│   │   ├── QpackEncoder.php
+│   │   ├── QpackStaticTable.php
+│   │   ├── StaticLookup.php
+│   │   └── TruncatedDataException.php
+│   ├── Http2Frame.php
+│   ├── Http2Reader.php
+│   ├── Http2Writer.php
+│   ├── Http3Frame.php
+│   ├── Http3Reader.php
+│   ├── Http3Writer.php
+│   ├── HttpExchange.php
+│   ├── HttpFields.php
+│   ├── OutgoingMessage.php
+│   ├── QuicInteger.php
+│   └── ReceivedMessage.php
 ├── Model/
 │   ├── Body.php
 │   ├── BoundaryGenerator.php
@@ -66,6 +93,20 @@ src/
 │   ├── SipCompactForms.php
 │   ├── StartLineParser.php
 │   └── StartLineParserInterface.php
+├── Reassembly/
+│   ├── MsrpAssembly.php
+│   ├── MsrpByteRange.php
+│   ├── MsrpChunker.php
+│   ├── MsrpReassembler.php
+│   └── PartialReassembler.php
+├── Security/
+│   ├── GpgCommand.php
+│   ├── GpgResult.php
+│   ├── OpenedContent.php
+│   ├── PgpReader.php
+│   ├── SignedParts.php
+│   ├── SmimeReader.php
+│   └── TemporaryFile.php
 ├── Wire/
 │   ├── Header/
 │   │   ├── Charset.php

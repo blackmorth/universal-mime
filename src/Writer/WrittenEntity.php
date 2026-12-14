@@ -9,8 +9,6 @@ use UniversalMime\Model\HeaderBag;
 /**
  * Corps assemblé et headers qui le décrivent : l'écriture d'un multipart peut changer
  * la boundary annoncée, les deux doivent donc circuler ensemble.
- *
- * @internal
  */
 final class WrittenEntity
 {

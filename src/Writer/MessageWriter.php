@@ -12,6 +12,7 @@ use UniversalMime\Model\CpimMessage;
 use UniversalMime\Model\HeaderBag;
 use UniversalMime\Model\Message;
 use UniversalMime\Model\StartLine;
+use UniversalMime\Reassembly\MsrpByteRange;
 
 /**
  * Opération inverse de MessageStreamParser : les corps du modèle sont décodés, et les
@@ -39,14 +40,9 @@ final class MessageWriter
 
     public function write(Message $message): string
     {
-        $isEmail = $message->startLine === null;
-
-        $entity = $message->parts === []
-            ? new WrittenEntity($message->headers, $message->body?->contents() ?? '')
-            : $this->multipartWriter->write($message->headers, $message->parts, $isEmail);
-
+        $entity = $this->assemble($message);
         $headers = $entity->headers;
-        $body = EncodingLayers::ofContent($headers)->encode($entity->body, $this->encoders);
+        $body = $entity->body;
 
         if ($message->startLine === null) {
             return $this->headerWriter->write($this->withMimeVersion($headers), true) . "\r\n" . $body;
@@ -64,6 +60,26 @@ final class MessageWriter
             . $this->headerWriter->write($framed->headers, false)
             . "\r\n"
             . $framed->body;
+    }
+
+    /**
+     * Le corps encodé et ses headers, avant le cadrage propre au protocole.
+     */
+    public function assemble(Message $message): WrittenEntity
+    {
+        if ($message->msrpFlag !== null && MsrpByteRange::isFragment($message->headers, $message->msrpFlag)) {
+            // Un morceau est déjà encodé : ses headers décrivent le message entier.
+            return new WrittenEntity($message->headers, $message->body?->contents() ?? '');
+        }
+
+        $entity = $message->parts === []
+            ? new WrittenEntity($message->headers, $message->body?->contents() ?? '')
+            : $this->multipartWriter->write($message->headers, $message->parts, $message->startLine === null);
+
+        return new WrittenEntity(
+            $entity->headers,
+            EncodingLayers::ofContent($entity->headers)->encode($entity->body, $this->encoders)
+        );
     }
 
     public function writeCpim(CpimMessage $message): string

@@ -16,6 +16,7 @@ use UniversalMime\Parser\Stream\ChunkedStream;
 use UniversalMime\Parser\Stream\LengthLimitedStream;
 use UniversalMime\Parser\Stream\StreamInterface;
 use UniversalMime\Parser\Stream\StreamReader;
+use UniversalMime\Reassembly\MsrpByteRange;
 use UniversalMime\Wire\Header\RawHeaderBlock;
 use UniversalMime\Wire\Header\RawHeaderLine;
 
@@ -44,7 +45,13 @@ final class MessageStreamParser implements MessageParserInterface
         if ($startLine?->transactionId !== null) {
             $msrp = new MsrpFraming($stream, $startLine->transactionId);
 
-            return $this->build($startLine, $this->headerParser->parse($msrp->headers), $msrp->body, $msrp->flag);
+            $headers = $this->headerParser->parse($msrp->headers);
+
+            if (MsrpByteRange::isFragment($headers, $msrp->flag)) {
+                return new Message($startLine, $headers, new Body($msrp->body), [], $msrp->flag);
+            }
+
+            return $this->build($startLine, $headers, $msrp->body, $msrp->flag);
         }
 
         $headers = $this->headerParser->parse($this->readHeaderBlock($stream));
@@ -66,8 +73,16 @@ final class MessageStreamParser implements MessageParserInterface
         return $message;
     }
 
-    private function build(?StartLine $startLine, HeaderBag $headers, StreamInterface $body, ?string $msrpFlag = null): Message
-    {
+    /**
+     * Construit le message à partir d'un corps déjà délimité : décode et découpe en parties.
+     */
+    public function build(
+        ?StartLine $startLine,
+        HeaderBag $headers,
+        StreamInterface $body,
+        ?string $msrpFlag = null,
+        ?HeaderBag $trailers = null,
+    ): Message {
         $decoded = EncodingLayers::ofContent($headers)->decode($body, $this->decoderProvider);
 
         // Sans boundary, un multipart ne peut pas être découpé : il reste un corps simple.
@@ -75,10 +90,10 @@ final class MessageStreamParser implements MessageParserInterface
         if ($contentType?->isMultipart() && $contentType->boundary() !== null) {
             $parts = $this->mimeParser->parse($contentType, $decoded);
 
-            return new Message($startLine, $headers, null, $parts, $msrpFlag);
+            return new Message($startLine, $headers, null, $parts, $msrpFlag, $trailers);
         }
 
-        return new Message($startLine, $headers, new Body($decoded), [], $msrpFlag);
+        return new Message($startLine, $headers, new Body($decoded), [], $msrpFlag, $trailers);
     }
 
     /**

@@ -27,6 +27,7 @@ final class StartLine
         public readonly ?int $statusCode = null,      // réponse seulement
         public readonly ?string $reasonPhrase = null, // réponse seulement
         public readonly ?string $transactionId = null, // MSRP seulement
+        public readonly ?string $scheme = null,       // requête HTTP/2 ou HTTP/3 : "https"
     ) {
     }
 
