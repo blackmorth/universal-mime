@@ -20,7 +20,9 @@ final class MessageStreamParserTest extends TestCase
             Line::CRLF .
             "BODY";
 
-        $stream = new ResourceStream(fopen('php://memory', 'r+'));
+        $handle = fopen('php://memory', 'r+');
+        self::assertIsResource($handle);
+        $stream = new ResourceStream($handle);
         $stream->write($raw);
         $stream->rewind();
 
@@ -28,7 +30,7 @@ final class MessageStreamParserTest extends TestCase
         $msg = $parser->parse($stream);
 
         $this->assertSame("request", $msg->startLine?->type);
-        $this->assertSame("ok", $msg->headers->get("X-Test")->value);
+        $this->assertSame("ok", $msg->headers->get("X-Test")?->value);
     }
 
     public function testParsesEmailMessageWithoutStartLine(): void
@@ -39,7 +41,9 @@ final class MessageStreamParserTest extends TestCase
             Line::CRLF .
             "BODY";
 
-        $stream = new ResourceStream(fopen('php://memory', 'r+'));
+        $handle = fopen('php://memory', 'r+');
+        self::assertIsResource($handle);
+        $stream = new ResourceStream($handle);
         $stream->write($raw);
         $stream->rewind();
 
@@ -47,7 +51,7 @@ final class MessageStreamParserTest extends TestCase
         $msg = $parser->parse($stream);
 
         $this->assertNull($msg->startLine);
-        $this->assertSame("Hello", $msg->headers->get("Subject")->value);
-        $this->assertSame("alice@example.com", $msg->headers->get("From")->value);
+        $this->assertSame("Hello", $msg->headers->get("Subject")?->value);
+        $this->assertSame("alice@example.com", $msg->headers->get("From")?->value);
     }
 }

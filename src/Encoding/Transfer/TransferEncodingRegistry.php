@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace UniversalMime\Encoding\Transfer;
 
 use UniversalMime\Attributes\TransferEncoding;
-use UniversalMime\Parser\Stream\StreamInterface;
 
-final class TransferEncodingRegistry implements \UniversalMime\Encoding\Transfer\TransferDecoderProvider
+final class TransferEncodingRegistry implements TransferDecoderProvider
 {
     /** @var array<string, TransferDecoderInterface> */
     private array $decoders = [];
 
     /**
-     * @param string[] $classList Liste des classes à analyser
+     * @param class-string<TransferDecoderInterface>[] $classList Liste des classes à analyser
      */
     public function __construct(array $classList)
     {
@@ -22,6 +21,9 @@ final class TransferEncodingRegistry implements \UniversalMime\Encoding\Transfer
         }
     }
 
+    /**
+     * @param class-string<TransferDecoderInterface> $class
+     */
     private function registerClass(string $class): void
     {
         $ref = new \ReflectionClass($class);
@@ -37,6 +39,20 @@ final class TransferEncodingRegistry implements \UniversalMime\Encoding\Transfer
 
             $this->decoders[$encoding] = $instance;
         }
+    }
+
+    /**
+     * Tous les encodages que la bibliothèque sait décoder.
+     */
+    public static function withDefaults(): self
+    {
+        return new self([
+            Base64StreamDecoder::class,
+            QPStreamDecoder::class,
+            IdentityStreamDecoder::class,
+            GzipStreamDecoder::class,
+            DeflateStreamDecoder::class,
+        ]);
     }
 
     public function has(string $encoding): bool

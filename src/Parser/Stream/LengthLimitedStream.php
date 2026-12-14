@@ -6,6 +6,8 @@ namespace UniversalMime\Parser\Stream;
 
 final class LengthLimitedStream implements StreamInterface
 {
+    use ReadsLinesFromBlocks;
+
     private int $consumed = 0;
 
     public function __construct(
@@ -28,31 +30,6 @@ final class LengthLimitedStream implements StreamInterface
 
         $this->consumed += strlen($chunk);
         return $chunk;
-    }
-
-    public function readLine(): ?string
-    {
-        if ($this->eof()) {
-            return null;
-        }
-
-        $remaining = $this->limit - $this->consumed;
-        $line = $this->stream->readLine();
-        if ($line === null) {
-            return null;
-        }
-
-        if (strlen($line) > $remaining) {
-            $head = substr($line, 0, $remaining);
-            $tail = substr($line, $remaining);
-            if ($tail !== '') {
-                $this->stream->unshift($tail);
-            }
-            $line = $head;
-        }
-
-        $this->consumed += strlen($line);
-        return $line;
     }
 
     public function eof(): bool

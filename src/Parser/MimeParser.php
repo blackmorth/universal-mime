@@ -5,24 +5,19 @@ declare(strict_types=1);
 namespace UniversalMime\Parser;
 
 use UniversalMime\Attributes\RFC;
-use UniversalMime\Model\Part;
-use UniversalMime\Model\Body;
-use UniversalMime\Model\HeaderBag;
-use UniversalMime\Model\ContentType;
-use UniversalMime\Parser\Stream\MemoryStream;
-use UniversalMime\Wire\Header\RawHeaderLine;
-use UniversalMime\Wire\Header\RawHeaderBlock;
-use UniversalMime\Parser\Stream\StreamInterface;
+use UniversalMime\Encoding\EncodingLayers;
 use UniversalMime\Encoding\Transfer\TransferDecoderProvider;
-use UniversalMime\Wire\Line;
+use UniversalMime\Model\Body;
+use UniversalMime\Model\ContentType;
+use UniversalMime\Model\HeaderBag;
+use UniversalMime\Model\Part;
+use UniversalMime\Parser\Stream\MemoryStream;
+use UniversalMime\Parser\Stream\MultipartStream;
+use UniversalMime\Parser\Stream\StreamInterface;
+use UniversalMime\Wire\Message\RawMessage;
 
 /**
  * MIME / Multipart parser (RFC 2045/2046)
- *
- * SOLID V2:
- *  - dépend de HeaderParserInterface
- *  - dépend de TransferDecoderProvider
- *  - ne crée plus aucune dépendance interne
  */
 #[RFC([
     ['2045', 'MIME Message Format'],
@@ -30,6 +25,12 @@ use UniversalMime\Wire\Line;
 ])]
 final class MimeParser
 {
+    /**
+     * Chaque niveau recopie le corps en mémoire : sans limite, un petit message piégé
+     * coûterait très cher. Au-delà, la partie garde son corps brut et n'a pas d'enfants.
+     */
+    private const MAX_DEPTH = 32;
+
     public function __construct(
         private readonly HeaderParserInterface $headerParser,
         private readonly TransferDecoderProvider $decoderProvider
@@ -41,7 +42,9 @@ final class MimeParser
      */
     public function parse(ContentType $contentType, StreamInterface $stream): array
     {
-        if (strtolower($contentType->type) !== 'multipart') {
+        $boundary = $contentType->isMultipart() ? $contentType->boundary() : null;
+
+        if ($boundary === null) {
             return [
                 new Part(
                     headers: new HeaderBag([]),
@@ -50,129 +53,37 @@ final class MimeParser
             ];
         }
 
-        $boundaryParam = $contentType->getParam('boundary');
-        if (!$boundaryParam) {
-            return [
-                new Part(
-                    headers: new HeaderBag([]),
-                    body: new Body($stream)
-                )
-            ];
-        }
-
-        return $this->parseMultipart($boundaryParam->value, $stream);
+        return $this->parseMultipart($boundary, $stream, 1);
     }
 
     /**
      * @return Part[]
      */
-    private function parseMultipart(string $boundary, StreamInterface $stream): array
+    private function parseMultipart(string $boundary, StreamInterface $stream, int $depth): array
     {
-        $delimiter = "--" . $boundary;
-        $closeDelim = "--" . $boundary . "--";
         $parts = [];
-
-        while (!$stream->eof()) {
-            $line = $stream->readLine();
-            if ($line === null) {
-                break;
-            }
-
-            $trim = $this->normalizeBoundaryLine($line);
-
-            if ($trim === $delimiter) {
-                $parts[] = $this->readPart($stream, $boundary);
-            }
-
-            if ($trim === $closeDelim) {
-                break;
-            }
+        foreach (new MultipartStream($stream, $boundary) as $rawPart) {
+            $parts[] = $this->buildPart($rawPart, $depth);
         }
 
         return $parts;
     }
 
-    private function readPart(StreamInterface $stream, string $boundary): Part
+    private function buildPart(RawMessage $raw, int $depth): Part
     {
-        $raw = new RawHeaderBlock();
+        $headers = $this->headerParser->parse($raw->headers);
+        $decoded = EncodingLayers::ofContent($headers)->decode($raw->body, $this->decoderProvider);
 
-        // Collecte des headers bruts
-        while (!$raw->isComplete() && !$stream->eof()) {
-            $line = $stream->readLine();
-            if ($line === null) {
-                break;
-            }
-            $raw->addLine(new RawHeaderLine($line));
+        $contentType = $headers->contentType();
+        $boundary = $contentType?->isMultipart() ? $contentType->boundary() : null;
+
+        if ($boundary === null || $depth >= self::MAX_DEPTH) {
+            return new Part($headers, new Body($decoded));
         }
 
-        // Parse des headers (SOLID: interface)
-        $headers = $this->headerParser->parse($raw);
+        $body = new Body($decoded);
+        $children = $this->parseMultipart($boundary, new MemoryStream($body->contents()), $depth + 1);
 
-        // Lecture du body encodé
-        $encodedStream = $this->readBodyUntilBoundary($stream, $boundary);
-
-        // Décodage automatique Transport + Transfer
-        $decodedStream = $this->decodeBody($headers, $encodedStream);
-
-        return new Part(
-            headers: $headers,
-            body:   new Body($decodedStream)
-        );
-    }
-
-    private function decodeBody(HeaderBag $headers, StreamInterface $encoded): StreamInterface
-    {
-        $decoded = $encoded;
-
-        // 1) Content-Encoding (gzip)
-        $ce = $headers->get('Content-Encoding')?->value ?? null;
-        if ($ce) {
-            $decoder = $this->decoderProvider->get($ce);
-            if ($decoder) {
-                $decoded = $decoder->decode($decoded);
-            }
-        }
-
-        // 2) Content-Transfer-Encoding (base64, qp, 7bit, etc.)
-        $cte = $headers->get('Content-Transfer-Encoding')?->value ?? null;
-        if ($cte) {
-            $decoder = $this->decoderProvider->get($cte);
-            if ($decoder) {
-                $decoded = $decoder->decode($decoded);
-            }
-        }
-
-        return $decoded;
-    }
-
-    private function readBodyUntilBoundary(StreamInterface $stream, string $boundary): StreamInterface
-    {
-        $buffer = new MemoryStream();
-        $delimiter = "--" . $boundary;
-        $closeDelim = "--" . $boundary . "--";
-
-        while (!$stream->eof()) {
-            $line = $stream->readLine();
-            if ($line === null) {
-                break;
-            }
-
-            $trim = $this->normalizeBoundaryLine($line);
-
-            if ($trim === $delimiter || $trim === $closeDelim) {
-                // IMPORTANT : ne pas consommer le boundary
-                $stream->unshift($line);
-                return $buffer;
-            }
-
-            $buffer->write($line);
-        }
-
-        return $buffer;
-    }
-
-    private function normalizeBoundaryLine(string $line): string
-    {
-        return rtrim($line, " \t\r\n");
+        return new Part($headers, Body::fromString($body->contents()), $children);
     }
 }

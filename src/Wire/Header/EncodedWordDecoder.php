@@ -41,10 +41,14 @@ final class EncodedWordDecoder
             $encodedText = $matches[3][$i][0];
 
             $decoded = self::decodeEncodedWord($charset, $encoding, $encodedText);
+            if ($decoded === null && $previousWasEncoded && trim($between) === '') {
+                // Le mot reste tel quel : l'espace qui le précède redevient du texte.
+                $result .= $between;
+            }
             $result .= $decoded ?? $fullMatch;
 
             $lastPos = $offset + strlen($fullMatch);
-            $previousWasEncoded = true;
+            $previousWasEncoded = $decoded !== null;
         }
 
         $tail = substr($value, $lastPos);
@@ -70,27 +74,7 @@ final class EncodedWordDecoder
             return null;
         }
 
-        return self::convertToUtf8($decoded, $charset);
-    }
-
-    private static function convertToUtf8(string $value, string $charset): string
-    {
-        $normalized = strtolower($charset);
-        if ($normalized === 'utf-8' || $normalized === 'us-ascii') {
-            return $value;
-        }
-
-        if (function_exists('iconv')) {
-            $converted = @iconv($charset, 'UTF-8//IGNORE', $value);
-            if ($converted !== false) {
-                return $converted;
-            }
-        }
-
-        if (function_exists('mb_convert_encoding')) {
-            return mb_convert_encoding($value, 'UTF-8', $charset);
-        }
-
-        return $value;
+        // RFC 2231 §5 : le charset peut être suivi d'une langue ("utf-8*fr").
+        return Charset::toUtf8($decoded, explode('*', $charset, 2)[0]);
     }
 }

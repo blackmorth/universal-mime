@@ -6,6 +6,9 @@ namespace UniversalMime\Model;
 
 use UniversalMime\Attributes\RFC;
 
+/**
+ * @implements \IteratorAggregate<int, Header>
+ */
 #[RFC([
     ['5322', 'Internet Message Format (Multiple Header Fields)'],
 ])]
@@ -59,8 +62,72 @@ final class HeaderBag implements \IteratorAggregate, \Countable
         return count($this->headers);
     }
 
-    public function getIterator(): \Traversable
+    /**
+     * @return \ArrayIterator<int, Header>
+     */
+    public function getIterator(): \ArrayIterator
     {
-        return new \ArrayIterator($this->headers);
+        return new \ArrayIterator(array_values($this->headers));
+    }
+
+    public function has(string $name): bool
+    {
+        return isset($this->index[strtolower($name)]);
+    }
+
+    /**
+     * Remplace toutes les occurrences du header par une seule, à la place de la première.
+     */
+    public function with(string $name, string $value): self
+    {
+        $headers = [];
+        $replaced = false;
+
+        foreach ($this->headers as $header) {
+            if ($header->lowerName() !== strtolower($name)) {
+                $headers[] = $header;
+                continue;
+            }
+            if (!$replaced) {
+                $headers[] = new Header($name, $value);
+                $replaced = true;
+            }
+        }
+
+        if (!$replaced) {
+            $headers[] = new Header($name, $value);
+        }
+
+        return new self($headers);
+    }
+
+    /**
+     * Ajoute une occurrence, pour les headers répétables (Received, Via…).
+     */
+    public function withAdded(string $name, string $value): self
+    {
+        return new self([...$this->headers, new Header($name, $value)]);
+    }
+
+    public function without(string $name): self
+    {
+        return new self(array_values(array_filter(
+            $this->headers,
+            static fn (Header $header): bool => $header->lowerName() !== strtolower($name)
+        )));
+    }
+
+    public function contentType(): ?ContentType
+    {
+        $header = $this->get('Content-Type');
+
+        return $header === null ? null : ContentType::fromHeaderValue($header->value);
+    }
+
+    public function contentDisposition(): ?ContentDisposition
+    {
+        $header = $this->get('Content-Disposition');
+
+        return $header === null ? null : ContentDisposition::fromHeaderValue($header->value);
     }
 }

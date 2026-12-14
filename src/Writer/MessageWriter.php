@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace UniversalMime\Writer;
+
+use UniversalMime\Attributes\RFC;
+use UniversalMime\Encoding\EncodingLayers;
+use UniversalMime\Encoding\Transfer\TransferEncoderRegistry;
+use UniversalMime\Exception\WriteException;
+use UniversalMime\Model\HeaderBag;
+use UniversalMime\Model\Message;
+use UniversalMime\Model\StartLine;
+
+/**
+ * Opération inverse de MessageStreamParser : les corps du modèle sont décodés, et les
+ * headers disent comment les encoder (Content-Encoding, Content-Transfer-Encoding,
+ * Transfer-Encoding). Content-Length est toujours recalculé.
+ */
+#[RFC([
+    ['5322', 'Internet Message Format'],
+    ['2045', 'MIME Message Format'],
+    ['9112', 'HTTP/1.1 Message Format'],
+    ['3261', 'SIP Message Format'],
+])]
+final class MessageWriter
+{
+    private readonly HeaderWriter $headerWriter;
+    private readonly MultipartWriter $multipartWriter;
+    private readonly TransferEncoderRegistry $encoders;
+
+    public function __construct(?TransferEncoderRegistry $encoders = null)
+    {
+        $this->encoders = $encoders ?? TransferEncoderRegistry::withDefaults();
+        $this->headerWriter = new HeaderWriter();
+        $this->multipartWriter = new MultipartWriter($this->headerWriter, $this->encoders);
+    }
+
+    public function write(Message $message): string
+    {
+        $isEmail = $message->startLine === null;
+
+        $entity = $message->parts === []
+            ? new WrittenEntity($message->headers, $message->body?->contents() ?? '')
+            : $this->multipartWriter->write($message->headers, $message->parts, $isEmail);
+
+        $headers = $entity->headers;
+        $body = EncodingLayers::ofContent($headers)->encode($entity->body, $this->encoders);
+
+        if ($message->startLine === null) {
+            return $this->headerWriter->write($this->withMimeVersion($headers), true) . "\r\n" . $body;
+        }
+
+        $framed = $this->frame($message->startLine, $headers, $body);
+
+        return $this->startLine($message->startLine)
+            . $this->headerWriter->write($framed->headers, false)
+            . "\r\n"
+            . $framed->body;
+    }
+
+    private function startLine(StartLine $startLine): string
+    {
+        if ($startLine->raw === '' || preg_match('/[\r\n\x00]/', $startLine->raw)) {
+            throw new WriteException('Start-line vide ou contenant un retour à la ligne.');
+        }
+
+        return $startLine->raw . "\r\n";
+    }
+
+    private function frame(StartLine $startLine, HeaderBag $headers, string $body): WrittenEntity
+    {
+        if ($headers->has('Transfer-Encoding')) {
+            $body = EncodingLayers::ofTransfer($headers)->encode($body, $this->encoders);
+
+            return new WrittenEntity(
+                $headers->without('Content-Length'),
+                EncodingLayers::isChunked($headers) ? $this->chunk($body) : $body
+            );
+        }
+
+        // Ces réponses n'ont jamais de corps ; leur Content-Length éventuel décrit autre chose.
+        $status = $startLine->statusCode;
+        $neverHasBody = $startLine->protocol === 'HTTP'
+            && $status !== null
+            && ($status < 200 || $status === 204 || $status === 304);
+        if ($body === '' && $neverHasBody) {
+            return new WrittenEntity($headers, '');
+        }
+
+        // SIP : obligatoire sur TCP, même à 0 (RFC 3261 §20.14).
+        if ($body !== '' || $startLine->protocol === 'SIP' || $headers->has('Content-Length')) {
+            $headers = $headers->with('Content-Length', (string) strlen($body));
+        }
+
+        return new WrittenEntity($headers, $body);
+    }
+
+    private function chunk(string $body): string
+    {
+        $chunks = $body === '' ? '' : dechex(strlen($body)) . "\r\n" . $body . "\r\n";
+
+        return $chunks . "0\r\n\r\n";
+    }
+
+    private function withMimeVersion(HeaderBag $headers): HeaderBag
+    {
+        $isMime = $headers->has('Content-Type') || $headers->has('Content-Transfer-Encoding');
+
+        return $isMime && !$headers->has('MIME-Version') ? $headers->with('MIME-Version', '1.0') : $headers;
+    }
+}

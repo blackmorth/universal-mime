@@ -1,17 +1,21 @@
 {
   "name": "universalmime/universalmime",
-  "description": "Universal MIME encoder/decoder — RFC-complete, SIP/HTTP-first (PHP 8.2+)",
+  "description": "Universal MIME encoder/decoder for email, HTTP and SIP (PHP 8.2+)",
   "type": "library",
   "license": "MIT",
   "require": {
     "php": "^8.2",
     "ext-zlib": "*"
   },
+  "suggest": {
+    "ext-iconv": "Conversion vers UTF-8 des headers écrits dans un autre charset",
+    "ext-mbstring": "Conversion de charset quand iconv est absent ou ne connaît pas le charset"
+  },
   "require-dev": {
     "phpunit/phpunit": "^11.0",
-    "phpstan/phpstan": "^1.11",
+    "phpstan/phpstan": "^2.1",
     "ext-mbstring": "*",
-    "rector/rector": "^1.2",
+    "rector/rector": "^2.0",
     "friendsofphp/php-cs-fixer": "^3.89"
   },
   "autoload": {
@@ -27,8 +31,13 @@
   },
   "scripts": {
     "test": "phpunit -c phpunit.xml.dist",
-    "stan": "phpstan analyse src --level=6",
+    "stan": "phpstan analyse",
     "rector": "rector process",
-    "phpcs": "php-cs-fixer fix"
+    "phpcs": "php-cs-fixer fix",
+    "check": [
+      "php-cs-fixer fix --dry-run --diff",
+      "@stan",
+      "@test"
+    ]
   }
 }

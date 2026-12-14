@@ -9,7 +9,7 @@ final class GzipStreamDecoderTest extends TestCase
     public function testValidGzip(): void
     {
         $input = "Hello GZIP World";
-        $gz = gzencode($input);
+        $gz = (string) gzencode($input);
 
         $decoder = new GzipStreamDecoder();
         $stream = $decoder->decode(new MemoryStream($gz));

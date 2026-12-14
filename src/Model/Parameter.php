@@ -5,12 +5,20 @@ declare(strict_types=1);
 namespace UniversalMime\Model;
 
 use UniversalMime\Attributes\RFC;
+use UniversalMime\Exception\WriteException;
+use UniversalMime\Wire\Header\Charset;
 
+/**
+ * Paramètre d'un header structuré. La valeur est toujours en UTF-8 ; $charset garde
+ * le charset annoncé par l'expéditeur.
+ */
 #[RFC([
     ['2231', 'MIME Parameter Value and Parameter Value Continuations'],
 ])]
 final class Parameter
 {
+    private const TOKEN = '/^[A-Za-z0-9!#$%&\'*+.^_`{|}~-]+$/D';
+
     public function __construct(
         public readonly string $name,
         public readonly string $value,
@@ -30,115 +38,140 @@ final class Parameter
     }
 
     /**
+     * Forme "nom=valeur" : token, quoted-string, ou forme étendue RFC 2231 si la valeur
+     * n'est pas de l'ASCII imprimable.
+     */
+    public function toHeaderString(): string
+    {
+        if (!preg_match(self::TOKEN, $this->name)) {
+            throw new WriteException("Nom de paramètre invalide : {$this->name}");
+        }
+
+        if ($this->language !== null || preg_match('/[^\x20-\x7E]/', $this->value)) {
+            $charset = preg_match('//u', $this->value) ? 'UTF-8' : '';
+
+            return sprintf("%s*=%s'%s'%s", $this->name, $charset, rawurlencode($this->language ?? ''), rawurlencode($this->value));
+        }
+
+        if (preg_match(self::TOKEN, $this->value)) {
+            return "{$this->name}={$this->value}";
+        }
+
+        return sprintf('%s="%s"', $this->name, addcslashes($this->value, '"\\'));
+    }
+
+    /**
+     * @param Parameter[] $parameters
+     */
+    public static function appendTo(string $mainValue, array $parameters): string
+    {
+        foreach ($parameters as $parameter) {
+            $mainValue .= '; ' . $parameter->toHeaderString();
+        }
+
+        return $mainValue;
+    }
+
+    /**
+     * Quand un paramètre existe sous plusieurs formes, la forme étendue l'emporte quel
+     * que soit l'ordre (RFC 6266 §4.3) ; à forme égale, la première est gardée.
+     *
      * @param string[] $parameterStrings
      * @return Parameter[]
      */
     public static function parseParameters(array $parameterStrings): array
     {
-        $parameters = [];
+        $plain = [];
+        $extended = [];
+        /** @var array<string, array<int, array{value: string, extended: bool}>> $continuations */
         $continuations = [];
+        $names = [];
 
         foreach ($parameterStrings as $parameterString) {
-            if ($parameterString === '') {
-                continue;
-            }
-
             $eqPos = strpos($parameterString, '=');
             if ($eqPos === false) {
                 continue;
             }
 
-            $name = trim(substr($parameterString, 0, $eqPos));
-            $value = trim(substr($parameterString, $eqPos + 1));
-            $value = self::unquote($value);
+            $rawName = trim(substr($parameterString, 0, $eqPos));
+            $value = self::unquote(substr($parameterString, $eqPos + 1));
 
-            if (preg_match('/^(.+)\\*(\\d+)\\*?$/', $name, $matches)) {
-                $base = $matches[1];
-                $index = (int) $matches[2];
-                $extended = str_ends_with($name, '*');
-                $continuations[$base][$index] = [
-                    'value' => $value,
-                    'extended' => $extended,
-                ];
+            if (!preg_match('/^(?<base>[A-Za-z0-9!#$%&\'+.^_`{|}~-]+)(?:\*(?<index>\d{1,9}))?(?<extended>\*)?$/D', $rawName, $m, PREG_UNMATCHED_AS_NULL)) {
                 continue;
             }
 
-            if (str_ends_with($name, '*')) {
-                $base = substr($name, 0, -1);
-                [$decoded, $charset, $language] = self::decodeExtendedValue($value);
-                $parameters[$base] = new self($base, $decoded, $charset, $language);
-                continue;
-            }
+            $name = (string) $m['base'];
+            // Préfixe : PHP convertirait en entier une clé comme "1".
+            $key = '$' . strtolower($name);
+            $names[$key] ??= $name;
 
-            $parameters[$name] = new self($name, $value);
+            if ($m['index'] !== null) {
+                $continuations[$key][(int) $m['index']] ??= ['value' => $value, 'extended' => $m['extended'] !== null];
+            } elseif ($m['extended'] !== null) {
+                $extended[$key] ??= self::fromSegments($name, [['value' => $value, 'extended' => true]]);
+            } else {
+                $plain[$key] ??= new self($name, $value);
+            }
         }
 
-        foreach ($continuations as $base => $segments) {
-            ksort($segments);
-            $buffer = '';
-            $charset = null;
-            $language = null;
-            $extended = false;
+        $parameters = [];
+        foreach ($names as $key => $name) {
+            $parameter = $extended[$key]
+                ?? (isset($continuations[$key][0]) ? self::fromSegments($name, $continuations[$key]) : null)
+                ?? $plain[$key]
+                ?? null;
 
-            foreach ($segments as $index => $segment) {
-                $segmentValue = $segment['value'];
-                if ($index === 0 && $segment['extended']) {
-                    [$decoded, $charset, $language] = self::decodeExtendedValue($segmentValue);
-                    $buffer .= $decoded;
-                    $extended = true;
-                    continue;
-                }
+            if ($parameter !== null) {
+                $parameters[] = $parameter;
+            }
+        }
 
-                if ($segment['extended']) {
-                    $buffer .= self::percentDecode($segmentValue);
-                    $extended = true;
-                } else {
-                    $buffer .= $segmentValue;
+        return $parameters;
+    }
+
+    /**
+     * Assemble les segments "nom*0", "nom*1*"… Le charset n'est annoncé que par le
+     * premier, et un caractère peut être coupé entre deux segments : la conversion se
+     * fait donc à la fin. Un segment manquant arrête l'assemblage (RFC 2231 §3).
+     *
+     * @param array<int, array{value: string, extended: bool}> $segments
+     */
+    private static function fromSegments(string $name, array $segments): self
+    {
+        $bytes = '';
+        $charset = null;
+        $language = null;
+
+        for ($index = 0; isset($segments[$index]); $index++) {
+            ['value' => $value, 'extended' => $isExtended] = $segments[$index];
+
+            if ($index === 0 && $isExtended) {
+                $announced = explode("'", $value, 3);
+                if (count($announced) === 3) {
+                    [$charset, $language, $value] = $announced;
                 }
             }
 
-            $parameters[$base] = new self(
-                $base,
-                $buffer,
-                $extended ? $charset : null,
-                $extended ? $language : null
-            );
+            $bytes .= $isExtended ? rawurldecode($value) : $value;
         }
 
-        return array_values($parameters);
+        return new self(
+            $name,
+            Charset::toUtf8($bytes, $charset),
+            $charset === '' ? null : $charset,
+            $language === null || $language === '' ? null : rawurldecode($language)
+        );
     }
 
     private static function unquote(string $value): string
     {
         $value = trim($value);
-        if ($value === '') {
+
+        if (strlen($value) < 2 || $value[0] !== '"' || !str_ends_with($value, '"')) {
             return $value;
         }
 
-        if ($value[0] === '"' && str_ends_with($value, '"')) {
-            $value = substr($value, 1, -1);
-            $value = str_replace(['\\"', '\\\\'], ['"', '\\'], $value);
-        }
-
-        return $value;
-    }
-
-    /**
-     * @return array{0:string,1:?string,2:?string}
-     */
-    private static function decodeExtendedValue(string $value): array
-    {
-        $parts = explode("'", $value, 3);
-        if (count($parts) === 3) {
-            [$charset, $language, $encoded] = $parts;
-            return [self::percentDecode($encoded), $charset ?: null, $language ?: null];
-        }
-
-        return [self::percentDecode($value), null, null];
-    }
-
-    private static function percentDecode(string $value): string
-    {
-        return rawurldecode($value);
+        // quoted-pair : "\" protège n'importe quel caractère
+        return preg_replace('/\\\\(.)/s', '$1', substr($value, 1, -1)) ?? $value;
     }
 }

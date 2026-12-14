@@ -27,7 +27,7 @@ final class RawHeaderLine
      */
     public function isContinuation(): bool
     {
-        if ($this->raw === '' || $this->raw === Line::CRLF) {
+        if ($this->isBlank()) {
             return false;
         }
 
@@ -41,5 +41,14 @@ final class RawHeaderLine
     public function withoutCrlf(): string
     {
         return rtrim($this->raw, Line::CRLF);
+    }
+
+    /**
+     * La ligne vide qui termine les headers. Le LF seul est accepté : c'est la forme
+     * des messages enregistrés dans un fichier sous Unix.
+     */
+    public function isBlank(): bool
+    {
+        return in_array($this->raw, ['', Line::CRLF, Line::LF], true);
     }
 }

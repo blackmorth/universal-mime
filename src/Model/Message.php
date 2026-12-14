@@ -6,6 +6,10 @@ namespace UniversalMime\Model;
 
 use UniversalMime\Attributes\RFC;
 
+/**
+ * Un message a soit un corps ($body), soit des parties ($parts) s'il est multipart.
+ * Sans start-line, c'est un message internet (email).
+ */
 #[RFC([
     ['5322', 'Internet Message Format'],
     ['2045', 'MIME Message'],
@@ -19,5 +23,18 @@ final class Message
         public readonly ?Body $body = null,
         public readonly array $parts = [],
     ) {
+    }
+
+    /**
+     * Message dont le contenu est une partie : ses headers s'ajoutent à ceux du message.
+     */
+    public static function withContent(?StartLine $startLine, HeaderBag $headers, Part $content): self
+    {
+        return new self(
+            $startLine,
+            new HeaderBag([...$headers->headers(), ...$content->headers->headers()]),
+            $content->children === [] ? $content->body : null,
+            $content->children
+        );
     }
 }

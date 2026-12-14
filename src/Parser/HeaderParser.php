@@ -20,9 +20,8 @@ use UniversalMime\Wire\Header\EncodedWordDecoder;
 ])]
 final class HeaderParser implements HeaderParserInterface
 {
-    public function __construct(private ?HeaderCodec $codec = null)
+    public function __construct(private readonly HeaderCodec $codec = new HeaderCodec())
     {
-        $this->codec = $codec ?? new HeaderCodec();
     }
 
     public function parse(RawHeaderBlock $block): HeaderBag
@@ -38,13 +37,13 @@ final class HeaderParser implements HeaderParserInterface
             $res = $this->codec->splitField($line);
 
             $name  = trim($res['name']);
-            $value = EncodedWordDecoder::decode($res['value']);
+            $value = EncodedWordDecoder::decode(rtrim($res['value'], " \t"));
 
             if ($name === '') {
                 continue;
             }
 
-            if (!$this->isValidFieldName($name)) {
+            if (!Header::isValidName($name)) {
                 continue;
             }
 
@@ -52,10 +51,5 @@ final class HeaderParser implements HeaderParserInterface
         }
 
         return new HeaderBag($headers);
-    }
-
-    private function isValidFieldName(string $name): bool
-    {
-        return (bool)preg_match('/^[A-Za-z0-9\-]+$/D', $name);
     }
 }

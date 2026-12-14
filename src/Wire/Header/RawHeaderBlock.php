@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace UniversalMime\Wire\Header;
 
 use UniversalMime\Attributes\RFC;
-use UniversalMime\Wire\Line;
 
 /**
  * Représente un bloc complet de headers RAW selon RFC 5322.
@@ -40,8 +39,8 @@ final class RawHeaderBlock
 
         $this->lines[] = $line;
 
-        // Fin des headers : ligne vide ou CRLF seul
-        if ($line->raw === Line::CRLF || $line->raw === "") {
+        // Fin des headers : ligne vide
+        if ($line->isBlank()) {
             $this->complete = true;
             return;
         }

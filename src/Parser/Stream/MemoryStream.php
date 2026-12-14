@@ -108,9 +108,15 @@ final class MemoryStream implements StreamInterface
 
     public function unshift(string $data): void
     {
-        $this->position -= strlen($data);
-        if ($this->position < 0) {
-            $this->position = 0;
+        $length = strlen($data);
+
+        if ($length <= $this->position && substr($this->buffer, $this->position - $length, $length) === $data) {
+            $this->position -= $length;
+
+            return;
         }
+
+        // Données différentes de celles qui viennent d'être lues : on les insère.
+        $this->buffer = substr($this->buffer, 0, $this->position) . $data . substr($this->buffer, $this->position);
     }
 }

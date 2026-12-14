@@ -32,7 +32,7 @@ final class ContentDispositionTest extends TestCase
         );
 
         $filename = $cd->getParam('filename');
-        $this->assertSame('€ rates.pdf', $filename->value);
+        $this->assertSame('€ rates.pdf', $filename?->value);
         $this->assertSame('utf-8', $filename->charset);
         $this->assertSame('en', $filename->language);
     }
@@ -44,7 +44,7 @@ final class ContentDispositionTest extends TestCase
         );
 
         $filename = $cd->getParam('filename');
-        $this->assertSame('hello world.txt', $filename->value);
+        $this->assertSame('hello world.txt', $filename?->value);
         $this->assertSame('utf-8', $filename->charset);
         $this->assertNull($filename->language);
     }

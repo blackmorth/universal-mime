@@ -44,4 +44,18 @@ final class ContentDisposition
 
         return new self(trim($disposition), $parameters);
     }
+
+    /**
+     * Le nom de fichier proposé par l'expéditeur. Donnée non fiable : elle peut
+     * contenir un chemin, à nettoyer avant d'écrire sur le disque.
+     */
+    public function filename(): ?string
+    {
+        return $this->getParam('filename')?->value;
+    }
+
+    public function toHeaderValue(): string
+    {
+        return Parameter::appendTo($this->disposition, $this->parameters);
+    }
 }

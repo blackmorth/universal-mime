@@ -30,7 +30,6 @@ final class RFCTest extends TestCase
             ['6838', 'Media Type Registration'],
         ]);
 
-        $this->assertIsArray($attr->rfcs);
         $this->assertSame('6838', $attr->rfcs[0][0]);
         $this->assertSame('Media Type Registration', $attr->rfcs[0][1]);
     }

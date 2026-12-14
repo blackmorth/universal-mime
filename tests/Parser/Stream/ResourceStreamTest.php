@@ -12,6 +12,7 @@ final class ResourceStreamTest extends TestCase
     public function testReadLineConsumesPushbackAndHandle(): void
     {
         $handle = fopen('php://temp', 'r+');
+        self::assertIsResource($handle);
         fwrite($handle, "world\nnext\n");
         rewind($handle);
 
@@ -26,6 +27,7 @@ final class ResourceStreamTest extends TestCase
     public function testReadCombinesPushbackWithHandle(): void
     {
         $handle = fopen('php://temp', 'r+');
+        self::assertIsResource($handle);
         fwrite($handle, 'abcdef');
         rewind($handle);
 

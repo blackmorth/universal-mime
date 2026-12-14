@@ -39,7 +39,7 @@ final class HeaderValueTokenizer
             }
 
             if ($char === ';' && !$inQuotes) {
-                $parts[] = trim($buffer);
+                $parts[] = self::withoutTrailingComment(trim($buffer));
                 $buffer = '';
                 continue;
             }
@@ -48,12 +48,26 @@ final class HeaderValueTokenizer
         }
 
         if ($buffer !== '') {
-            $parts[] = trim($buffer);
+            $parts[] = self::withoutTrailingComment(trim($buffer));
         }
 
         $main = $parts[0] ?? '';
         $paramStrings = array_slice($parts, 1);
 
         return [$main, $paramStrings];
+    }
+
+    /**
+     * Retire un commentaire RFC 5322 final : 'charset=us-ascii (Plain text)'.
+     * Seulement s'il est séparé par un espace, car 'filename=photo(1).jpg' sans
+     * guillemets est courant et n'est pas un commentaire.
+     */
+    private static function withoutTrailingComment(string $part): string
+    {
+        if (!str_ends_with($part, ')')) {
+            return $part;
+        }
+
+        return preg_replace('/(?:^|(?<![ \t])[ \t]+)\([^()"]*\)$/D', '', $part) ?? $part;
     }
 }

@@ -7,14 +7,26 @@ src/
 │   ├── RFC.php
 │   └── TransferEncoding.php
 ├── Encoding/
-│   └── Transfer/
-│       ├── Base64StreamDecoder.php
-│       ├── GzipStreamDecoder.php
-│       ├── IdentityStreamDecoder.php
-│       ├── QPStreamDecoder.php
-│       ├── TransferDecoderInterface.php
-│       ├── TransferDecoderProvider.php
-│       └── TransferEncodingRegistry.php
+│   ├── Transfer/
+│   │   ├── Base64Encoder.php
+│   │   ├── Base64StreamDecoder.php
+│   │   ├── DeflateEncoder.php
+│   │   ├── DeflateStreamDecoder.php
+│   │   ├── GzipEncoder.php
+│   │   ├── GzipStreamDecoder.php
+│   │   ├── IdentityEncoder.php
+│   │   ├── IdentityStreamDecoder.php
+│   │   ├── QPEncoder.php
+│   │   ├── QPStreamDecoder.php
+│   │   ├── TransferDecoderInterface.php
+│   │   ├── TransferDecoderProvider.php
+│   │   ├── TransferEncoderInterface.php
+│   │   ├── TransferEncoderRegistry.php
+│   │   └── TransferEncodingRegistry.php
+│   └── EncodingLayers.php
+├── Exception/
+│   ├── ParseException.php
+│   └── WriteException.php
 ├── Model/
 │   ├── Body.php
 │   ├── BoundaryGenerator.php
@@ -23,33 +35,44 @@ src/
 │   ├── Header.php
 │   ├── HeaderBag.php
 │   ├── HeaderValue.php
+│   ├── HeaderValueTokenizer.php
 │   ├── Message.php
 │   ├── Parameter.php
 │   ├── Part.php
 │   └── StartLine.php
 ├── Parser/
+│   ├── Stream/
+│   │   ├── ChunkedStream.php
+│   │   ├── LengthLimitedStream.php
+│   │   ├── MemoryStream.php
+│   │   ├── MultipartStream.php
+│   │   ├── ReadsLinesFromBlocks.php
+│   │   ├── ResourceStream.php
+│   │   ├── StreamInterface.php
+│   │   └── StreamReader.php
 │   ├── HeaderParser.php
 │   ├── HeaderParserInterface.php
 │   ├── MessageParserInterface.php
 │   ├── MessageStreamParser.php
 │   ├── MimeParser.php
 │   ├── ParserFactory.php
+│   ├── SipCompactForms.php
 │   ├── StartLineParser.php
-│   ├── StartLineParserInterface.php
-│   └── Stream/
-│       ├── ChunkedStream.php
-│       ├── LengthLimitedStream.php
-│       ├── MemoryStream.php
-│       ├── MultipartStream.php
-│       ├── ResourceStream.php
-│       └── StreamInterface.php
+│   └── StartLineParserInterface.php
 ├── Wire/
 │   ├── Header/
+│   │   ├── Charset.php
+│   │   ├── EncodedWordDecoder.php
+│   │   ├── EncodedWordEncoder.php
 │   │   ├── HeaderCodec.php
 │   │   ├── RawHeaderBlock.php
 │   │   └── RawHeaderLine.php
 │   ├── Message/
 │   │   └── RawMessage.php
 │   └── Line.php
-├── UniversalMime.php
-└── .gitkeep
+├── Writer/
+│   ├── HeaderWriter.php
+│   ├── MessageWriter.php
+│   ├── MultipartWriter.php
+│   └── WrittenEntity.php
+└── UniversalMime.php
