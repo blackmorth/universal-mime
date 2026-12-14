@@ -177,6 +177,9 @@ foreach ((new DkimVerifier())->verify($raw) as $result) { // un résultat par si
 Donner l'email **tel que reçu** : lu puis réécrit, il ne serait plus identique. Une signature valide ne prouve
 que le domaine qui a signé, et n'importe qui peut signer pour le sien : comparer `domain` au domaine du `From`.
 
+Certaines signatures expirent après quelques jours : pour un email ancien, donner sa date de réception en second
+argument de `verify()`.
+
 La clé publique est lue dans le DNS. Pour un cache ou un autre résolveur, donner son propre
 `TxtRecordResolver` à `DkimVerifier`.
 

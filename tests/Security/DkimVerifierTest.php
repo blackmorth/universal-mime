@@ -144,6 +144,15 @@ final class DkimVerifierTest extends TestCase
         }
     }
 
+    public function testMboxEnvelopeLineIsIgnored(): void
+    {
+        $verifier = $this->verifier(self::RFC_8463_KEYS);
+        $line = "From mboxrd@z Thu Jan  1 00:00:00 1970\n";
+
+        $this->assertTrue($verifier->verify($line . self::RFC_8463)[1]->isValid());
+        $this->assertSame(DkimStatus::PermanentError, $verifier->verify("X: 1\n" . $line . self::RFC_8463)[1]->status);
+    }
+
     public function testOurSignature(): void
     {
         $result = $this->check("v=DKIM1; k=rsa; p=" . self::$publicKey);

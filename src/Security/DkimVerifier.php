@@ -52,6 +52,9 @@ final class DkimVerifier
             $email = str_replace("\n", "\r\n", $email);
         }
 
+        // Ligne d'enveloppe du format mbox (RFC 4155), ajoutée au rangement : elle n'est pas un header.
+        $email = preg_replace('/\AFrom [^\r\n]*+\r\n/', '', $email) ?? $email;
+
         $signedEmail = new SignedEmail($email);
         $time = ($now ?? new \DateTimeImmutable())->getTimestamp();
 
