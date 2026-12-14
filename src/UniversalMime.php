@@ -7,7 +7,9 @@ namespace UniversalMime;
 use UniversalMime\Encoding\Transfer\TransferEncodingRegistry;
 use UniversalMime\Exception\ParseException;
 use UniversalMime\Exception\WriteException;
+use UniversalMime\Model\CpimMessage;
 use UniversalMime\Model\Message;
+use UniversalMime\Model\Part;
 use UniversalMime\Parser\HeaderParser;
 use UniversalMime\Parser\MimeParser;
 use UniversalMime\Parser\ParserFactory;
@@ -21,7 +23,7 @@ use UniversalMime\Writer\MessageWriter;
 final class UniversalMime
 {
     /**
-     * Lit un message email, HTTP ou SIP.
+     * Lit un message email, HTTP, SIP, RTSP ou MSRP.
      *
      * @throws ParseException si le cadrage du message est invalide ; avec un corps
      *                        chunked lu à la demande, l'erreur peut survenir à la lecture du corps
@@ -39,6 +41,30 @@ final class UniversalMime
     public static function write(Message $message): string
     {
         return (new MessageWriter())->write($message);
+    }
+
+    /**
+     * Ouvre le message contenu dans une partie ou un autre message : email transféré,
+     * message/cpim, message/sip, avis de remise… Null si le contenu n'est pas un message.
+     *
+     * @throws ParseException
+     */
+    public static function open(Part|Message $container): Message|CpimMessage|null
+    {
+        return ParserFactory::embedded()->open($container);
+    }
+
+    public static function parseCpim(string $contents): CpimMessage
+    {
+        return ParserFactory::embedded()->cpim($contents);
+    }
+
+    /**
+     * @throws WriteException
+     */
+    public static function writeCpim(CpimMessage $message): string
+    {
+        return (new MessageWriter())->writeCpim($message);
     }
 
     public static function defaultParser(): MimeParser

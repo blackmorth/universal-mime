@@ -22,7 +22,9 @@ src/
 │   │   ├── TransferDecoderProvider.php
 │   │   ├── TransferEncoderInterface.php
 │   │   ├── TransferEncoderRegistry.php
-│   │   └── TransferEncodingRegistry.php
+│   │   ├── TransferEncodingRegistry.php
+│   │   ├── UuEncoder.php
+│   │   └── UuStreamDecoder.php
 │   └── EncodingLayers.php
 ├── Exception/
 │   ├── ParseException.php
@@ -32,6 +34,8 @@ src/
 │   ├── BoundaryGenerator.php
 │   ├── ContentDisposition.php
 │   ├── ContentType.php
+│   ├── CpimMessage.php
+│   ├── HasContent.php
 │   ├── Header.php
 │   ├── HeaderBag.php
 │   ├── HeaderValue.php
@@ -43,6 +47,7 @@ src/
 ├── Parser/
 │   ├── Stream/
 │   │   ├── ChunkedStream.php
+│   │   ├── DelimitedBody.php
 │   │   ├── LengthLimitedStream.php
 │   │   ├── MemoryStream.php
 │   │   ├── MultipartStream.php
@@ -50,11 +55,13 @@ src/
 │   │   ├── ResourceStream.php
 │   │   ├── StreamInterface.php
 │   │   └── StreamReader.php
+│   ├── EmbeddedMessageParser.php
 │   ├── HeaderParser.php
 │   ├── HeaderParserInterface.php
 │   ├── MessageParserInterface.php
 │   ├── MessageStreamParser.php
 │   ├── MimeParser.php
+│   ├── MsrpFraming.php
 │   ├── ParserFactory.php
 │   ├── SipCompactForms.php
 │   ├── StartLineParser.php

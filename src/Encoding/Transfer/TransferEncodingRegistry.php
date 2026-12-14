@@ -42,9 +42,11 @@ final class TransferEncodingRegistry implements TransferDecoderProvider
     }
 
     /**
-     * Tous les encodages que la bibliothèque sait décoder.
+     * Tous les encodages que la bibliothèque sait décoder, plus ceux de l'application.
+     *
+     * @param class-string<TransferDecoderInterface> ...$additionalDecoders
      */
-    public static function withDefaults(): self
+    public static function withDefaults(string ...$additionalDecoders): self
     {
         return new self([
             Base64StreamDecoder::class,
@@ -52,6 +54,8 @@ final class TransferEncodingRegistry implements TransferDecoderProvider
             IdentityStreamDecoder::class,
             GzipStreamDecoder::class,
             DeflateStreamDecoder::class,
+            UuStreamDecoder::class,
+            ...array_values($additionalDecoders),
         ]);
     }
 

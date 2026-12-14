@@ -16,15 +16,29 @@ use UniversalMime\Attributes\RFC;
 ])]
 final class Part
 {
+    use HasContent;
+
     /** Longueur maximale d'une ligne "7bit" (RFC 2045 §2.7). */
     private const MAX_7BIT_LINE = 998;
 
-    /** @param Part[] $children */
+    /**
+     * @param Part[] $children
+     * @param ?string $raw octets exacts reçus, gardés seulement pour les parties d'un
+     *                     multipart/signed : la signature porte sur eux. L'écriture les reprend tels quels.
+     * @param string $defaultType type imposé par le multipart parent quand Content-Type manque
+     */
     public function __construct(
         public readonly HeaderBag $headers,
         public readonly Body $body,
         public readonly array $children = [],
+        public readonly ?string $raw = null,
+        private readonly string $defaultType = 'text/plain; charset=us-ascii',
     ) {
+    }
+
+    private function defaultContentType(): string
+    {
+        return $this->defaultType;
     }
 
     /**

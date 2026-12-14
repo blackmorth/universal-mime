@@ -53,8 +53,12 @@ final class MultipartWriter
         return new WrittenEntity($headers, $body . "--{$boundary}--\r\n");
     }
 
-    private function writePart(Part $part, bool $isEmail): string
+    public function writePart(Part $part, bool $isEmail): string
     {
+        if ($part->raw !== null) {
+            return $part->raw;
+        }
+
         $entity = $part->children === []
             ? new WrittenEntity($part->headers, $part->body->contents())
             : $this->write($part->headers, $part->children, $isEmail);

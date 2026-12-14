@@ -41,6 +41,12 @@ final class MessageStreamParser implements MessageParserInterface
     public function parse(StreamInterface $stream): Message
     {
         $startLine = $this->readStartLine($stream);
+        if ($startLine?->transactionId !== null) {
+            $msrp = new MsrpFraming($stream, $startLine->transactionId);
+
+            return $this->build($startLine, $this->headerParser->parse($msrp->headers), $msrp->body, $msrp->flag);
+        }
+
         $headers = $this->headerParser->parse($this->readHeaderBlock($stream));
 
         if ($startLine?->protocol === 'SIP') {
@@ -49,22 +55,30 @@ final class MessageStreamParser implements MessageParserInterface
 
         // Un email peut porter un Content-Length (mbox), mais il n'y délimite rien.
         $framed = $startLine === null ? $stream : $this->delimitBody($headers, $stream);
-        $decoded = EncodingLayers::ofContent($headers)->decode($framed, $this->decoderProvider);
+        $message = $this->build($startLine, $headers, $framed);
 
-        $contentType = $headers->contentType();
-        // Sans boundary, un multipart ne peut pas être découpé : il reste un corps simple.
-        if ($contentType?->isMultipart() && $contentType->boundary() !== null) {
-            $parts = $this->mimeParser->parse($contentType, $decoded);
-            if ($framed !== $stream) {
-                // L'épilogue et le dernier chunk doivent être lus, sinon ils seraient pris
-                // pour le début du message suivant sur une connexion persistante.
-                StreamReader::readAll($framed);
-            }
-
-            return new Message($startLine, $headers, null, $parts);
+        if ($framed !== $stream && $message->body === null) {
+            // L'épilogue et le dernier chunk doivent être lus, sinon ils seraient pris
+            // pour le début du message suivant sur une connexion persistante.
+            StreamReader::readAll($framed);
         }
 
-        return new Message($startLine, $headers, new Body($decoded));
+        return $message;
+    }
+
+    private function build(?StartLine $startLine, HeaderBag $headers, StreamInterface $body, ?string $msrpFlag = null): Message
+    {
+        $decoded = EncodingLayers::ofContent($headers)->decode($body, $this->decoderProvider);
+
+        // Sans boundary, un multipart ne peut pas être découpé : il reste un corps simple.
+        $contentType = $headers->contentType();
+        if ($contentType?->isMultipart() && $contentType->boundary() !== null) {
+            $parts = $this->mimeParser->parse($contentType, $decoded);
+
+            return new Message($startLine, $headers, null, $parts, $msrpFlag);
+        }
+
+        return new Message($startLine, $headers, new Body($decoded), [], $msrpFlag);
     }
 
     /**

@@ -8,6 +8,7 @@ use UniversalMime\Attributes\RFC;
 use UniversalMime\Encoding\EncodingLayers;
 use UniversalMime\Encoding\Transfer\TransferEncoderRegistry;
 use UniversalMime\Exception\WriteException;
+use UniversalMime\Model\CpimMessage;
 use UniversalMime\Model\HeaderBag;
 use UniversalMime\Model\Message;
 use UniversalMime\Model\StartLine;
@@ -51,12 +52,25 @@ final class MessageWriter
             return $this->headerWriter->write($this->withMimeVersion($headers), true) . "\r\n" . $body;
         }
 
+        if ($message->startLine->transactionId !== null) {
+            return $this->startLine($message->startLine)
+                . $this->headerWriter->write($headers, false)
+                . $this->msrpEnd($message->startLine->transactionId, $body, $message->msrpFlag ?? '$');
+        }
+
         $framed = $this->frame($message->startLine, $headers, $body);
 
         return $this->startLine($message->startLine)
             . $this->headerWriter->write($framed->headers, false)
             . "\r\n"
             . $framed->body;
+    }
+
+    public function writeCpim(CpimMessage $message): string
+    {
+        return $this->headerWriter->write($message->headers, false)
+            . "\r\n"
+            . $this->multipartWriter->writePart($message->content, false);
     }
 
     private function startLine(StartLine $startLine): string
@@ -94,6 +108,21 @@ final class MessageWriter
         }
 
         return new WrittenEntity($headers, $body);
+    }
+
+    private function msrpEnd(string $transactionId, string $body, string $flag): string
+    {
+        if (!in_array($flag, ['$', '+', '#'], true)) {
+            throw new WriteException('Drapeau de fin MSRP invalide.');
+        }
+
+        // Changer d'identifiant romprait le lien avec la réponse : c'est à l'appelant de le faire.
+        $endLine = "-------{$transactionId}";
+        if (str_contains($body, $endLine)) {
+            throw new WriteException("Le corps contient l'identifiant de transaction MSRP ; en choisir un autre.");
+        }
+
+        return ($body === '' ? '' : "\r\n{$body}\r\n") . "{$endLine}{$flag}\r\n";
     }
 
     private function chunk(string $body): string

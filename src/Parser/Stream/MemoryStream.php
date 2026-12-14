@@ -55,6 +55,13 @@ final class MemoryStream implements StreamInterface
             return null;
         }
 
+        if ($this->buffer === '') {
+            // Sans cela, eof() resterait faux et un appelant qui l'attend bouclerait.
+            $this->emptyConsumed = true;
+
+            return null;
+        }
+
         $pos = strpos($this->buffer, "\n", $this->position);
 
         if ($pos === false) {

@@ -16,13 +16,24 @@ use UniversalMime\Attributes\RFC;
 ])]
 final class Message
 {
-    /** @param Part[] $parts */
+    use HasContent;
+
+    /**
+     * @param Part[] $parts
+     * @param ?string $msrpFlag MSRP seulement : "$" message complet, "+" suite à venir, "#" abandonné
+     */
     public function __construct(
         public readonly ?StartLine $startLine,
         public readonly HeaderBag $headers,
         public readonly ?Body $body = null,
         public readonly array $parts = [],
+        public readonly ?string $msrpFlag = null,
     ) {
+    }
+
+    private function defaultContentType(): string
+    {
+        return 'text/plain; charset=us-ascii';
     }
 
     /**

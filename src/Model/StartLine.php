@@ -20,12 +20,13 @@ final class StartLine
     public function __construct(
         public readonly string $raw,
         public readonly string $type = 'unknown',
-        public readonly ?string $protocol = null,     // "HTTP", "SIP", "RTSP"
+        public readonly ?string $protocol = null,     // "HTTP", "SIP", "RTSP", "MSRP"
         public readonly ?string $version = null,      // "1.1"
         public readonly ?string $method = null,       // requête seulement
         public readonly ?string $target = null,       // requête seulement
         public readonly ?int $statusCode = null,      // réponse seulement
         public readonly ?string $reasonPhrase = null, // réponse seulement
+        public readonly ?string $transactionId = null, // MSRP seulement
     ) {
     }
 
@@ -38,6 +39,29 @@ final class StartLine
             version: $version,
             method: $method,
             target: $target,
+        );
+    }
+
+    public static function msrpRequest(string $transactionId, string $method): self
+    {
+        return new self(
+            raw: "MSRP {$transactionId} {$method}",
+            type: 'request',
+            protocol: 'MSRP',
+            method: $method,
+            transactionId: $transactionId,
+        );
+    }
+
+    public static function msrpResponse(string $transactionId, int $statusCode, string $reasonPhrase): self
+    {
+        return new self(
+            raw: "MSRP {$transactionId} {$statusCode} {$reasonPhrase}",
+            type: 'response',
+            protocol: 'MSRP',
+            statusCode: $statusCode,
+            reasonPhrase: $reasonPhrase,
+            transactionId: $transactionId,
         );
     }
 

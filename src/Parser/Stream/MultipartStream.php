@@ -44,7 +44,7 @@ final class MultipartStream implements \IteratorAggregate
             }
 
             if ($line === $this->delimiter) {
-                yield new RawMessage($this->readHeaders(), $this->readBody());
+                yield new RawMessage($this->readHeaders(), DelimitedBody::read($this->stream, $this->isAnyDelimiter(...)));
             }
         }
     }
@@ -53,51 +53,22 @@ final class MultipartStream implements \IteratorAggregate
     {
         $headers = new RawHeaderBlock();
 
-        while (!$headers->isComplete() && ($line = $this->readLineBeforeDelimiter()) !== null) {
+        while (!$headers->isComplete() && ($line = $this->stream->readLine()) !== null) {
+            if ($this->isAnyDelimiter($line)) {
+                $this->stream->unshift($line);
+                break;
+            }
             $headers->addLine(new RawHeaderLine($line));
         }
 
         return $headers;
     }
 
-    private function readBody(): MemoryStream
+    private function isAnyDelimiter(string $line): bool
     {
-        $body = new MemoryStream();
-        $pendingLineBreak = '';
+        $line = $this->withoutPadding($line);
 
-        while (($line = $this->readLineBeforeDelimiter()) !== null) {
-            $content = preg_replace('/\r?\n\z/', '', $line) ?? $line;
-            $body->write($pendingLineBreak . $content);
-            $pendingLineBreak = substr($line, strlen($content));
-        }
-
-        // RFC 2046 §5.1.1 : le saut de ligne qui précède un délimiteur lui appartient.
-        // Sans délimiteur (message tronqué), il fait partie du corps.
-        if ($this->stream->eof()) {
-            $body->write($pendingLineBreak);
-        }
-
-        return $body;
-    }
-
-    /**
-     * Rend null sur un délimiteur, qui reste à lire dans le flux, ou en fin de flux.
-     */
-    private function readLineBeforeDelimiter(): ?string
-    {
-        $line = $this->stream->readLine();
-        if ($line === null) {
-            return null;
-        }
-
-        $candidate = $this->withoutPadding($line);
-        if ($candidate === $this->delimiter || $candidate === $this->closeDelimiter) {
-            $this->stream->unshift($line);
-
-            return null;
-        }
-
-        return $line;
+        return $line === $this->delimiter || $line === $this->closeDelimiter;
     }
 
     private function withoutPadding(string $line): string

@@ -19,6 +19,14 @@ final class MemoryStreamTest extends TestCase
         $this->assertSame('abcdef', $stream->getContents());
     }
 
+    public function testReadLineOnEmptyStreamReachesTheEnd(): void
+    {
+        $stream = new MemoryStream('');
+
+        $this->assertNull($stream->readLine());
+        $this->assertTrue($stream->eof());
+    }
+
     public function testUnshiftOfOtherDataInsertsIt(): void
     {
         $stream = new MemoryStream('abcdef');

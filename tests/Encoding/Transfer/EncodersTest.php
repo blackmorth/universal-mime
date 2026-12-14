@@ -42,7 +42,7 @@ final class EncodersTest extends TestCase
             'LF et CR isolés' => "a\nb\rc\r\n",
             'accents' => str_repeat('é=', 100),
         ];
-        foreach (['7bit', 'base64', 'quoted-printable', 'gzip', 'deflate'] as $encoding) {
+        foreach (['7bit', 'base64', 'quoted-printable', 'gzip', 'deflate', 'x-uuencode'] as $encoding) {
             foreach ($contents as $name => $value) {
                 yield "{$encoding}, {$name}" => [$encoding, $value];
             }

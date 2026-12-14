@@ -24,9 +24,9 @@ final class TransferEncoderRegistry
     }
 
     /**
-     * Tous les encodages que la bibliothèque sait produire.
+     * Tous les encodages que la bibliothèque sait produire, plus ceux de l'application.
      */
-    public static function withDefaults(): self
+    public static function withDefaults(TransferEncoderInterface ...$additionalEncoders): self
     {
         return new self(
             new IdentityEncoder(),
@@ -34,6 +34,8 @@ final class TransferEncoderRegistry
             new QPEncoder(),
             new GzipEncoder(),
             new DeflateEncoder(),
+            new UuEncoder(),
+            ...array_values($additionalEncoders),
         );
     }
 

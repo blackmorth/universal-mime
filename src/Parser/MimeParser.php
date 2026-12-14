@@ -14,6 +14,9 @@ use UniversalMime\Model\Part;
 use UniversalMime\Parser\Stream\MemoryStream;
 use UniversalMime\Parser\Stream\MultipartStream;
 use UniversalMime\Parser\Stream\StreamInterface;
+use UniversalMime\Parser\Stream\StreamReader;
+use UniversalMime\Wire\Header\RawHeaderBlock;
+use UniversalMime\Wire\Header\RawHeaderLine;
 use UniversalMime\Wire\Message\RawMessage;
 
 /**
@@ -53,23 +56,43 @@ final class MimeParser
             ];
         }
 
-        return $this->parseMultipart($boundary, $stream, 1);
+        return $this->parseMultipart($contentType, $boundary, $stream, 1);
+    }
+
+    /**
+     * Lit une entité MIME seule, headers puis corps, jusqu'à la fin du flux.
+     */
+    public function parseEntity(StreamInterface $stream): Part
+    {
+        $headers = new RawHeaderBlock();
+        while (!$headers->isComplete() && ($line = $stream->readLine()) !== null) {
+            $headers->addLine(new RawHeaderLine($line));
+        }
+        $body = new MemoryStream(StreamReader::readAll($stream));
+
+        return $this->buildPart(new RawMessage($headers, $body), 1, 'text/plain; charset=us-ascii', null);
     }
 
     /**
      * @return Part[]
      */
-    private function parseMultipart(string $boundary, StreamInterface $stream, int $depth): array
+    private function parseMultipart(ContentType $contentType, string $boundary, StreamInterface $stream, int $depth): array
     {
         $parts = [];
         foreach (new MultipartStream($stream, $boundary) as $rawPart) {
-            $parts[] = $this->buildPart($rawPart, $depth);
+            $parts[] = $this->buildPart(
+                $rawPart,
+                $depth,
+                // RFC 2046 §5.1.5 : dans un digest, une partie sans type est un message.
+                $contentType->subtype === 'digest' ? 'message/rfc822' : 'text/plain; charset=us-ascii',
+                $contentType->subtype === 'signed' ? $rawPart->bytes() : null,
+            );
         }
 
         return $parts;
     }
 
-    private function buildPart(RawMessage $raw, int $depth): Part
+    private function buildPart(RawMessage $raw, int $depth, string $defaultType, ?string $bytes): Part
     {
         $headers = $this->headerParser->parse($raw->headers);
         $decoded = EncodingLayers::ofContent($headers)->decode($raw->body, $this->decoderProvider);
@@ -78,12 +101,12 @@ final class MimeParser
         $boundary = $contentType?->isMultipart() ? $contentType->boundary() : null;
 
         if ($boundary === null || $depth >= self::MAX_DEPTH) {
-            return new Part($headers, new Body($decoded));
+            return new Part($headers, new Body($decoded), [], $bytes, $defaultType);
         }
 
         $body = new Body($decoded);
-        $children = $this->parseMultipart($boundary, new MemoryStream($body->contents()), $depth + 1);
+        $children = $this->parseMultipart($contentType, $boundary, new MemoryStream($body->contents()), $depth + 1);
 
-        return new Part($headers, Body::fromString($body->contents()), $children);
+        return new Part($headers, Body::fromString($body->contents()), $children, $bytes, $defaultType);
     }
 }
