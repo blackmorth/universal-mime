@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: [ '8.2', '8.3', '8.4', '8.5' ]
+    steps:
+    - uses: actions/checkout@v4
+    # bookmark-versioning: https://github.com/shivammathur/setup-php#bookmark-versioning
+    - uses: shivammathur/setup-php@2cb9b829437ee246e9b3cac53555a39208ca6d28
+      with:
+        php-version: ${{ matrix.php-version }}
+        extensions: zlib, mbstring, iconv, openssl, sodium, intl, fileinfo
+    - run: composer install --no-interaction --no-progress --prefer-dist
+    - run: composer check

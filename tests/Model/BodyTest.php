@@ -7,7 +7,6 @@ namespace UniversalMime\Tests\Model;
 use PHPUnit\Framework\TestCase;
 use UniversalMime\Model\Body;
 use UniversalMime\Parser\Stream\MemoryStream;
-use UniversalMime\Parser\Stream\StreamInterface;
 
 final class BodyTest extends TestCase
 {

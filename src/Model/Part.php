@@ -6,17 +6,88 @@ namespace UniversalMime\Model;
 
 use UniversalMime\Attributes\RFC;
 
+/**
+ * Une partie MIME. Pour un multipart imbriqué, $children contient ses parties et $body
+ * le texte brut dont elles viennent ; à l'écriture, $children l'emporte.
+ */
 #[RFC([
     ['2045', 'MIME Message Format'],
     ['2046', 'Media Types (Multipart Structure)'],
 ])]
 final class Part
 {
-    /** @param Part[] $children */
+    use HasContent;
+
+    /** Longueur maximale d'une ligne "7bit" (RFC 2045 §2.7). */
+    private const MAX_7BIT_LINE = 998;
+
+    /**
+     * @param Part[] $children
+     * @param ?string $raw octets exacts reçus, gardés seulement pour les parties d'un
+     *                     multipart/signed : la signature porte sur eux. L'écriture les reprend tels quels.
+     * @param string $defaultType type imposé par le multipart parent quand Content-Type manque
+     */
     public function __construct(
         public readonly HeaderBag $headers,
         public readonly Body $body,
         public readonly array $children = [],
+        public readonly ?string $raw = null,
+        private readonly string $defaultType = 'text/plain; charset=us-ascii',
     ) {
+    }
+
+    private function defaultContentType(): string
+    {
+        return $this->defaultType;
+    }
+
+    /**
+     * Texte UTF-8. Les fins de ligne deviennent CRLF, forme canonique du texte MIME.
+     */
+    public static function text(string $text, string $subtype = 'plain'): self
+    {
+        $text = preg_replace('/\r\n|\r|\n/', "\r\n", $text) ?? $text;
+        $fits7Bit = !preg_match('/[^\x01-\x7F]|[^\r\n]{' . (self::MAX_7BIT_LINE + 1) . '}/', $text);
+
+        return new self(
+            new HeaderBag([
+                new Header('Content-Type', "text/{$subtype}; charset=utf-8"),
+                new Header('Content-Transfer-Encoding', $fits7Bit ? '7bit' : 'quoted-printable'),
+            ]),
+            Body::fromString($text)
+        );
+    }
+
+    public static function attachment(
+        string $contents,
+        string $filename,
+        string $mimeType = 'application/octet-stream'
+    ): self {
+        // RFC 2046 §5.2.1 : un message joint ne peut pas être encodé en base64.
+        $encoding = str_starts_with(strtolower($mimeType), 'message/')
+            ? (preg_match('/[\x80-\xFF]/', $contents) ? '8bit' : '7bit')
+            : 'base64';
+        $disposition = new ContentDisposition('attachment', [new Parameter('filename', $filename)]);
+
+        return new self(
+            new HeaderBag([
+                new Header('Content-Type', $mimeType),
+                new Header('Content-Disposition', $disposition->toHeaderValue()),
+                new Header('Content-Transfer-Encoding', $encoding),
+            ]),
+            Body::fromString($contents)
+        );
+    }
+
+    /**
+     * La boundary est choisie à l'écriture.
+     */
+    public static function multipart(string $subtype, self ...$children): self
+    {
+        return new self(
+            new HeaderBag([new Header('Content-Type', "multipart/{$subtype}")]),
+            Body::fromString(''),
+            array_values($children)
+        );
     }
 }

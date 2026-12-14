@@ -46,7 +46,7 @@ final class ContentTypeTest extends TestCase
         $this->assertSame('application', $ct->type);
         $this->assertSame('soap', $ct->subtype);
         $this->assertSame('xml', $ct->suffix);
-        $this->assertSame('utf-8', $ct->getParam('charset')->value);
-        $this->assertSame('abc', $ct->getParam('boundary')->value);
+        $this->assertSame('utf-8', $ct->getParam('charset')?->value);
+        $this->assertSame('abc', $ct->getParam('boundary')?->value);
     }
 }

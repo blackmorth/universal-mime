@@ -5,23 +5,24 @@ declare(strict_types=1);
 namespace UniversalMime\Parser;
 
 use UniversalMime\Attributes\RFC;
+use UniversalMime\Encoding\EncodingLayers;
 use UniversalMime\Encoding\Transfer\TransferDecoderProvider;
+use UniversalMime\Exception\ParseException;
 use UniversalMime\Model\Body;
-use UniversalMime\Model\ContentType;
 use UniversalMime\Model\HeaderBag;
 use UniversalMime\Model\Message;
+use UniversalMime\Model\StartLine;
+use UniversalMime\Parser\Stream\ChunkedStream;
+use UniversalMime\Parser\Stream\LengthLimitedStream;
 use UniversalMime\Parser\Stream\StreamInterface;
+use UniversalMime\Parser\Stream\StreamReader;
+use UniversalMime\Reassembly\MsrpByteRange;
 use UniversalMime\Wire\Header\RawHeaderBlock;
 use UniversalMime\Wire\Header\RawHeaderLine;
 
 /**
- * MessageStreamParser
- *
- * Lit un message depuis un flux en streaming, selon RFC 5322.
- * Produit :
- *   - StartLine
- *   - HeaderBag
- *   - Body (stream brut pour l’instant)
+ * Lit un message depuis un flux. Le corps est délimité par Transfer-Encoding ou
+ * Content-Length quand il y a une start-line, et va jusqu'à la fin du flux sinon.
  */
 #[RFC([
     ['5322', 'Internet Message Format'],
@@ -40,109 +41,134 @@ final class MessageStreamParser implements MessageParserInterface
 
     public function parse(StreamInterface $stream): Message
     {
-        $rawHeaders = new RawHeaderBlock();
+        $startLine = $this->readStartLine($stream);
+        if ($startLine?->transactionId !== null) {
+            $msrp = new MsrpFraming($stream, $startLine->transactionId);
 
-        // 1. Lecture des headers ligne par ligne
-        while (!$rawHeaders->isComplete()) {
-            $line = $stream->readLine();
+            $headers = $this->headerParser->parse($msrp->headers);
 
-            if ($line === null) {
-                break; // Pas assez de données, fin de flux
+            if (MsrpByteRange::isFragment($headers, $msrp->flag)) {
+                return new Message($startLine, $headers, new Body($msrp->body), [], $msrp->flag);
             }
 
-            $rawHeaders->addLine(new RawHeaderLine($line));
+            return $this->build($startLine, $headers, $msrp->body, $msrp->flag);
         }
 
-        $unfolded = $rawHeaders->unfoldedFields();
+        $headers = $this->headerParser->parse($this->readHeaderBlock($stream));
 
-        // 2. Extraire la start-line (optionnelle)
-        $startLine = null;
-
-        if (count($unfolded) > 0 && $this->isStartLine($unfolded[0])) {
-            $startLine = $this->startLineParser->parse($unfolded[0]);
-
-            // On retire la start-line pour ne garder que les headers
-            array_shift($unfolded);
-
-            $rawLines = $rawHeaders->rawLines();
-            array_shift($rawLines);
-            $rawHeaders = new RawHeaderBlock();
-            foreach ($rawLines as $rawLine) {
-                $rawHeaders->addLine($rawLine);
-            }
+        if ($startLine?->protocol === 'SIP') {
+            $headers = SipCompactForms::expand($headers);
         }
 
-        // 3. Parser les headers restants
-        $headersBag = $this->headerParser->parse($rawHeaders);
-        // -------------------------------
+        // Un email peut porter un Content-Length (mbox), mais il n'y délimite rien.
+        $framed = $startLine === null ? $stream : $this->delimitBody($headers, $stream);
+        $message = $this->build($startLine, $headers, $framed);
 
-        // MIME multipart
-        $ctype = $headersBag->get("Content-Type");
-        if ($ctype) {
-            $contentType = ContentType::fromHeaderValue($ctype->value);
-
-            if (strtolower($contentType->type) === 'multipart') {
-                $parts = $this->mimeParser->parse($contentType, $stream);
-                return new Message($startLine, $headersBag, null, $parts);
-            }
+        if ($framed !== $stream && $message->body === null) {
+            // L'épilogue et le dernier chunk doivent être lus, sinon ils seraient pris
+            // pour le début du message suivant sur une connexion persistante.
+            StreamReader::readAll($framed);
         }
 
-        // Sinon → body simple
-
-        return new Message(
-            startLine: $startLine,
-            headers: $headersBag,
-            body:  new Body($this->decodeBody($headersBag, $stream)),
-        );
+        return $message;
     }
 
+    /**
+     * Construit le message à partir d'un corps déjà délimité : décode et découpe en parties.
+     */
+    public function build(
+        ?StartLine $startLine,
+        HeaderBag $headers,
+        StreamInterface $body,
+        ?string $msrpFlag = null,
+        ?HeaderBag $trailers = null,
+    ): Message {
+        $decoded = EncodingLayers::ofContent($headers)->decode($body, $this->decoderProvider);
 
-    // ---------------------------
-    // DECODAGE BODY
-    // ---------------------------
-    private function decodeBody(HeaderBag $headers, StreamInterface $body): StreamInterface
-    {
-        $decoded = $body;
+        // Sans boundary, un multipart ne peut pas être découpé : il reste un corps simple.
+        $contentType = $headers->contentType();
+        if ($contentType?->isMultipart() && $contentType->boundary() !== null) {
+            $parts = $this->mimeParser->parse($contentType, $decoded);
 
-        // Content-Encoding (gzip)
-        $ce = $headers->get('Content-Encoding')?->value ?? null;
-        if ($ce) {
-            $dec = $this->decoderProvider->get($ce);
-            if ($dec) {
-                $decoded = $dec->decode($decoded);
-            }
+            return new Message($startLine, $headers, null, $parts, $msrpFlag, $trailers);
         }
 
-        // Content-Transfer-Encoding (base64, qp…)
-        $cte = $headers->get('Content-Transfer-Encoding')?->value ?? null;
-        if ($cte) {
-            $dec = $this->decoderProvider->get($cte);
-            if ($dec) {
-                $decoded = $dec->decode($decoded);
-            }
-        }
-
-        return $decoded;
+        return new Message($startLine, $headers, new Body($decoded), [], $msrpFlag, $trailers);
     }
 
-    private function isStartLine(string $line): bool
+    /**
+     * Consomme la start-line si le message en a une, sinon laisse le flux intact.
+     */
+    private function readStartLine(StreamInterface $stream): ?StartLine
     {
-        // HTTP: GET / HTTP/1.1   or   HTTP/1.1 200 OK
-        if (preg_match('/^(GET|POST|PUT|DELETE|OPTIONS|HEAD|TRACE|CONNECT)\s/', $line)) {
-            return true;
-        }
-        if (preg_match('/^HTTP\/\d\.\d\s+\d{3}/', $line)) {
-            return true;
-        }
-
-        // SIP: INVITE sip:… SIP/2.0   or   SIP/2.0 200 OK
-        if (preg_match('/^[A-Z]+ .* SIP\/\d\.\d/', $line)) {
-            return true;
-        }
-        if (preg_match('/^SIP\/\d\.\d\s+\d{3}/', $line)) {
-            return true;
+        // RFC 9112 §2.2 et RFC 3261 §7.5 : des lignes vides peuvent précéder la start-line.
+        // Dans un email, une ligne vide initiale veut dire "aucun header" : il faut la rendre.
+        $skipped = '';
+        while (($line = $stream->readLine()) !== null && (new RawHeaderLine($line))->isBlank()) {
+            $skipped .= $line;
         }
 
-        return false;
+        if ($line !== null) {
+            $startLine = $this->startLineParser->parse($line);
+            if ($startLine->protocol !== null) {
+                return $startLine;
+            }
+        }
+
+        $consumed = $skipped . $line;
+        if ($consumed !== '') {
+            $stream->unshift($consumed);
+        }
+
+        return null;
+    }
+
+    private function readHeaderBlock(StreamInterface $stream): RawHeaderBlock
+    {
+        $block = new RawHeaderBlock();
+
+        while (!$block->isComplete() && ($line = $stream->readLine()) !== null) {
+            $block->addLine(new RawHeaderLine($line));
+        }
+
+        return $block;
+    }
+
+    private function delimitBody(HeaderBag $headers, StreamInterface $stream): StreamInterface
+    {
+        // RFC 9112 §6.3 : Transfer-Encoding l'emporte sur Content-Length.
+        if ($headers->has('Transfer-Encoding')) {
+            $framed = EncodingLayers::isChunked($headers) ? new ChunkedStream($stream) : $stream;
+
+            return EncodingLayers::ofTransfer($headers)->decode($framed, $this->decoderProvider);
+        }
+
+        $length = $this->contentLength($headers);
+
+        return $length === null ? $stream : new LengthLimitedStream($stream, $length);
+    }
+
+    /**
+     * Des longueurs contradictoires sont refusées : en choisir une ouvre la porte au
+     * "request smuggling" (RFC 9112 §11.2).
+     */
+    private function contentLength(HeaderBag $headers): ?int
+    {
+        $lengths = [];
+        foreach ($headers->all('Content-Length') as $header) {
+            foreach (explode(',', $header->value) as $length) {
+                $length = trim($length);
+                if (!preg_match('/^\d{1,18}$/D', $length)) {
+                    throw new ParseException('Content-Length invalide.');
+                }
+                $lengths[(int) $length] = true;
+            }
+        }
+
+        if (\count($lengths) > 1) {
+            throw new ParseException('Plusieurs Content-Length contradictoires.');
+        }
+
+        return array_key_first($lengths);
     }
 }

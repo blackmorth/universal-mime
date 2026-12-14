@@ -18,62 +18,40 @@ final class ResourceStream implements StreamInterface
 
     public function readLine(): ?string
     {
-        if ($this->pushback !== '') {
-            $pos = strpos($this->pushback, "\n");
-            if ($pos !== false) {
-                $line = substr($this->pushback, 0, $pos + 1);
-                $this->pushback = substr($this->pushback, $pos + 1);
-                return $line;
-            }
+        $newline = strpos($this->pushback, "\n");
+        if ($newline !== false) {
+            $line = substr($this->pushback, 0, $newline + 1);
+            $this->pushback = substr($this->pushback, $newline + 1);
 
-            $buffer = $this->pushback;
-            $this->pushback = '';
-
-            if (feof($this->handle)) {
-                return $buffer;
-            }
-
-            $tail = fgets($this->handle);
-            if ($tail === false) {
-                return $buffer;
-            }
-
-            return $buffer . $tail;
+            return $line;
         }
 
-        if (feof($this->handle)) {
-            return null;
-        }
-        return fgets($this->handle);
+        $start = $this->pushback;
+        $this->pushback = '';
+
+        $line = $start . $this->checked(feof($this->handle) ? false : fgets($this->handle));
+
+        return $line === '' ? null : $line;
     }
 
     public function read(int $length): ?string
     {
-        if ($this->pushback !== '') {
-            $chunk = substr($this->pushback, 0, $length);
-            $this->pushback = substr($this->pushback, strlen($chunk));
-
-            $remaining = $length - strlen($chunk);
-            if ($remaining <= 0) {
-                return $chunk;
-            }
-
-            if (feof($this->handle)) {
-                return $chunk === '' ? null : $chunk;
-            }
-
-            $tail = fread($this->handle, $remaining);
-            if ($tail === false) {
-                return $chunk === '' ? null : $chunk;
-            }
-
-            return $chunk . $tail;
+        if ($length < 1) {
+            return '';
         }
 
-        if (feof($this->handle)) {
-            return null;
+        $start = substr($this->pushback, 0, $length);
+        $this->pushback = substr($this->pushback, \strlen($start));
+        $missing = $length - \strlen($start);
+
+        // Compléter depuis une socket pourrait bloquer alors qu'on a déjà de quoi répondre.
+        if ($missing < 1 || ($start !== '' && !stream_get_meta_data($this->handle)['seekable'])) {
+            return $start;
         }
-        return fread($this->handle, $length);
+
+        $data = $start . $this->checked(feof($this->handle) ? false : fread($this->handle, $missing));
+
+        return $data === '' && feof($this->handle) ? null : $data;
     }
 
     public function rewind(): void
@@ -103,5 +81,18 @@ final class ResourceStream implements StreamInterface
     public function close(): void
     {
         fclose($this->handle);
+    }
+
+    /**
+     * Un délai dépassé ressemble à une fin de données : sans ce contrôle, le message
+     * serait tronqué en silence ou la lecture tournerait en boucle.
+     */
+    private function checked(string|false $data): string
+    {
+        if (($data === false || $data === '') && stream_get_meta_data($this->handle)['timed_out']) {
+            throw new \RuntimeException('Délai de lecture du flux dépassé.');
+        }
+
+        return $data === false ? '' : $data;
     }
 }

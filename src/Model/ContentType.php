@@ -27,7 +27,7 @@ final class ContentType
 
     public function mime(): string
     {
-        if ($this->suffix) {
+        if ($this->suffix !== null) {
             return "{$this->type}/{$this->subtype}+{$this->suffix}";
         }
         return "{$this->type}/{$this->subtype}";
@@ -69,8 +69,11 @@ final class ContentType
             $type = trim($type);
             $subtypePart = trim($subtypePart);
 
-            if (str_contains($subtypePart, '+')) {
-                [$subtype, $suffix] = explode('+', $subtypePart, 2);
+            $plus = strrpos($subtypePart, '+');
+            if ($plus !== false) {
+                // RFC 6838 §4.2.8 : le suffixe suit le dernier "+"
+                $subtype = substr($subtypePart, 0, $plus);
+                $suffix = substr($subtypePart, $plus + 1);
             } else {
                 $subtype = $subtypePart;
             }
@@ -79,5 +82,35 @@ final class ContentType
         $parameters = Parameter::parseParameters($paramStrings);
 
         return new self($type, $subtype, $suffix, $parameters);
+    }
+
+    public function isMultipart(): bool
+    {
+        return strtolower($this->type) === 'multipart';
+    }
+
+    /**
+     * La boundary d'un multipart, null si elle manque ou est vide.
+     */
+    public function boundary(): ?string
+    {
+        $boundary = $this->getParam('boundary')?->value;
+
+        return $boundary === '' ? null : $boundary;
+    }
+
+    public function withParam(string $name, string $value): self
+    {
+        $others = array_filter(
+            $this->parameters,
+            static fn (Parameter $p): bool => $p->lowerName() !== strtolower($name)
+        );
+
+        return new self($this->type, $this->subtype, $this->suffix, [...$others, new Parameter($name, $value)]);
+    }
+
+    public function toHeaderValue(): string
+    {
+        return Parameter::appendTo($this->mime(), $this->parameters);
     }
 }

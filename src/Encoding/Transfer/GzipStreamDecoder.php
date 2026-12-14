@@ -4,44 +4,31 @@ declare(strict_types=1);
 
 namespace UniversalMime\Encoding\Transfer;
 
-use UniversalMime\Parser\Stream\StreamInterface;
-use UniversalMime\Parser\Stream\MemoryStream;
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Attributes\TransferEncoding;
+use UniversalMime\Parser\Stream\MemoryStream;
+use UniversalMime\Parser\Stream\StreamInterface;
+use UniversalMime\Parser\Stream\StreamReader;
 
 #[RFC([
     ['1952', 'GZIP File Format Specification'],
     ['9110', 'HTTP Semantics: Content-Encoding = gzip'],
 ])]
 #[TransferEncoding('gzip')]
+#[TransferEncoding('x-gzip')]
 final class GzipStreamDecoder implements TransferDecoderInterface
 {
     public function decode(StreamInterface $encoded): StreamInterface
     {
-        $buffer = '';
+        $compressed = StreamReader::readAll($encoded);
 
-        while (!$encoded->eof()) {
-            $chunk = $encoded->read(8192);
-            if ($chunk === null) {
-                break;
-            }
-            $buffer .= $chunk;
-        }
-
-        // Tentative officielle (RFC1952)
-        $decoded = @gzdecode($buffer);
-
+        $decoded = @gzdecode($compressed);
         if ($decoded === false) {
-            // Fallback : parfois certains serveurs 3GPP/SIP envoient
-            // directement des données zlib sans header gzip
-            $decoded = @gzinflate($buffer);
+            // Fallback : certains serveurs 3GPP/SIP envoient du deflate brut sans header gzip
+            $decoded = @gzinflate($compressed);
         }
 
-        if ($decoded === false || $decoded === '') {
-            // Données non valides => set to ''
-            $decoded = '';
-        }
-
-        return new MemoryStream($decoded);
+        // Données non valides => corps vide
+        return new MemoryStream($decoded === false ? '' : $decoded);
     }
 }

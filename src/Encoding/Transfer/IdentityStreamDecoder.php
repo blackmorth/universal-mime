@@ -18,6 +18,7 @@ use UniversalMime\Parser\Stream\StreamInterface;
 #[TransferEncoding('7bit')]
 #[TransferEncoding('8bit')]
 #[TransferEncoding('binary')]
+#[TransferEncoding('identity')]
 final class IdentityStreamDecoder implements TransferDecoderInterface
 {
     public function decode(StreamInterface $encoded): StreamInterface

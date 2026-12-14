@@ -4,60 +4,20 @@ declare(strict_types=1);
 
 namespace UniversalMime\Parser\Stream;
 
+/**
+ * Les $limit prochains octets d'un flux. Le flux sous-jacent peut être en avance sur ce
+ * qui a été lu ici, mais ne dépasse jamais la borne.
+ */
 final class LengthLimitedStream implements StreamInterface
 {
+    use BuffersReads;
+
     private int $consumed = 0;
 
     public function __construct(
         private readonly StreamInterface $stream,
         private readonly int $limit
     ) {
-    }
-
-    public function read(int $length): ?string
-    {
-        if ($this->eof()) {
-            return null;
-        }
-
-        $remaining = $this->limit - $this->consumed;
-        $chunk = $this->stream->read(min($length, $remaining));
-        if ($chunk === null) {
-            return null;
-        }
-
-        $this->consumed += strlen($chunk);
-        return $chunk;
-    }
-
-    public function readLine(): ?string
-    {
-        if ($this->eof()) {
-            return null;
-        }
-
-        $remaining = $this->limit - $this->consumed;
-        $line = $this->stream->readLine();
-        if ($line === null) {
-            return null;
-        }
-
-        if (strlen($line) > $remaining) {
-            $head = substr($line, 0, $remaining);
-            $tail = substr($line, $remaining);
-            if ($tail !== '') {
-                $this->stream->unshift($tail);
-            }
-            $line = $head;
-        }
-
-        $this->consumed += strlen($line);
-        return $line;
-    }
-
-    public function eof(): bool
-    {
-        return $this->consumed >= $this->limit || $this->stream->eof();
     }
 
     public function close(): void
@@ -69,6 +29,7 @@ final class LengthLimitedStream implements StreamInterface
     {
         $this->stream->rewind();
         $this->consumed = 0;
+        $this->clearBuffer();
     }
 
     public function write(string $data): void
@@ -76,12 +37,16 @@ final class LengthLimitedStream implements StreamInterface
         $this->stream->write($data);
     }
 
-    public function unshift(string $data): void
+    private function readSource(int $length): ?string
     {
-        $this->stream->unshift($data);
-        $this->consumed -= strlen($data);
-        if ($this->consumed < 0) {
-            $this->consumed = 0;
-        }
+        $data = $this->stream->read(min($length, $this->limit - $this->consumed));
+        $this->consumed += \strlen($data ?? '');
+
+        return $data;
+    }
+
+    private function isSourceExhausted(): bool
+    {
+        return $this->consumed >= $this->limit || $this->stream->eof();
     }
 }

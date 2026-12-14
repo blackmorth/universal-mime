@@ -44,7 +44,7 @@ final class MemoryStream implements StreamInterface
         }
 
         $data = substr($this->buffer, $this->position, $length);
-        $this->position += strlen($data);
+        $this->position += \strlen($data);
 
         return $data;
     }
@@ -55,11 +55,18 @@ final class MemoryStream implements StreamInterface
             return null;
         }
 
+        if ($this->buffer === '') {
+            // Sans cela, eof() resterait faux et un appelant qui l'attend bouclerait.
+            $this->emptyConsumed = true;
+
+            return null;
+        }
+
         $pos = strpos($this->buffer, "\n", $this->position);
 
         if ($pos === false) {
             $remaining = substr($this->buffer, $this->position);
-            $this->position = strlen($this->buffer);
+            $this->position = \strlen($this->buffer);
             return $remaining === '' ? null : $remaining;
         }
 
@@ -76,7 +83,7 @@ final class MemoryStream implements StreamInterface
             return $this->emptyConsumed;
         }
 
-        return $this->position >= strlen($this->buffer);
+        return $this->position >= \strlen($this->buffer);
     }
 
     public function write(string $data): void
@@ -108,9 +115,15 @@ final class MemoryStream implements StreamInterface
 
     public function unshift(string $data): void
     {
-        $this->position -= strlen($data);
-        if ($this->position < 0) {
-            $this->position = 0;
+        $length = \strlen($data);
+
+        if ($length <= $this->position && substr($this->buffer, $this->position - $length, $length) === $data) {
+            $this->position -= $length;
+
+            return;
         }
+
+        // Données différentes de celles qui viennent d'être lues : on les insère.
+        $this->buffer = substr($this->buffer, 0, $this->position) . $data . substr($this->buffer, $this->position);
     }
 }

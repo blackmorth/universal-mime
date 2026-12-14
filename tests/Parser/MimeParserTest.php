@@ -42,8 +42,8 @@ final class MimeParserTest extends TestCase
         $parts = $parser->parse($ctype, $stream);
 
         $this->assertCount(2, $parts);
-        $this->assertSame("1", $parts[0]->headers->get("X-A")->value);
-        $this->assertSame("BODY1" . Line::CRLF, $parts[0]->body->stream->read(999));
+        $this->assertSame("1", $parts[0]->headers->get("X-A")?->value);
+        $this->assertSame("BODY1", $parts[0]->body->stream->read(999));
     }
 
     public function testMimeParserDecodesBase64(): void
@@ -78,6 +78,7 @@ final class MimeParserTest extends TestCase
             "--abc--" . Line::CRLF;
 
         $handle = fopen('php://temp', 'r+');
+        self::assertIsResource($handle);
         fwrite($handle, $raw);
         rewind($handle);
 
@@ -91,8 +92,8 @@ final class MimeParserTest extends TestCase
         $parts = $parser->parse($ctype, $stream);
 
         $this->assertCount(1, $parts);
-        $this->assertSame("1", $parts[0]->headers->get("X-A")->value);
-        $this->assertSame("BODY1" . Line::CRLF, $parts[0]->body->stream->read(999));
+        $this->assertSame("1", $parts[0]->headers->get("X-A")?->value);
+        $this->assertSame("BODY1", $parts[0]->body->stream->read(999));
         $stream->close();
     }
 
@@ -115,7 +116,7 @@ final class MimeParserTest extends TestCase
         $parts = $parser->parse($ctype, $stream);
 
         $this->assertCount(1, $parts);
-        $this->assertSame("1", $parts[0]->headers->get("X-A")->value);
-        $this->assertSame("BODY1" . Line::CRLF, $parts[0]->body->stream->read(999));
+        $this->assertSame("1", $parts[0]->headers->get("X-A")?->value);
+        $this->assertSame("BODY1", $parts[0]->body->stream->read(999));
     }
 }

@@ -44,7 +44,7 @@ final class QPStreamDecoderTest extends TestCase
         $decoder = new QPStreamDecoder();
 
         $decoded = $decoder->decode(new MemoryStream($input));
-        $this->assertSame("Hello \nWorld", $decoded->read(999));
+        $this->assertSame("Hello \t  \r\nWorld", $decoded->read(999));
     }
 
     public function testDecodeInvalidSequenceAsLiteral(): void

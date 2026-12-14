@@ -14,83 +14,99 @@ use UniversalMime\Attributes\RFC;
 ])]
 final class EncodedWordDecoder
 {
+    private const PATTERN = '/=\?(?<charset>[^?\s]+)\?(?<encoding>[bBqQ])\?(?<text>[^?]*)\?=/';
+
     public static function decode(string $value): string
     {
-        $pattern = '/=\\?([^?\\s]+)\\?([bBqQ])\\?([^?]*)\\?=/';
+        return self::replaceWords($value, static fn (string $text): string => $text);
+    }
 
-        if (!preg_match_all($pattern, $value, $matches, PREG_OFFSET_CAPTURE)) {
+    /**
+     * Décode les noms d'une liste d'adresses. Un nom qui contient une virgule ou un "<" est
+     * mis entre guillemets : laissé nu, il serait lu comme une autre adresse.
+     */
+    public static function decodeAddresses(string $value): string
+    {
+        $quote = static fn (string $text): string => '"' . addcslashes($text, '"\\') . '"';
+        $quoteIfNeeded = static fn (string $text): string => preg_match('/[()<>\[\]:;@\\\\,"]/', $text) ? $quote($text) : $text;
+
+        return preg_replace_callback(
+            '/"(?:[^"\\\\]++|\\\\.)*+"|[^"]++/s',
+            static function (array $match) use ($quote, $quoteIfNeeded): string {
+                if ($match[0][0] !== '"') {
+                    return self::replaceWords($match[0], $quoteIfNeeded);
+                }
+
+                // Interdit par la RFC 2047 §5, mais courant : un encoded-word entre guillemets.
+                return str_contains($match[0], '=?')
+                    ? $quote(self::decode(preg_replace('/\\\\(.)/s', '$1', substr($match[0], 1, -1)) ?? ''))
+                    : $match[0];
+            },
+            $value
+        ) ?? $value;
+    }
+
+    /**
+     * @param callable(string): string $present reçoit le texte d'une suite d'encoded-words voisins
+     */
+    private static function replaceWords(string $value, callable $present): string
+    {
+        if (!preg_match_all(self::PATTERN, $value, $words, PREG_OFFSET_CAPTURE | PREG_SET_ORDER)) {
             return $value;
         }
 
         $result = '';
-        $lastPos = 0;
-        $previousWasEncoded = false;
-        $matchCount = count($matches[0]);
+        $run = '';
+        $position = 0;
 
-        for ($i = 0; $i < $matchCount; $i++) {
-            $fullMatch = $matches[0][$i][0];
-            $offset = $matches[0][$i][1];
-            $between = substr($value, $lastPos, $offset - $lastPos);
+        // Des mots voisins de même charset sont convertis ensemble : beaucoup d'agents
+        // coupent un caractère multi-octets (GB2312, ISO-2022-JP…) entre deux mots.
+        $pendingBytes = null;
+        $pendingCharset = '';
 
-            if (!$previousWasEncoded || trim($between) !== '') {
-                $result .= $between;
+        foreach ($words as $word) {
+            [$raw, $offset] = $word[0];
+            $between = substr($value, $position, $offset - $position);
+            $position = $offset + \strlen($raw);
+
+            // RFC 2231 §5 : le charset peut être suivi d'une langue ("utf-8*fr").
+            $charset = strtolower(explode('*', $word['charset'][0], 2)[0]);
+            $bytes = self::bytes($word['encoding'][0], $word['text'][0]);
+
+            $followsWord = $pendingBytes !== null && trim($between) === '';
+            if ($followsWord && $bytes !== null && $charset === $pendingCharset) {
+                $pendingBytes .= $bytes;
+                continue;
             }
 
-            $charset = $matches[1][$i][0];
-            $encoding = $matches[2][$i][0];
-            $encodedText = $matches[3][$i][0];
+            $run .= Charset::toUtf8($pendingBytes ?? '', $pendingCharset);
 
-            $decoded = self::decodeEncodedWord($charset, $encoding, $encodedText);
-            $result .= $decoded ?? $fullMatch;
-
-            $lastPos = $offset + strlen($fullMatch);
-            $previousWasEncoded = true;
-        }
-
-        $tail = substr($value, $lastPos);
-        if (!$previousWasEncoded || trim($tail) !== '') {
-            $result .= $tail;
-        }
-
-        return $result;
-    }
-
-    private static function decodeEncodedWord(string $charset, string $encoding, string $encodedText): ?string
-    {
-        $encoding = strtolower($encoding);
-        $decoded = null;
-
-        if ($encoding === 'b') {
-            $decoded = base64_decode($encodedText, true);
-        } elseif ($encoding === 'q') {
-            $decoded = quoted_printable_decode(str_replace('_', ' ', $encodedText));
-        }
-
-        if ($decoded === false || $decoded === null) {
-            return null;
-        }
-
-        return self::convertToUtf8($decoded, $charset);
-    }
-
-    private static function convertToUtf8(string $value, string $charset): string
-    {
-        $normalized = strtolower($charset);
-        if ($normalized === 'utf-8' || $normalized === 'us-ascii') {
-            return $value;
-        }
-
-        if (function_exists('iconv')) {
-            $converted = @iconv($charset, 'UTF-8//IGNORE', $value);
-            if ($converted !== false) {
-                return $converted;
+            // L'espace entre deux encoded-words ne fait pas partie du texte.
+            if (!$followsWord || $bytes === null) {
+                $result .= ($run === '' ? '' : $present($run)) . $between;
+                $run = '';
             }
+            if ($bytes === null) {
+                $result .= $raw;
+            }
+
+            $pendingBytes = $bytes;
+            $pendingCharset = $charset;
         }
 
-        if (function_exists('mb_convert_encoding')) {
-            return mb_convert_encoding($value, 'UTF-8', $charset);
+        $run .= Charset::toUtf8($pendingBytes ?? '', $pendingCharset);
+
+        return $result . ($run === '' ? '' : $present($run)) . substr($value, $position);
+    }
+
+    private static function bytes(string $encoding, string $text): ?string
+    {
+        if (strtolower($encoding) === 'q') {
+            return quoted_printable_decode(str_replace('_', ' ', $text));
         }
 
-        return $value;
+        $bytes = base64_decode($text, true);
+
+        return $bytes === false ? null : $bytes;
     }
 }

@@ -25,8 +25,8 @@ final class HeaderParserTest extends TestCase
         $parser = new HeaderParser();
         $bag = $parser->parse($block);
 
-        $this->assertSame("Hello World", $bag->get("Subject")->value);
-        $this->assertSame("ok", $bag->get("X-Test")->value);
+        $this->assertSame("Hello World", $bag->get("Subject")?->value);
+        $this->assertSame("ok", $bag->get("X-Test")?->value);
     }
 
     public function testParsesFoldedHeader(): void
@@ -40,7 +40,7 @@ final class HeaderParserTest extends TestCase
         $parser = new HeaderParser();
         $bag = $parser->parse($block);
 
-        $this->assertSame("Hello World", $bag->get("Subject")->value);
+        $this->assertSame("Hello World", $bag->get("Subject")?->value);
     }
 
     public function testDecodesEncodedWordsInHeaderValues(): void
@@ -53,7 +53,7 @@ final class HeaderParserTest extends TestCase
         $parser = new HeaderParser();
         $bag = $parser->parse($block);
 
-        $this->assertSame("Bonjour Monde", $bag->get("Subject")->value);
+        $this->assertSame("Bonjour Monde", $bag->get("Subject")?->value);
     }
 
     public function testInvalidHeaderNamesAreIgnored(): void
@@ -69,7 +69,7 @@ final class HeaderParserTest extends TestCase
 
         // "Bad Header" contient un espace -> invalid RFC field-name
         $this->assertNull($bag->get("Bad Header"));
-        $this->assertSame("yes", $bag->get("Ok")->value);
+        $this->assertSame("yes", $bag->get("Ok")?->value);
     }
 
     public function testRFCAttributePresent(): void

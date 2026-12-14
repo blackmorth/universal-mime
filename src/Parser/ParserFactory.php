@@ -4,31 +4,36 @@ declare(strict_types=1);
 
 namespace UniversalMime\Parser;
 
-use UniversalMime\Encoding\Transfer\Base64StreamDecoder;
-use UniversalMime\Encoding\Transfer\GzipStreamDecoder;
-use UniversalMime\Encoding\Transfer\IdentityStreamDecoder;
-use UniversalMime\Encoding\Transfer\QPStreamDecoder;
+use UniversalMime\Encoding\Transfer\TransferDecoderProvider;
 use UniversalMime\Encoding\Transfer\TransferEncodingRegistry;
 
 final class ParserFactory
 {
-    public static function message(): MessageStreamParser
+    /**
+     * @param ?TransferDecoderProvider $decoders pour ajouter des encodages (brotli, zstd…)
+     */
+    public static function message(?TransferDecoderProvider $decoders = null): MessageStreamParser
     {
-        $startLineParser = new StartLineParser();
         $headerParser = new HeaderParser();
-        $registry = new TransferEncodingRegistry([
-            Base64StreamDecoder::class,
-            QPStreamDecoder::class,
-            IdentityStreamDecoder::class,
-            GzipStreamDecoder::class,
-        ]);
-        $mimeParser = new MimeParser($headerParser, $registry);
+        $decoders ??= TransferEncodingRegistry::withDefaults();
 
         return new MessageStreamParser(
-            $startLineParser,
+            new StartLineParser(),
             $headerParser,
-            $registry,
-            $mimeParser
+            $decoders,
+            new MimeParser($headerParser, $decoders)
+        );
+    }
+
+    public static function embedded(?TransferDecoderProvider $decoders = null): EmbeddedMessageParser
+    {
+        $headerParser = new HeaderParser();
+        $decoders ??= TransferEncodingRegistry::withDefaults();
+
+        return new EmbeddedMessageParser(
+            self::message($decoders),
+            $headerParser,
+            new MimeParser($headerParser, $decoders)
         );
     }
 }

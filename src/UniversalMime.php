@@ -4,26 +4,77 @@ declare(strict_types=1);
 
 namespace UniversalMime;
 
-use UniversalMime\Encoding\Transfer\Base64StreamDecoder;
-use UniversalMime\Encoding\Transfer\GzipStreamDecoder;
-use UniversalMime\Encoding\Transfer\IdentityStreamDecoder;
-use UniversalMime\Encoding\Transfer\QPStreamDecoder;
-use UniversalMime\Parser\MimeParser;
-use UniversalMime\Parser\HeaderParser;
 use UniversalMime\Encoding\Transfer\TransferEncodingRegistry;
+use UniversalMime\Exception\ParseException;
+use UniversalMime\Exception\WriteException;
+use UniversalMime\Model\CpimMessage;
+use UniversalMime\Model\Message;
+use UniversalMime\Model\Part;
+use UniversalMime\Parser\HeaderParser;
+use UniversalMime\Parser\MessageStreamParser;
+use UniversalMime\Parser\MimeParser;
+use UniversalMime\Parser\ParserFactory;
+use UniversalMime\Parser\Stream\MemoryStream;
+use UniversalMime\Parser\Stream\StreamInterface;
+use UniversalMime\Writer\MessageWriter;
 
+/**
+ * Point d'entrée de la bibliothèque.
+ */
 final class UniversalMime
 {
+    /** Sans état : le même parseur sert à tous les messages. */
+    private static ?MessageStreamParser $messageParser = null;
+
+    /**
+     * Lit un message email, HTTP, SIP, RTSP ou MSRP.
+     *
+     * @throws ParseException si le cadrage du message est invalide ; avec un corps
+     *                        chunked lu à la demande, l'erreur peut survenir à la lecture du corps
+     */
+    public static function parse(string|StreamInterface $message): Message
+    {
+        self::$messageParser ??= ParserFactory::message();
+
+        return self::$messageParser->parse(
+            \is_string($message) ? new MemoryStream($message) : $message
+        );
+    }
+
+    /**
+     * @throws WriteException si un header ne peut pas être écrit sans danger
+     */
+    public static function write(Message $message): string
+    {
+        return (new MessageWriter())->write($message);
+    }
+
+    /**
+     * Ouvre le message contenu dans une partie ou un autre message : email transféré,
+     * message/cpim, message/sip, avis de remise… Null si le contenu n'est pas un message.
+     *
+     * @throws ParseException
+     */
+    public static function open(Part|Message $container): Message|CpimMessage|null
+    {
+        return ParserFactory::embedded()->open($container);
+    }
+
+    public static function parseCpim(string $contents): CpimMessage
+    {
+        return ParserFactory::embedded()->cpim($contents);
+    }
+
+    /**
+     * @throws WriteException
+     */
+    public static function writeCpim(CpimMessage $message): string
+    {
+        return (new MessageWriter())->writeCpim($message);
+    }
+
     public static function defaultParser(): MimeParser
     {
-        return new MimeParser(
-            new HeaderParser(),
-            new TransferEncodingRegistry([
-                Base64StreamDecoder::class,
-                QPStreamDecoder::class,
-                IdentityStreamDecoder::class,
-                GzipStreamDecoder::class,
-            ])
-        );
+        return new MimeParser(new HeaderParser(), TransferEncodingRegistry::withDefaults());
     }
 }

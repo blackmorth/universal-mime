@@ -20,7 +20,7 @@ final class HeaderCodec
      */
     public function unfold(array $lines): string
     {
-        if (count($lines) === 0) {
+        if (\count($lines) === 0) {
             return '';
         }
 
@@ -28,7 +28,7 @@ final class HeaderCodec
         $buffer = $lines[0]->withoutCrlf();
 
         // On traite les lignes suivantes (continuations)
-        $count = count($lines);
+        $count = \count($lines);
         for ($i = 1; $i < $count; $i++) {
             $line = $lines[$i];
 
@@ -76,5 +76,32 @@ final class HeaderCodec
             'name' => $name,
             'value' => $value,
         ];
+    }
+
+    /**
+     * Replie un champ sur plusieurs lignes, sans CRLF final (RFC 5322 §2.2.3).
+     * On ne coupe qu'à un espace isolé, pour que unfold() rende exactement la valeur
+     * d'origine. Un mot plus long que la limite reste entier.
+     */
+    public function fold(string $field, int $maxLength = 76): string
+    {
+        $words = preg_split('/(?<![ \t]) (?![ \t]|$)/D', $field) ?: [$field];
+
+        // Le nom et le premier mot restent ensemble : une ligne "Subject:" seule est
+        // légale mais mal lue par de vieux agents.
+        $line = implode(' ', array_splice($words, 0, 2));
+        $lines = [];
+
+        foreach ($words as $word) {
+            if (\strlen($line) + 1 + \strlen($word) > $maxLength) {
+                $lines[] = $line;
+                $line = $word;
+                continue;
+            }
+            $line .= ' ' . $word;
+        }
+        $lines[] = $line;
+
+        return implode("\r\n ", $lines);
     }
 }
