@@ -1,216 +1,209 @@
 # UniversalMime
 
-Lecture **et** écriture de tout message MIME en PHP : email, HTTP/1.x, HTTP/2, HTTP/3, SIP, RTSP, MSRP
-et CPIM. PHP 8.2+ et extension `zlib`. Facultatifs : `openssl` pour S/MIME et DKIM,
-`sodium` pour DKIM en Ed25519, `intl` pour les domaines accentués, `fileinfo` pour deviner le type d'un
-fichier, et le programme `gpg` pour PGP.
+Lire et écrire n'importe quel message MIME en PHP, quel que soit le protocole qui le transporte. Un appel SIP,
+un chat MSRP, un envoi de formulaire HTTP et un email partagent les mêmes headers, les mêmes types et les
+mêmes multiparts : ici, ils partagent aussi le même modèle.
 
-## Par rapport à symfony/mime
-
-`symfony/mime` construit des emails à envoyer. UniversalMime le fait aussi, et va plus loin :
-
-| | symfony/mime | UniversalMime |
+| Protocole | Messages | Particularités prises en charge |
 |---|---|---|
-| Composer un email : adresses, images intégrées, pièces jointes | oui | oui |
-| Signer (DKIM, S/MIME, PGP) et chiffrer | oui | oui |
-| Lire un message reçu | non | oui |
-| Lire puis réécrire un message | non | oui |
-| Messages HTTP, SIP, RTSP, MSRP, CPIM | non | oui |
-| Ouvrir un email transféré, un avis de remise | non | oui |
-| Lecture depuis une socket, message par message | non | oui |
-| Déchiffrer et vérifier S/MIME et PGP, vérifier DKIM | non | oui |
-| Gabarits Twig, version texte tirée du HTML, envoi par `symfony/mailer` | oui | non |
+| **SIP** | requêtes et réponses | formes abrégées (`c:`, `l:`…), SDP, corps multipart, `message/sipfrag` |
+| **MSRP** | `SEND`, `REPORT`, réponses | ligne de fin, découpage et réassemblage des chunks |
+| **CPIM** | `message/cpim` | enveloppe et contenu MIME |
+| **RTSP** | requêtes et réponses | SDP, corps délimité par `Content-Length` |
+| **HTTP/1.x** | requêtes et réponses | `chunked`, `gzip`, `deflate`, formulaires et fichiers, `multipart/*` |
+| **HTTP/2, HTTP/3** | requêtes et réponses | HPACK, QPACK, trailers |
+| **Email** | tout message internet | composition, pièces jointes, S/MIME, PGP, DKIM, avis de remise |
 
-## Lire un message
+Le texte des RFC fait référence : [docs/rfc.md](docs/rfc.md) donne la couverture, RFC par RFC.
+
+PHP 8.2+ et extension `zlib`. Facultatifs : `openssl` (S/MIME, DKIM), `sodium` (DKIM en Ed25519), `intl`
+(domaines accentués), `fileinfo` (type d'un fichier joint) et le programme `gpg` (PGP).
+
+## Lire
+
+Le protocole est reconnu à la première ligne :
 
 ```php
 use UniversalMime\UniversalMime;
 
-$message = UniversalMime::parse($raw); // chaîne ou StreamInterface
+$message = UniversalMime::parse($raw);
 
-$message->startLine?->method;                  // "INVITE" ; startLine est null pour un email
-$message->headers->get('Subject')?->value;     // décodé, en UTF-8
-$message->headers->contentType()?->mime();     // "multipart/mixed"
-$message->body?->contents();                   // corps décodé ; null si le message est multipart
+$message->startLine?->protocol;             // "SIP", "HTTP", "RTSP", "MSRP" ; startLine est null pour un email
+$message->startLine?->method;               // "INVITE" ; null pour une réponse
+$message->startLine?->statusCode;           // 200 ; null pour une requête
+$message->headers->get('Call-ID')?->value;
+$message->contentType()->mime();            // "application/sdp"
+$message->body?->contents();                // corps décodé ; null si le message est multipart
 
 foreach ($message->parts as $part) {
-    $part->headers->contentDisposition()?->filename();
+    $part->contentType()->mime();
     $part->body->contents();
-    $part->children;                           // parties d'un multipart imbriqué
+    $part->textContents();                  // texte converti en UTF-8 d'après son charset
+    $part->children;                        // parties d'un multipart imbriqué
 }
 ```
 
-`$part->textContents()` rend un texte converti en UTF-8 d'après son charset.
-
-Un message contenu dans un autre (`message/rfc822`, `message/cpim`, `message/sip`, `message/http`,
-`message/delivery-status`…) s'ouvre à la demande :
-
-```php
-$inner = UniversalMime::open($part); // Message, CpimMessage, ou null si ce n'est pas un message
-```
-
-Depuis une socket ou un fichier :
+Depuis une connexion, message après message :
 
 ```php
 use UniversalMime\Parser\Stream\ResourceStream;
 
-$stream = new ResourceStream($handle); // flux bloquant
+$stream = new ResourceStream($handle);      // flux bloquant
 $message = UniversalMime::parse($stream);
 ```
 
-Le corps est délimité par `Transfer-Encoding: chunked` ou `Content-Length`, ou par la ligne de fin en MSRP.
-Sur une connexion persistante, lire le corps en entier avant d'analyser le message suivant.
+La fin du message vient de `Content-Length`, de `Transfer-Encoding: chunked`, ou de la ligne de fin en MSRP.
+Lire le corps en entier avant d'analyser le message suivant.
 
-## Composer un email
-
-```php
-use UniversalMime\Email\{AttachedFile, Email};
-
-$email = (new Email())
-    ->from('"Dupont, Élodie" <elodie@example.com>')
-    ->to('bob@example.com', 'Équipe <equipe@example.com>')
-    ->bcc('archive@example.com')               // jamais écrit dans le message
-    ->subject('Réunion décalée')
-    ->text('Bonjour')
-    ->html('<p>Bonjour</p><img src="cid:logo.png">')
-    ->embed(AttachedFile::fromPath('/images/logo.png'))
-    ->attach(AttachedFile::fromPath('/rapports/12.pdf', 'résumé.pdf'))
-    ->header('Auto-Submitted', 'auto-generated');
-
-$raw = UniversalMime::write($email->toMessage()); // Date et Message-ID ajoutés
-
-// Pour l'envoi SMTP, que la bibliothèque ne fait pas :
-$email->envelopeSender()->toWire();               // MAIL FROM
-foreach ($email->recipients() as $recipient) {    // RCPT TO, copies cachées comprises
-    $recipient->toWire();
-}
-```
-
-`answering($message)` range l'email dans la conversation du message reçu. `Email` est immuable : garder
-la valeur rendue par chaque méthode.
-
-Les adresses d'un message reçu se lisent avec `AddressList::parse($headers->get('To')->value)->addresses()`.
-
-## Signer et chiffrer un email
-
-```php
-use UniversalMime\Security\{DkimSigner, GpgCommand, PgpEncrypter, PgpSigner, SmimeEncrypter, SmimeSigner};
-
-$message = $email->toMessage();
-
-// S/MIME : signer, puis chiffrer
-$message = (new SmimeSigner($certificatePem, $privateKeyPem, $passphrase))->sign($message);
-$message = (new SmimeEncrypter($recipientCertificatePem))->encrypt($message);
-
-// ou PGP/MIME
-$gpg = new GpgCommand('/chemin/du/trousseau');
-$message = (new PgpSigner($gpg, $fingerprint, $passphrase))->sign($message);
-$message = (new PgpEncrypter($gpg, $recipientFingerprint))->encrypt($message);
-
-// DKIM en dernier, sur le texte final
-$raw = (new DkimSigner('example.com', 'selecteur', $dkimPrivateKeyPem))->sign(UniversalMime::write($message));
-```
-
-S/MIME et PGP ne protègent que le contenu : `Subject`, `From` et `To` restent lisibles et non signés.
-
-## Écrire un message
+## Écrire
 
 ```php
 use UniversalMime\Model\{Body, Header, HeaderBag, Message, Part, StartLine};
 
-// Email
-echo UniversalMime::write(Message::withContent(
-    null,
+$raw = UniversalMime::write($message);
+```
+
+Les corps du modèle sont toujours **décodés** ; `Content-Transfer-Encoding`, `Content-Encoding` et
+`Transfer-Encoding` disent comment les encoder à l'écriture. `Content-Length` et les boundaries sont gérés par
+la bibliothèque. Un retour à la ligne dans un header lève une `WriteException`.
+
+Le modèle est immuable : `$headers->with('Subject', '…')` rend une nouvelle instance. Les classes du bloc
+ci-dessus servent dans tous les exemples qui suivent.
+
+## SIP
+
+Un appel d'urgence porte à la fois l'offre SDP et la position de l'appelant (RFC 6442) :
+
+```php
+$invite = Message::withContent(
+    StartLine::request('INVITE', 'urn:service:sos', 'SIP', '2.0'),
     new HeaderBag([
-        new Header('From', 'Élodie <elodie@example.com>'),
-        new Header('Subject', 'Réunion décalée'),
+        new Header('Via', 'SIP/2.0/TCP pc33.example.com;branch=z9hG4bK776asdhds'),
+        new Header('From', '<sip:alice@example.com>;tag=1928301774'),
+        new Header('To', '<urn:service:sos>'),
+        new Header('Call-ID', 'a84b4c76e66710'),
+        new Header('CSeq', '314159 INVITE'),
+        new Header('Geolocation', '<cid:position@example.com>'),
     ]),
     Part::multipart(
         'mixed',
-        Part::multipart('alternative', Part::text('Bonjour'), Part::text('<p>Bonjour</p>', 'html')),
-        Part::attachment($pdf, 'résumé.pdf', 'application/pdf'),
+        new Part(new HeaderBag([new Header('Content-Type', 'application/sdp')]), Body::fromString($sdp)),
+        new Part(
+            new HeaderBag([
+                new Header('Content-Type', 'application/pidf+xml'),
+                new Header('Content-ID', '<position@example.com>'),
+            ]),
+            Body::fromString($pidf)
+        ),
     ),
-));
-
-// SIP
-echo UniversalMime::write(new Message(
-    StartLine::request('INVITE', 'sip:bob@example.com', 'SIP', '2.0'),
-    new HeaderBag([new Header('Content-Type', 'application/sdp')]),
-    Body::fromString($sdp),
-));
+);
+$raw = UniversalMime::write($invite);
 ```
 
-CPIM dans MSRP :
+Les formes abrégées sont lues comme les longues : `$headers->get('Call-ID')` trouve aussi `i:`.
+
+Après un transfert d'appel, le `NOTIFY` contient un fragment de réponse SIP, qui s'ouvre à part :
+
+```php
+$notify = UniversalMime::parse(
+    "NOTIFY sip:alice@example.com SIP/2.0\r\nEvent: refer\r\n"
+    . "Content-Type: message/sipfrag;version=2.0\r\nContent-Length: 16\r\n\r\nSIP/2.0 200 OK\r\n"
+);
+UniversalMime::open($notify)?->startLine?->statusCode; // 200 : le transfert a abouti
+```
+
+## MSRP et CPIM
+
+Un message de chat dans son enveloppe CPIM, transporté par MSRP :
 
 ```php
 use UniversalMime\Model\CpimMessage;
 
-$cpim = new CpimMessage(new HeaderBag([new Header('From', '<sip:alice@example.com>')]), Part::text('Bonjour'));
+$cpim = new CpimMessage(
+    new HeaderBag([
+        new Header('From', 'Alice <sip:alice@example.com>'),
+        new Header('To', 'Bob <sip:bob@example.com>'),
+        new Header('DateTime', '2026-12-14T10:00:00Z'),
+    ]),
+    Part::text('Bonjour')
+);
 
-echo UniversalMime::write(new Message(
+$send = new Message(
     StartLine::msrpRequest('a786hjs2', 'SEND'),
-    new HeaderBag([new Header('Content-Type', 'message/cpim')]),
+    new HeaderBag([
+        new Header('To-Path', 'msrp://bob.example.com:8888/9di4eae923wzd;tcp'),
+        new Header('From-Path', 'msrp://alice.example.com:7777/iau39soe2843z;tcp'),
+        new Header('Message-ID', '87652491'),
+        new Header('Content-Type', 'message/cpim'),
+    ]),
     Body::fromString(UniversalMime::writeCpim($cpim)),
-));
+);
 ```
 
-Les corps du modèle sont toujours **décodés** ; `Content-Transfer-Encoding`, `Content-Encoding` et
-`Transfer-Encoding` disent comment les encoder à l'écriture. `Content-Length`, `MIME-Version` et les
-boundaries sont gérés par la bibliothèque. Un retour à la ligne dans un header lève une `WriteException`.
-
-Le modèle est immuable : `$headers->with('Subject', '…')` rend une nouvelle instance.
-
-## Vérifier la signature DKIM d'un email reçu
+Un message long se découpe à l'envoi, et se réassemble à la réception même si les chunks arrivent en désordre :
 
 ```php
-use UniversalMime\Security\DkimVerifier;
+use UniversalMime\Reassembly\{MsrpChunker, MsrpReassembler};
 
-foreach ((new DkimVerifier())->verify($raw) as $result) { // un résultat par signature, vide si non signé
-    $result->isValid();
-    $result->status;         // Pass, Fail, Policy, TemporaryError (DNS muet : réessayer), PermanentError
-    $result->reason;         // "Le corps a été modifié."
-    $result->domain;         // domaine qui a signé
-    $result->signedHeaders;  // les autres headers ont pu être modifiés
+$chunks = (new MsrpChunker())->split($send);
+
+$reassembler = new MsrpReassembler();       // une instance par session
+foreach ($chunks as $chunk) {
+    $complete = $reassembler->add($chunk);  // null tant qu'il manque des morceaux
+}
+
+$chat = UniversalMime::open($complete); // CpimMessage
+$chat->headers->get('From')?->value;
+$chat->content->textContents();             // "Bonjour"
+```
+
+## RTSP
+
+```php
+$describe = UniversalMime::write(new Message(
+    StartLine::request('DESCRIBE', 'rtsp://camera.example.com/flux', 'RTSP', '2.0'),
+    new HeaderBag([new Header('CSeq', '312'), new Header('Accept', 'application/sdp')]),
+));
+
+$response = UniversalMime::parse(
+    "RTSP/2.0 200 OK\r\nCSeq: 312\r\nContent-Type: application/sdp\r\nContent-Length: 5\r\n\r\nv=0\r\n"
+);
+$response->body?->contents();               // le SDP du flux
+```
+
+## HTTP
+
+Les champs et fichiers d'un formulaire, sans passer par `$_POST` ni `$_FILES` :
+
+```php
+$request = UniversalMime::parse($rawRequest);
+
+foreach ($request->parts as $part) {        // multipart/form-data
+    $disposition = $part->headers->contentDisposition();
+    $disposition?->getParam('name')?->value;
+    $disposition?->filename();              // null pour un champ simple
+    $part->body->contents();
 }
 ```
 
-Donner l'email **tel que reçu** : lu puis réécrit, il ne serait plus identique. Une signature valide ne prouve
-que le domaine qui a signé, et n'importe qui peut signer pour le sien : comparer `domain` au domaine du `From`.
-
-La clé publique est lue dans le DNS. Pour un cache ou un autre résolveur, donner son propre
-`TxtRecordResolver` à `DkimVerifier`.
-
-## Messages découpés
+Une réponse compressée : le corps reste en clair dans le modèle.
 
 ```php
-use UniversalMime\Reassembly\{MsrpChunker, MsrpReassembler, PartialReassembler};
-
-$reassembler = new MsrpReassembler();          // une instance par session ; PartialReassembler pour message/partial
-$complete = $reassembler->add($message);       // null tant qu'il manque des morceaux
-
-$chunks = (new MsrpChunker())->split($message); // à l'envoi
+$raw = UniversalMime::write(new Message(
+    StartLine::response('HTTP', '1.1', 200, 'OK'),
+    new HeaderBag([
+        new Header('Content-Type', 'application/json'),
+        new Header('Content-Encoding', 'gzip'),
+        new Header('Transfer-Encoding', 'chunked'),
+    ]),
+    Body::fromString('{"ok":true}'),
+));
 ```
 
-## Déchiffrer et vérifier (S/MIME et PGP)
+`multipart/byteranges`, `multipart/related` (SOAP avec pièces jointes, MTOM) et les autres multiparts se lisent
+de la même façon.
 
-```php
-use UniversalMime\Security\{GpgCommand, PgpReader, SmimeReader};
-
-$smime = new SmimeReader();
-$opened = $smime->decrypt($message, $certificatePem, $privateKeyPem);
-$opened = $smime->verify($opened->content, ['/etc/ssl/ma-ca.pem']);
-
-$pgp = new PgpReader(new GpgCommand('/chemin/du/trousseau'));
-$opened = $pgp->decrypt($message, $passphrase);   // ou verify($message)
-
-$opened->content;  // Part
-$opened->signers;  // certificats PEM ou empreintes PGP
-```
-
-Tout échec lève une `SecurityException`, sans rendre le contenu. Une signature valide dit **qui** a signé :
-comparer `signers` à l'expéditeur attendu reste à l'application.
-
-## HTTP/2 et HTTP/3
+### HTTP/2 et HTTP/3
 
 ```php
 use UniversalMime\Http\{Http2Reader, Http2Writer, Http3Reader, Http3Writer};
@@ -220,14 +213,38 @@ foreach ($reader->feed($bytes) as $received) { // octets après TLS, découpés 
     $received->streamId;
     $received->message;                        // même modèle que HTTP/1.1
 }
-$bytes = (new Http2Writer())->write($message, streamId: 1);
+$bytes = (new Http2Writer())->write($request, streamId: 1);
 
 $message = (new Http3Reader())->read($streamId, $streamContents); // contenu complet d'un flux QUIC
-$bytes = (new Http3Writer())->write($message);
+$bytes = (new Http3Writer())->write($request);
 ```
 
 La bibliothèque traite les messages, pas la connexion : TLS, QUIC, contrôle de flux, SETTINGS et PING restent
 au client ou au serveur qui l'utilise.
+
+## Email
+
+```php
+use UniversalMime\Email\{AttachedFile, Email};
+
+$email = (new Email())
+    ->from('"Dupont, Élodie" <elodie@example.com>')
+    ->to('bob@example.com')
+    ->subject('Réunion décalée')
+    ->text('Bonjour')
+    ->attach(AttachedFile::fromPath('/rapports/12.pdf', 'résumé.pdf'));
+
+$raw = UniversalMime::write($email->toMessage());
+```
+
+[docs/email.md](docs/email.md) décrit la suite : HTML et images intégrées, destinataires, signature DKIM et
+sa vérification, S/MIME, PGP, emails découpés.
+
+## Messages dans un message
+
+`UniversalMime::open($part)` ouvre le message contenu dans une partie ou dans un autre message : email
+transféré (`message/rfc822`), avis de remise (`message/delivery-status`), `message/cpim`, `message/sip`,
+`message/sipfrag`, `message/http`. Il rend `null` si le contenu n'est pas un message.
 
 ## Encodages
 
@@ -246,23 +263,15 @@ $parser = ParserFactory::message(TransferEncodingRegistry::withDefaults(BrotliDe
 
 - Les parties d'un `multipart/signed` lu sont réécrites à l'octet près, et `$part->raw` donne les octets
   vérifiés.
-- S/MIME signe avec RSA ou une courbe elliptique et chiffre en AES-256-CBC. Le PGP collé dans un texte
-  n'est pas traité.
-- DKIM : les réponses du DNS ne sont pas gardées en cache. ARC, SPF et DMARC ne sont pas traités.
-- Un email joint (`message/rfc822`) en 8bit ne peut pas être signé : le joindre en `application/octet-stream`.
-- S/MIME passe par des fichiers temporaires, lisibles par le seul utilisateur courant puis effacés.
+- Les headers propres à un protocole (`Via`, `Contact`, `Transport`…) sont rendus comme du texte.
 - Le corps décodé tient en mémoire, sans plafond : limiter la taille en amont pour des données non
   fiables, surtout compressées.
 - Un corps plus court que son `Content-Length` est accepté. Un corps chunked tronqué lève une `ParseException`.
 - Des données gzip ou deflate invalides donnent un corps vide.
+- RTSP : les données binaires entrelacées dans la connexion (`$`, RFC 7826 §14) ne sont pas traitées.
 - Les trailers sont lus et écrits en HTTP/2 et HTTP/3, mais ignorés en HTTP/1.1. Les réponses provisoires (103…)
   HTTP/2 et HTTP/3 ne sont pas rendues.
 - La réponse à une requête HTTP `HEAD` ne peut pas être reconnue sans la requête.
-
-## Conformité
-
-Le texte des RFC fait référence : [docs/rfc.md](docs/rfc.md) donne la couverture, RFC par RFC, et
-`tests/RfcExamplesTest.php` reprend leurs exemples.
 
 ## Développement
 
