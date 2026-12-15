@@ -19,6 +19,12 @@ Le texte des RFC fait référence : [docs/rfc.md](docs/rfc.md) donne la couvertu
 PHP 8.2+ et extension `zlib`. Facultatifs : `openssl` (S/MIME, DKIM), `sodium` (DKIM en Ed25519), `intl`
 (domaines accentués), `fileinfo` (type d'un fichier joint) et le programme `gpg` (PGP).
 
+## Installation
+
+```sh
+composer require universalmime/universalmime
+```
+
 ## Lire
 
 Le protocole est reconnu à la première ligne :
