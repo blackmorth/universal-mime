@@ -104,10 +104,10 @@ final class EncodedWordEncoder
      */
     public static function encodeAddresses(string $addresses): string
     {
-        // Un guillemet jamais refermé ouvre une quoted-string jusqu'à la fin : laisser ce
-        // guillemet seul à côté d'un nom encodé ajouterait des guillemets à chaque réécriture.
+        // Un guillemet jamais refermé ouvre une quoted-string jusqu'à la fin, gardée telle quelle :
+        // l'encoder sans son guillemet changerait le découpage des noms à la relecture.
         return preg_replace_callback(
-            '/"((?:[^"\\\\]++|\\\\.)*+)("|$)([^\s<>(),;:"]*+)|[^\s<>(),;:"]++(?:[ \t]++[^\s<>(),;:"]++)*+/s',
+            '/([^\s<>(),;:"]*+)"((?:[^"\\\\]++|\\\\.)*+)("|$)([^\s<>(),;:"]*+)|[^\s<>(),;:"]++(?:[ \t]++[^\s<>(),;:"]++)*+/s',
             static function (array $match): string {
                 $token = $match[0];
                 if (!Octets::hasEightBit($token) || ($token[0] !== '"' && str_contains($token, '@'))) {
@@ -115,16 +115,16 @@ final class EncodedWordEncoder
                 }
                 // Un nom affiché s'encode en entier, avec ou sans guillemets : les deux formes
                 // désignent le même nom et doivent s'écrire pareil (réécriture stable).
-                if ($token[0] !== '"') {
+                if (\count($match) === 1) {
                     return self::encode($token);
                 }
-                // Suivi d'un domaine ("x"@d) ou collé à la suite ("x"y), un mot encodé ne serait plus
-                // un mot entier (RFC 2047 §5) : on laisse tel quel.
-                if (($match[3] ?? '') !== '') {
+                // Suivi d'un domaine ("x"@d) ou collé à un mot (y"x", "x"y), un mot encodé ne serait
+                // plus un mot entier (RFC 2047 §5) : on laisse tel quel.
+                if ($match[1] !== '' || $match[3] === '' || $match[4] !== '') {
                     return $token;
                 }
 
-                return self::encode(preg_replace('/\\\\(.)/s', '$1', $match[1] ?? '') ?? $token);
+                return self::encode(preg_replace('/\\\\(.)/s', '$1', $match[2]) ?? $token);
             },
             $addresses
         ) ?? $addresses;

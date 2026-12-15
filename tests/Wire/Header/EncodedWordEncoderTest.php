@@ -79,6 +79,9 @@ final class EncodedWordEncoderTest extends TestCase
             'guillemet jamais refermé' => ["From: \"\xECJoe Qbl. Publ"],
             'mot encodé suivi d\'un point' => ['To: Sm, =?unknown-8bit?B?SGVsbG/x?=.'],
             'quoted-string collée à la suite' => ["To: \"Gi\xE9nt\"rtsp://example.com"],
+            'guillemet non refermé après un nom' => ["Reply-To: k \"\xE6Mary Smith"],
+            'mot encodé finissant par une espace' => ['Subject: =?UTF-8?Q?Ejemplo_pr=C3=A1ctico_de_mensaje_?='],
+            'guillemet collé à un mot' => ["From: Pete <p@x>, 19=1\"\r\n s\xF0rc"],
         ];
     }
 

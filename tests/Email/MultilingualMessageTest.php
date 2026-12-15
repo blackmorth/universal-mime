@@ -65,6 +65,17 @@ final class MultilingualMessageTest extends TestCase
         $this->assertStringContainsString('espa', (string) $chosen->headers->get('Subject')?->value);
     }
 
+    /** Trouvé par le stress test : une étiquette numérique ne doit pas devenir un entier. */
+    public function testNumericLanguageTag(): void
+    {
+        $raw = "Content-Type: multipart/multilingual; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\npréface\r\n"
+            . "--b\r\nContent-Type: message/rfc822\r\nContent-Language: 123\r\n\r\nSubject: s\r\n\r\nchiffres\r\n--b--\r\n";
+        $message = MultilingualMessage::from(UniversalMime::parse($raw));
+
+        $this->assertSame(['123'], $message->languages());
+        $this->assertSame('chiffres', $message->bestFor(['123-x', 'fr'])->textContents());
+    }
+
     public function testMachineTranslationCanBeAvoided(): void
     {
         $raw = "Content-Type: multipart/multilingual; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\npréface\r\n"

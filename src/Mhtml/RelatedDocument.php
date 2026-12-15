@@ -125,15 +125,17 @@ final class RelatedDocument
      * Les parties du même multipart/related, en descendant dans les multipart/alternative
      * et autres conteneurs qui n'ouvrent pas un autre document (RFC 2557 §9.6).
      *
+     * @param ?array<Part> $within null pour partir du multipart/related ; un conteneur vide
+     *                              donne [] et ne doit pas faire repartir de la racine
      * @return list<Part>
      */
-    private function parts(Part ...$within): array
+    private function parts(?array $within = null): array
     {
         $found = [];
-        foreach ($within === [] ? $this->related->children : $within as $part) {
+        foreach ($within ?? $this->related->children as $part) {
             $found[] = $part;
             if ($part->contentType()->isMultipart() && $part->contentType()->mime() !== 'multipart/related') {
-                array_push($found, ...$this->parts(...$part->children));
+                array_push($found, ...$this->parts($part->children));
             }
         }
 

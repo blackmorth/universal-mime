@@ -54,7 +54,7 @@ final class MultilingualMessage
     /** @return list<string> les langues proposées, dans l'ordre du message */
     public function languages(): array
     {
-        return array_values(array_diff(array_keys($this->translations), [self::LANGUAGE_INDEPENDENT]));
+        return array_values(array_diff(self::tags($this->translations), [self::LANGUAGE_INDEPENDENT]));
     }
 
     /**
@@ -68,8 +68,8 @@ final class MultilingualMessage
     public function bestFor(array $preferredLanguages, bool $avoidMachineTranslation = false): Message
     {
         $human = array_filter($this->translations, static fn (Part $p): bool => self::token($p, 'Content-Translation-Type') !== 'automated');
-        $language = ($avoidMachineTranslation ? $this->matcher->match($preferredLanguages, array_keys($human)) : null)
-            ?? $this->matcher->match($preferredLanguages, array_keys($this->translations))
+        $language = ($avoidMachineTranslation ? $this->matcher->match($preferredLanguages, self::tags($human)) : null)
+            ?? $this->matcher->match($preferredLanguages, self::tags($this->translations))
             ?? (isset($this->translations[self::LANGUAGE_INDEPENDENT]) ? self::LANGUAGE_INDEPENDENT : array_key_first($this->translations));
 
         $message = UniversalMime::open($this->translations[$language]);
@@ -78,6 +78,17 @@ final class MultilingualMessage
         }
 
         return $message;
+    }
+
+    /**
+     * PHP change une clé numérique ("123") en entier : on rend les étiquettes en chaînes.
+     *
+     * @param array<array-key, Part> $translations
+     * @return list<string>
+     */
+    private static function tags(array $translations): array
+    {
+        return array_map(strval(...), array_keys($translations));
     }
 
     /** Étiquettes de langue et types de traduction se comparent sans tenir compte de la casse. */

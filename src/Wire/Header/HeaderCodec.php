@@ -69,8 +69,8 @@ final class HeaderCodec
         $name = substr($unfolded, 0, $pos);
         $value = substr($unfolded, $pos + 1);
 
-        // Trim RFC: leading WSP is removed
-        $value = ltrim($value);
+        // Le WSP (espace, tabulation) qui suit le ":" ne fait pas partie de la valeur.
+        $value = ltrim($value, " \t");
 
         return [
             'name' => $name,

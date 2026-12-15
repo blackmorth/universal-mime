@@ -19,6 +19,17 @@ use UniversalMime\UniversalMime;
  */
 final class RelatedDocumentTest extends TestCase
 {
+    /** Trouvé par le stress test : un conteneur sans partie faisait repartir la recherche de la racine, sans fin. */
+    public function testEmptyContainerIsSearchedOnce(): void
+    {
+        $document = RelatedDocument::from(UniversalMime::parse(
+            "Content-Type: multipart/related; boundary=r\r\n\r\n--r\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\nsans partie\r\n"
+            . "--r\r\nContent-Location: http://example.com/logo.gif\r\nContent-Type: image/gif\r\n\r\nGIF\r\n--r--\r\n"
+        ));
+
+        $this->assertSame('image/gif', $document->resolve('http://example.com/logo.gif')?->contentType()->mime());
+    }
+
     /** §9.2 : URI absolue, page désignée par "start". */
     public function testAbsoluteUri(): void
     {
