@@ -32,6 +32,12 @@ la valeur rendue par chaque méthode.
 
 Les adresses d'un message reçu se lisent avec `AddressList::parse($headers->get('To')->value)->addresses()`.
 
+## Texte coulant (format=flowed)
+
+`->text($texte, flowed: true)` coupe les longs paragraphes en lignes courtes pour le transport (RFC 3676) ;
+le lecteur les recolle. À la lecture, `$message->readableText()` rend les paragraphes recollés, citations
+comprises, et se comporte comme `textContents()` pour un texte ordinaire.
+
 ## Signer et chiffrer un email
 
 ```php
@@ -98,14 +104,64 @@ comparer `signers` à l'expéditeur attendu reste à l'application.
 
 ## Emails découpés
 
-Un email coupé en plusieurs `message/partial` se réassemble morceau par morceau, dans n'importe quel ordre :
+Un email trop gros pour un relais se découpe en `message/partial`, coupés aux fins de ligne. Il doit être en
+7bit : les pièces jointes en base64, le texte en quoted-printable, ce que fait `Email`.
 
 ```php
-use UniversalMime\Reassembly\PartialReassembler;
+use UniversalMime\Reassembly\{PartialReassembler, PartialSplitter};
 
-$reassembler = new PartialReassembler();
-$complete = $reassembler->add($message); // null tant qu'il manque des morceaux
+$fragments = (new PartialSplitter())->split($message, 512 * 1024); // le message seul s'il tient
+
+$reassembler = new PartialReassembler();                           // à l'arrivée, dans n'importe quel ordre
+$complete = $reassembler->add($fragment);                          // null tant qu'il manque des morceaux
 ```
+
+## Avis de remise et de lecture
+
+Un avis de remise (DSN, RFC 3464) ou de lecture (MDN, RFC 8098) est le contenu d'un email ordinaire :
+
+```php
+use UniversalMime\Report\{DeliveryStatusNotification, DispositionNotification, RecipientDeliveryStatus};
+
+$dsn = new DeliveryStatusNotification('mx.example.net', [
+    new RecipientDeliveryStatus('inconnu@example.org', 'failed', '5.1.1', '550 5.1.1 User unknown'),
+], "Votre message n'a pas pu être remis.", $original);   // headers de l'original joints
+
+$mdn = DispositionNotification::answering($original, 'bob@example.org', 'Votre message a été affiché.');
+
+$message = (new Email())->from('postmaster@example.net')->to('alice@example.com')->subject('Échec de remise')
+    ->toMessage()->withReplacedContent($dsn->toPart());
+```
+
+Une adresse internationalisée fait passer l'avis aux types `message/global-*` (RFC 6533).
+
+## Emails multilingues
+
+Un `multipart/multilingual` (RFC 8255) porte la même lettre en plusieurs langues. `bestFor()` choisit
+la traduction d'après les langues préférées (correspondance RFC 4647), sinon la partie sans langue :
+
+```php
+use UniversalMime\Email\MultilingualMessage;
+
+$letter = MultilingualMessage::from($message)->bestFor(['fr-BE', 'en'], avoidMachineTranslation: true);
+```
+
+## Pages web archivées (MHTML)
+
+`RelatedDocument` lit et écrit un `multipart/related` dont les ressources sont désignées par `cid:` ou
+par `Content-Location` (RFC 2557), comme un fichier `.mht` :
+
+```php
+use UniversalMime\Mhtml\RelatedDocument;
+
+$document = RelatedDocument::from($message);
+$image = $document->resolve('images/logo.gif');   // URI relative à la page, ou absolue, ou "cid:"
+
+$part = RelatedDocument::build($html, ['img/logo.png' => AttachedFile::fromPath('/site/logo.png')], 'https://site.example/');
+```
+
+Avec l'adresse de la page, chaque ressource reçoit une URI absolue, la forme qu'ouvrent les navigateurs.
+Une base posée par la page elle-même (`<base href>`) se passe à `resolve()` : le HTML n'est pas analysé.
 
 ## Limites
 

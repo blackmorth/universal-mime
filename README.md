@@ -237,13 +237,15 @@ $email = (new Email())
 $raw = UniversalMime::write($email->toMessage());
 ```
 
-[docs/email.md](docs/email.md) décrit la suite : HTML et images intégrées, destinataires, signature DKIM et
-sa vérification, S/MIME, PGP, emails découpés.
+[docs/email.md](docs/email.md) décrit la suite : HTML et images intégrées, destinataires, texte coulant
+(format=flowed), signature DKIM et sa vérification, S/MIME, PGP, emails découpés, avis de remise et de
+lecture, emails multilingues, pages web archivées (MHTML).
 
 ## Messages dans un message
 
 `UniversalMime::open($part)` ouvre le message contenu dans une partie ou dans un autre message : email
-transféré (`message/rfc822`), avis de remise (`message/delivery-status`), `message/cpim`, `message/sip`,
+transféré (`message/rfc822`, `message/global`), avis de remise (`message/delivery-status`) ou de lecture
+(`message/disposition-notification`), `message/cpim`, `message/sip`,
 `message/sipfrag`, `message/http`. Il rend `null` si le contenu n'est pas un message.
 
 ## Encodages
@@ -267,6 +269,9 @@ $parser = ParserFactory::message(TransferEncodingRegistry::withDefaults(BrotliDe
 - Le corps décodé tient en mémoire, sans plafond : limiter la taille en amont pour des données non
   fiables, surtout compressées.
 - Un corps plus court que son `Content-Length` est accepté. Un corps chunked tronqué lève une `ParseException`.
+- Sans `Content-Length` ni `chunked`, une requête HTTP et un message RTSP n'ont pas de corps ; une réponse
+  HTTP va jusqu'à la fin du flux, un message SIP jusqu'à la fin du datagramme. Les réponses HTTP 1xx, 204
+  et 304 n'ont jamais de corps.
 - Des données gzip ou deflate invalides donnent un corps vide.
 - RTSP : les données binaires entrelacées dans la connexion (`$`, RFC 7826 §14) ne sont pas traitées.
 - Les trailers sont lus et écrits en HTTP/2 et HTTP/3, mais ignorés en HTTP/1.1. Les réponses provisoires (103…)
