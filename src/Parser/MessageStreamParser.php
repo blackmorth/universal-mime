@@ -61,7 +61,7 @@ final class MessageStreamParser implements MessageParserInterface
         }
 
         // Un email peut porter un Content-Length (mbox), mais il n'y délimite rien.
-        $framed = $startLine === null ? $stream : $this->delimitBody($headers, $stream);
+        $framed = $startLine === null ? $stream : $this->delimitBody($startLine, $headers, $stream);
         $message = $this->build($startLine, $headers, $framed);
 
         if ($framed !== $stream && $message->body === null) {
@@ -134,8 +134,14 @@ final class MessageStreamParser implements MessageParserInterface
         return $block;
     }
 
-    private function delimitBody(HeaderBag $headers, StreamInterface $stream): StreamInterface
+    private function delimitBody(StartLine $startLine, HeaderBag $headers, StreamInterface $stream): StreamInterface
     {
+        // RFC 9112 §6.3 (1) : ces réponses n'ont jamais de corps, quels que soient leurs headers.
+        $status = $startLine->statusCode;
+        if ($startLine->protocol === 'HTTP' && $status !== null && ($status < 200 || $status === 204 || $status === 304)) {
+            return new LengthLimitedStream($stream, 0);
+        }
+
         // RFC 9112 §6.3 : Transfer-Encoding l'emporte sur Content-Length.
         if ($headers->has('Transfer-Encoding')) {
             $framed = EncodingLayers::isChunked($headers) ? new ChunkedStream($stream) : $stream;
@@ -143,9 +149,23 @@ final class MessageStreamParser implements MessageParserInterface
             return EncodingLayers::ofTransfer($headers)->decode($framed, $this->decoderProvider);
         }
 
-        $length = $this->contentLength($headers);
+        $length = $this->contentLength($headers) ?? $this->lengthWhenUndeclared($startLine);
 
         return $length === null ? $stream : new LengthLimitedStream($stream, $length);
+    }
+
+    /**
+     * Sans Content-Length, une requête HTTP (RFC 9112 §6.3, 7) et tout message RTSP
+     * (RFC 7826 §18.17) n'ont pas de corps : ce qui suit est le message suivant. Une réponse
+     * HTTP va jusqu'à la fermeture, un message SIP reçu en UDP jusqu'à la fin du datagramme.
+     */
+    private function lengthWhenUndeclared(StartLine $startLine): ?int
+    {
+        return match (true) {
+            $startLine->protocol === 'RTSP' => 0,
+            $startLine->protocol === 'HTTP' && $startLine->method !== null => 0,
+            default => null,
+        };
     }
 
     /**

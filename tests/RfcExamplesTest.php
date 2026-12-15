@@ -16,6 +16,7 @@ use UniversalMime\Exception\ParseException;
 use UniversalMime\Model\Header;
 use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
+use UniversalMime\Parser\Stream\MemoryStream;
 use UniversalMime\UniversalMime;
 use UniversalMime\Wire\Header\EncodedWordDecoder;
 
@@ -397,6 +398,36 @@ final class RfcExamplesTest extends TestCase
     private function fixture(string $name): string
     {
         return (string) file_get_contents(__DIR__ . "/fixtures/rfc/{$name}");
+    }
+
+    /**
+     * RFC 9112 §6.3 et RFC 7826 §18.17 : sur une connexion réutilisée, ce qui suit un message
+     * sans longueur annoncée est le message suivant.
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function consecutiveMessages(): iterable
+    {
+        yield 'requêtes HTTP' => ["GET / HTTP/1.1\r\nHost: a\r\n\r\n", "GET /2 HTTP/1.1\r\nHost: a\r\n\r\n", ''];
+        yield 'requêtes RTSP' => ["OPTIONS rtsp://a/b RTSP/2.0\r\nCSeq: 1\r\n\r\n", "OPTIONS rtsp://a/c RTSP/2.0\r\nCSeq: 2\r\n\r\n", ''];
+        yield 'réponses RTSP' => ["RTSP/2.0 200 OK\r\nCSeq: 1\r\n\r\n", "RTSP/2.0 200 OK\r\nCSeq: 2\r\n\r\n", ''];
+        yield '204 avec Content-Length' => ["HTTP/1.1 204 No Content\r\nContent-Length: 5\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok", ''];
+        yield '100 puis réponse finale' => ["HTTP/1.1 100 Continue\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok", ''];
+    }
+
+    #[DataProvider('consecutiveMessages')]
+    public function testConsecutiveMessagesOnOneConnection(string $first, string $second, string $firstBody): void
+    {
+        $stream = new MemoryStream($first . $second);
+
+        $this->assertSame($firstBody, UniversalMime::parse($stream)->body?->contents());
+        $this->assertSame(strtok($second, "\r"), UniversalMime::parse($stream)->startLine?->raw);
+    }
+
+    /** RFC 9112 §6.3 (8) : une réponse sans longueur va jusqu'à la fermeture. */
+    public function testResponseWithoutLengthRunsToTheEnd(): void
+    {
+        $this->assertSame('fin', UniversalMime::parse("HTTP/1.1 200 OK\r\n\r\nfin")->body?->contents());
     }
 
     /** RFC 4975 §4 */
