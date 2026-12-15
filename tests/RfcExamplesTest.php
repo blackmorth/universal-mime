@@ -234,6 +234,83 @@ final class RfcExamplesTest extends TestCase
     }
 
     /**
+     * RFC 3261 §24 : les flux d'enregistrement et d'établissement de session (tests/fixtures/rfc3261).
+     * Les SDP n'y sont pas reproduits (« SDP not shown ») : seuls les en-têtes sont rejoués.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function sipCallFlows(): iterable
+    {
+        foreach (glob(__DIR__ . '/fixtures/rfc3261/*.msg') ?: [] as $path) {
+            yield basename($path, '.msg') => [$path];
+        }
+    }
+
+    #[DataProvider('sipCallFlows')]
+    public function testSipCallFlowHeadersSurviveRewriting(string $path): void
+    {
+        $raw = (string) file_get_contents($path);
+        $message = UniversalMime::parse($raw);
+        $rewritten = UniversalMime::parse(UniversalMime::write($message));
+
+        $this->assertSame('SIP', $message->startLine?->protocol);
+        $this->assertSame(strtok($raw, "\r"), $message->startLine->raw);
+        $this->assertCount(substr_count($raw, "\nVia: "), $message->headers->all('Via'));
+        $this->assertStringContainsString(str_starts_with(basename($path), '24.1') ? '843817637684230' : 'a84b4c76e66710', (string) $message->headers->get('Call-ID')?->value);
+        $this->assertEquals($message->headers->without('Content-Length'), $rewritten->headers->without('Content-Length'));
+    }
+
+    /** RFC 3261 §24.2 F4 : la ligne repliée « ;received= » appartient au Via qui la précède. */
+    public function testSipCallFlowFoldedVia(): void
+    {
+        $vias = UniversalMime::parse((string) file_get_contents(__DIR__ . '/fixtures/rfc3261/24.2-f4.msg'))->headers->all('Via');
+
+        $this->assertMatchesRegularExpression('/branch=z9hG4bK77ef4c2312983\.1\s*;received=192\.0\.2\.2$/', $vias[0]->value);
+    }
+
+    /**
+     * RFC 7826, annexe A : les échanges RTSP 2.0 (et HTTP) des sept scénarios (tests/fixtures/rfc7826).
+     * Deux retouches éditoriales : en A.1, une ligne vide égarée au milieu des en-têtes de la
+     * réponse au second SETUP est retirée ; l'étape « Establish TCP/TLS connection » de A.3,
+     * qui n'est pas un message, est omise. Les Content-Length des SDP de l'annexe sont
+     * approximatifs (quelques octets d'écart), d'où l'absence de contrôle de longueur exacte.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function rtspExamples(): iterable
+    {
+        foreach (glob(__DIR__ . '/fixtures/rfc7826/*.msg') ?: [] as $path) {
+            yield basename($path, '.msg') => [$path];
+        }
+    }
+
+    #[DataProvider('rtspExamples')]
+    public function testRtspExamplesSurviveRewriting(string $path): void
+    {
+        $raw = (string) file_get_contents($path);
+        $message = UniversalMime::parse($raw);
+        $rewritten = UniversalMime::parse(UniversalMime::write($message));
+
+        $this->assertSame(strtok($raw, "\r"), $message->startLine?->raw);
+        $this->assertEquals($message->headers->without('Content-Length'), $rewritten->headers->without('Content-Length'));
+        if ($message->startLine->protocol === 'RTSP') {
+            $this->assertNotNull($message->headers->get('CSeq'));
+        }
+        if ($message->headers->get('Content-Length') !== null) {
+            $this->assertStringStartsWith('v=0', (string) $message->body?->contents());
+        }
+    }
+
+    /** RFC 7826 §18.54 : un Transport replié sur trois lignes reste un seul en-tête. */
+    public function testRtspFoldedTransport(): void
+    {
+        $message = UniversalMime::parse((string) file_get_contents(__DIR__ . '/fixtures/rfc7826/1-06.msg'));
+
+        $this->assertMatchesRegularExpression('/ssrc=A813FC13;\s+dest_addr="192\.0\.2\.53:8002".*src_addr=/', (string) $message->headers->get('Transport')?->value);
+        $this->assertSame('OccldOFFq23KwjYpAnBbUr', $message->headers->get('Session')?->value);
+    }
+
+    /**
      * RFC 5322, annexe A : les 14 messages d'exemple (tests/fixtures/rfc5322, dans l'ordre de l'annexe).
      *
      * @return iterable<string, array{string}>
@@ -428,6 +505,54 @@ final class RfcExamplesTest extends TestCase
     public function testResponseWithoutLengthRunsToTheEnd(): void
     {
         $this->assertSame('fin', UniversalMime::parse("HTTP/1.1 200 OK\r\n\r\nfin")->body?->contents());
+    }
+
+    /**
+     * RFC 9112 §3.2 : les quatre formes de cible d'une requête, avec les exemples de la RFC.
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function requestTargets(): iterable
+    {
+        yield 'origin-form' => ["GET /where?q=now HTTP/1.1\r\nHost: www.example.org\r\n\r\n", 'GET', '/where?q=now'];
+        yield 'absolute-form' => ["GET http://www.example.org/pub/WWW/TheProject.html HTTP/1.1\r\n\r\n", 'GET', 'http://www.example.org/pub/WWW/TheProject.html'];
+        yield 'authority-form' => ["CONNECT www.example.com:80 HTTP/1.1\r\nHost: www.example.com\r\n\r\n", 'CONNECT', 'www.example.com:80'];
+        yield 'asterisk-form' => ["OPTIONS * HTTP/1.1\r\n\r\n", 'OPTIONS', '*'];
+    }
+
+    #[DataProvider('requestTargets')]
+    public function testRequestTargetForms(string $raw, string $method, string $target): void
+    {
+        $message = UniversalMime::parse($raw);
+
+        $this->assertSame($method, $message->startLine?->method);
+        $this->assertSame($target, $message->startLine->target);
+        $this->assertSame($raw, UniversalMime::write($message));
+    }
+
+    /** RFC 7578 §4.2, §4.4 et §4.6 : champs nommés, fichier, type par défaut et champ _charset_. */
+    public function testMultipartFormData(): void
+    {
+        $body = "--AaB03x\r\n"
+            . "Content-Disposition: form-data; name=\"_charset_\"\r\n\r\n"
+            . "iso-8859-1\r\n"
+            . "--AaB03x\r\n"
+            . "Content-Disposition: form-data; name=\"user\"\r\n\r\n"
+            . "Larry\r\n"
+            . "--AaB03x\r\n"
+            . "Content-Disposition: form-data; name=\"files\"; filename=\"file1.txt\"\r\n"
+            . "Content-Type: text/plain\r\n\r\n"
+            . "... contents of file1.txt ...\r\n"
+            . "--AaB03x--\r\n";
+        $message = UniversalMime::parse("POST /upload HTTP/1.1\r\nHost: example.com\r\n"
+            . "Content-Type: multipart/form-data; boundary=AaB03x\r\nContent-Length: " . \strlen($body) . "\r\n\r\n{$body}");
+
+        $names = array_map(static fn (Part $part): ?string => $part->headers->contentDisposition()?->getParam('name')?->value, $message->parts);
+        $this->assertSame(['_charset_', 'user', 'files'], $names);
+        $this->assertSame('iso-8859-1', $message->parts[0]->body->contents());
+        $this->assertSame('Larry', $message->parts[1]->body->contents());
+        $this->assertSame('file1.txt', $message->parts[2]->headers->contentDisposition()?->filename());
+        $this->assertSame('... contents of file1.txt ...', $message->parts[2]->body->contents());
     }
 
     /** RFC 4975 §4 */
