@@ -19,6 +19,9 @@ final class Parameter
 {
     private const TOKEN = '/^[A-Za-z0-9!#$%&\'*+.^_`{|}~-]+$/D';
 
+    /** Au-delà, une valeur coupée en segments laisse au pliage des lignes de 76 caractères. */
+    private const SEGMENT_LENGTH = 60;
+
     public function __construct(
         public readonly string $name,
         public readonly string $value,
@@ -40,33 +43,83 @@ final class Parameter
     /**
      * Forme "nom=valeur" : token, quoted-string, ou forme étendue RFC 2231 si la valeur
      * n'est pas de l'ASCII imprimable.
+     *
+     * @param bool $continuations coupe une longue valeur en segments "nom*0", "nom*1"…
+     *                            (RFC 2231 §3) pour que le header se plie. Réservé au
+     *                            courrier : HTTP les refuse (RFC 8187 §3.2, RFC 7578 §4.2).
      */
-    public function toHeaderString(): string
+    public function toHeaderString(bool $continuations = false): string
     {
         if (!preg_match(self::TOKEN, $this->name)) {
             throw new WriteException("Nom de paramètre invalide : {$this->name}");
         }
 
-        if ($this->language !== null || preg_match('/[^\x20-\x7E]/', $this->value)) {
-            $charset = preg_match('//u', $this->value) ? 'UTF-8' : '';
+        $extended = $this->language !== null || preg_match('/[^\x20-\x7E]/', $this->value);
+        $segments = $continuations ? $this->segments($extended) : [$this->value];
+        $single = \count($segments) === 1;
 
-            return \sprintf("%s*=%s'%s'%s", $this->name, $charset, rawurlencode($this->language ?? ''), rawurlencode($this->value));
+        $fields = [];
+        foreach ($segments as $index => $segment) {
+            $name = $single ? $this->name : "{$this->name}*{$index}";
+            $fields[] = $extended ? $this->extendedField($name, $segment, $index === 0) : $this->plainField($name, $segment);
         }
 
-        if (preg_match(self::TOKEN, $this->value)) {
-            return "{$this->name}={$this->value}";
+        return implode('; ', $fields);
+    }
+
+    /** RFC 2231 §4 : seul le premier segment porte le charset et la langue. */
+    private function extendedField(string $name, string $segment, bool $first): string
+    {
+        if (!$first) {
+            return "{$name}*=" . rawurlencode($segment);
+        }
+        $charset = preg_match('//u', $this->value) ? 'UTF-8' : '';
+
+        return \sprintf("%s*=%s'%s'%s", $name, $charset, rawurlencode($this->language ?? ''), rawurlencode($segment));
+    }
+
+    private function plainField(string $name, string $segment): string
+    {
+        return preg_match(self::TOKEN, $segment)
+            ? "{$name}={$segment}"
+            : \sprintf('%s="%s"', $name, addcslashes($segment, '"\\'));
+    }
+
+    /**
+     * Coupe la valeur entre deux caractères, jamais au milieu d'un caractère UTF-8 : chaque
+     * segment se décode seul chez les lecteurs qui ne recollent pas les octets.
+     *
+     * @return list<string>
+     */
+    private function segments(bool $extended): array
+    {
+        // Peu de lecteurs recollent une frontière segmentée ; RFC 2046 §5.1.1 la borne à 70 octets.
+        if ($this->lowerName() === 'boundary') {
+            return [$this->value];
+        }
+        $characters = preg_match('//u', $this->value) ? mb_str_split($this->value) : str_split($this->value);
+        $segments = [''];
+        $length = 0;
+        foreach ($characters as $character) {
+            $size = $extended ? \strlen(rawurlencode($character)) : \strlen($character);
+            if ($length + $size > self::SEGMENT_LENGTH && end($segments) !== '') {
+                $segments[] = '';
+                $length = 0;
+            }
+            $segments[array_key_last($segments)] .= $character;
+            $length += $size;
         }
 
-        return \sprintf('%s="%s"', $this->name, addcslashes($this->value, '"\\'));
+        return $segments;
     }
 
     /**
      * @param Parameter[] $parameters
      */
-    public static function appendTo(string $mainValue, array $parameters): string
+    public static function appendTo(string $mainValue, array $parameters, bool $continuations = false): string
     {
         foreach ($parameters as $parameter) {
-            $mainValue .= '; ' . $parameter->toHeaderString();
+            $mainValue .= '; ' . $parameter->toHeaderString($continuations);
         }
 
         return $mainValue;

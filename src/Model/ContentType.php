@@ -109,8 +109,11 @@ final class ContentType
         return new self($this->type, $this->subtype, $this->suffix, [...$others, new Parameter($name, $value)]);
     }
 
-    public function toHeaderValue(): string
+    /**
+     * @param bool $continuations voir Parameter::toHeaderString()
+     */
+    public function toHeaderValue(bool $continuations = false): string
     {
-        return Parameter::appendTo($this->mime(), $this->parameters);
+        return Parameter::appendTo($this->mime(), $this->parameters, $continuations);
     }
 }

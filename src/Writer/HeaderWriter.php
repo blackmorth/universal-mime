@@ -24,6 +24,9 @@ use UniversalMime\Wire\Header\HeaderCodec;
 ])]
 final class HeaderWriter
 {
+    /** Le plus long mot qu'une ligne pliée de 76 caractères accueille après l'espace de tête. */
+    private const FOLDABLE_WORD = 75;
+
     public function __construct(private readonly HeaderCodec $codec = new HeaderCodec())
     {
     }
@@ -56,8 +59,8 @@ final class HeaderWriter
         }
 
         $value = match ($header->lowerName()) {
-            'content-type' => $this->contentType($header->value),
-            'content-disposition' => $this->contentDisposition($header->value),
+            'content-type' => $this->contentType($header->value, $isEmail),
+            'content-disposition' => $this->contentDisposition($header->value, $isEmail),
             default => $isEmail ? $this->emailValue($header) : $header->value,
         };
 
@@ -73,21 +76,30 @@ final class HeaderWriter
             : EncodedWordEncoder::encodeText($header->value);
     }
 
-    private function contentType(string $value): string
+    private function contentType(string $value, bool $isEmail): string
     {
-        return $this->isAscii($value) ? $value : ContentType::fromHeaderValue($value)->toHeaderValue();
+        return $this->keepsAsIs($value, $isEmail) ? $value : ContentType::fromHeaderValue($value)->toHeaderValue($isEmail);
     }
 
-    private function contentDisposition(string $value): string
+    private function contentDisposition(string $value, bool $isEmail): string
     {
-        if ($this->isAscii($value)) {
+        if ($this->keepsAsIs($value, $isEmail)) {
             return $value;
         }
 
         $disposition = ContentDisposition::fromHeaderValue($value);
 
         // RFC 7578 §4.2 : pas de forme étendue "filename*" dans un formulaire.
-        return $disposition->type() === 'form-data' ? $value : $disposition->toHeaderValue();
+        return $disposition->type() === 'form-data' ? $value : $disposition->toHeaderValue($isEmail);
+    }
+
+    /**
+     * Une valeur ASCII reste telle quelle, sauf dans un courrier si un mot dépasse ce que
+     * le pliage sait couper : ses paramètres sont alors réécrits en segments (RFC 2231 §3).
+     */
+    private function keepsAsIs(string $value, bool $isEmail): bool
+    {
+        return $this->isAscii($value) && !($isEmail && preg_match('/[^ \t]{' . (self::FOLDABLE_WORD + 1) . ',}/', $value));
     }
 
     private function isAscii(string $value): bool
