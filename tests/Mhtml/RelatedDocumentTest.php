@@ -12,7 +12,6 @@ use UniversalMime\Mhtml\RelatedDocument;
 use UniversalMime\Mhtml\UriReference;
 use UniversalMime\Model\Part;
 use UniversalMime\UniversalMime;
-use UniversalMime\Writer\MessageWriter;
 
 /**
  * RFC 2557 : les exemples du §9 (tests/fixtures/rfc/rfc2557-*.eml). Les lignes « ; Note »
@@ -79,7 +78,7 @@ final class RelatedDocumentTest extends TestCase
             'https://cdn.example/x.css' => new AttachedFile('body{}', 'x.css', 'text/css'),
         ], 'https://site.example/page/');
 
-        $received = UniversalMime::parse("MIME-Version: 1.0\r\n" . (new MessageWriter())->writePart($part));
+        $received = UniversalMime::parse("MIME-Version: 1.0\r\n" . UniversalMime::write($part));
         $document = RelatedDocument::from($received);
 
         $this->assertSame('text/html', $received->contentType()->getParam('type')?->value);

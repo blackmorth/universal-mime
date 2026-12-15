@@ -160,6 +160,7 @@ $document = RelatedDocument::from($message);
 $image = $document->resolve('images/logo.gif');   // URI relative à la page, ou absolue, ou "cid:"
 
 $part = RelatedDocument::build($html, ['img/logo.png' => AttachedFile::fromPath('/site/logo.png')], 'https://site.example/');
+file_put_contents('page.mht', "MIME-Version: 1.0\r\n" . UniversalMime::write($part));
 ```
 
 Avec l'adresse de la page, chaque ressource reçoit une URI absolue, la forme qu'ouvrent les navigateurs.

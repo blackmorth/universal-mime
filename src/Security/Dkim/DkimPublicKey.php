@@ -18,6 +18,9 @@ use UniversalMime\Attributes\RFC;
 ])]
 final class DkimPublicKey
 {
+    /** Lue une fois : lire la clé coûte plus que vérifier une signature. */
+    private ?\OpenSSLAsymmetricKey $rsa = null;
+
     private function __construct(
         private readonly string $type,
         private readonly string $bytes,
@@ -75,6 +78,12 @@ final class DkimPublicKey
 
     private function verifiesRsa(string $text, string $signature): bool
     {
+        return openssl_verify($text, $signature, $this->rsa ??= $this->readRsaKey(), OPENSSL_ALGO_SHA256) === 1;
+    }
+
+    /** @throws DkimRejection */
+    private function readRsaKey(): \OpenSSLAsymmetricKey
+    {
         // La RFC décrit un RSAPublicKey, mais tout le monde publie un SubjectPublicKeyInfo.
         $key = $this->rsaKey('PUBLIC KEY') ?? $this->rsaKey('RSA PUBLIC KEY');
         $details = $key === null ? false : openssl_pkey_get_details($key);
@@ -85,7 +94,7 @@ final class DkimPublicKey
             throw new DkimRejection(DkimStatus::Policy, 'Clé RSA de moins de 1024 bits.');
         }
 
-        return openssl_verify($text, $signature, $key, OPENSSL_ALGO_SHA256) === 1;
+        return $key;
     }
 
     private function rsaKey(string $label): ?\OpenSSLAsymmetricKey

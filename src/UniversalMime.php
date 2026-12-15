@@ -42,11 +42,13 @@ final class UniversalMime
     }
 
     /**
+     * Une partie s'écrit avec ses seuls headers de contenu : document MHTML, avis à joindre…
+     *
      * @throws WriteException si un header ne peut pas être écrit sans danger
      */
-    public static function write(Message $message): string
+    public static function write(Message|Part $entity): string
     {
-        return (new MessageWriter())->write($message);
+        return $entity instanceof Part ? (new MessageWriter())->writePart($entity) : (new MessageWriter())->write($entity);
     }
 
     /**
