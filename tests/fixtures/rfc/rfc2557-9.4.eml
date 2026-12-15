@@ -1,0 +1,28 @@
+From: foo1@bar.net
+To: foo2@bar.net
+Subject: A simple example
+Mime-Version: 1.0
+Content-Type: multipart/related; boundary="boundary-example";
+        type="text/html"
+
+--boundary-example
+Content-Type: text/html; charset="iso-8859-1"
+Content-Transfer-Encoding: QUOTED-PRINTABLE
+
+... text of the HTML document, which might contain a URI
+referencing a resource in another body part, for example
+through a statement such as:
+<IMG SRC="ietflogo.gif" ALT="IETF logo">
+Example of a copyright sign encoded with Quoted-Printable: =A9
+Example of a copyright sign mapped onto HTML markup: &#168;
+
+--boundary-example
+Content-Location: ietflogo.gif
+Content-Type: IMAGE/GIF
+Content-Transfer-Encoding: BASE64
+
+R0lGODlhGAGgAPEAAP/////ZRaCgoAAAACH+PUNvcHlyaWdodCAoQykgMTk5
+NSBJRVRGLiBVbmF1dGhvcml6ZWQgZHVwbGljYXRpb24gcHJvaGliaXRlZC4A
+etc...
+
+--boundary-example--

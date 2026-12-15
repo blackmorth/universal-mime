@@ -1,0 +1,26 @@
+From: foo1@bar.net
+To: foo2@bar.net
+Subject: A simple example
+Mime-Version: 1.0
+Content-Type: multipart/related; boundary="boundary-example";
+        type="text/html"
+
+--boundary-example
+Content-Type: text/html; charset="US-ASCII"
+
+... text of the HTML document, which might contain a URI
+referencing a resource in another body part, for example
+through a statement such as:
+<IMG SRC="cid:foo4@foo1@bar.net" ALT="IETF logo">
+
+--boundary-example
+Content-Location: CID:something@else ; this header is disregarded
+Content-ID: <foo4@foo1@bar.net>
+Content-Type: IMAGE/GIF
+Content-Transfer-Encoding: BASE64
+
+R0lGODlhGAGgAPEAAP/////ZRaCgoAAAACH+PUNvcHlyaWdodCAoQykgMTk5
+NSBJRVRGLiBVbmF1dGhvcml6ZWQgZHVwbGljYXRpb24gcHJvaGliaXRlZC4A
+etc...
+
+--boundary-example--

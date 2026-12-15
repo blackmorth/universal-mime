@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Wire\Header;
 
+use UniversalMime\Wire\Octets;
 use UniversalMime\Attributes\RFC;
 
 /**
@@ -76,7 +77,7 @@ final class EncodedWordEncoder
             '/"(?:[^"\\\\]++|\\\\.)*+"@?|[^\s<>(),;:"]++(?:[ \t]++[^\s<>(),;:"]++)*+/s',
             $addresses,
             static function (string $token): string {
-                if (!preg_match('/[\x80-\xFF]/', $token) || ($token[0] !== '"' && str_contains($token, '@'))) {
+                if (!Octets::hasEightBit($token) || ($token[0] !== '"' && str_contains($token, '@'))) {
                     return $token;
                 }
                 if ($token[0] !== '"') {

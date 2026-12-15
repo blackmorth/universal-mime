@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Email;
 
+use UniversalMime\Wire\Octets;
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\InvalidAddressException;
 
@@ -33,7 +34,7 @@ final class AddressGroup
         $members = implode(', ', array_map(static fn (Address $address): string => $address->toHeaderValue(), $this->members));
 
         // RFC 2047 §5 : un nom non ASCII, encodé à l'écriture, doit être séparé du ":" par un espace.
-        $separator = preg_match('/[\x80-\xFF]/', $this->name) ? ' :' : ':';
+        $separator = Octets::hasEightBit($this->name) ? ' :' : ':';
 
         return Address::phrase($this->name) . $separator . ($members === '' ? '' : ' ' . $members) . ';';
     }

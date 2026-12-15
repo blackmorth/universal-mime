@@ -29,6 +29,12 @@ final class DkimVerifier
     /** Au-delà, un email servirait surtout à faire travailler le vérificateur et le DNS. */
     private const MAX_SIGNATURES = 10;
 
+    /** Clés gardées : un lot d'emails vient de quelques domaines, mais la mémoire reste bornée. */
+    private const MAX_CACHED_KEYS = 100;
+
+    /** @var array<string, DkimPublicKey> par enregistrement TXT : une clé changée est relue */
+    private array $keys = [];
+
     /** Un second exemplaire, non signé, serait peut-être celui que le lecteur affiche. */
     private const UNIQUE_HEADERS = ['from', 'sender', 'reply-to', 'to', 'cc', 'subject', 'date', 'message-id', 'content-type'];
 
@@ -131,7 +137,10 @@ final class DkimVerifier
             throw new DkimRejection(DkimStatus::PermanentError, 'Aucune clé publiée.');
         }
 
-        $key = DkimPublicKey::fromRecord($records[0]);
+        $key = $this->keys[$records[0]] ??= DkimPublicKey::fromRecord($records[0]);
+        if (\count($this->keys) > self::MAX_CACHED_KEYS) {
+            array_shift($this->keys);
+        }
         if ($key->isStrict && $signature->identityDomain !== $signature->domain) {
             throw new DkimRejection(DkimStatus::PermanentError, 'La clé ne vaut pas pour les sous-domaines.');
         }

@@ -78,7 +78,9 @@ final class MessageWriterTest extends TestCase
     #[DataProvider('encodingHeaders')]
     public function testEncodingsAreReapplied(string $headers, string $body): void
     {
-        $raw = "POST / HTTP/1.1\r\n{$headers}\r\n\r\n{$body}";
+        // Sans longueur annoncée, une requête n'a pas de corps (RFC 9112 §6.3).
+        $length = str_contains($headers, 'Transfer-Encoding') ? '' : "\r\nContent-Length: " . \strlen($body);
+        $raw = "POST / HTTP/1.1\r\n{$headers}{$length}\r\n\r\n{$body}";
         $message = UniversalMime::parse($raw);
         $again = UniversalMime::parse(UniversalMime::write($message));
 

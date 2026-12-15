@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Email;
 
+use UniversalMime\Wire\Octets;
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\InvalidAddressException;
 
@@ -95,7 +96,7 @@ final class Address
     private function asciiDomain(): string
     {
         $domain = $this->domain();
-        if (!preg_match('/[\x80-\xFF]/', $domain)) {
+        if (!Octets::hasEightBit($domain)) {
             return $domain;
         }
         if (!\function_exists('idn_to_ascii')) {

@@ -54,8 +54,11 @@ final class ContentDisposition
         return $this->getParam('filename')?->value;
     }
 
-    public function toHeaderValue(): string
+    /**
+     * @param bool $continuations voir Parameter::toHeaderString()
+     */
+    public function toHeaderValue(bool $continuations = false): string
     {
-        return Parameter::appendTo($this->disposition, $this->parameters);
+        return Parameter::appendTo($this->disposition, $this->parameters, $continuations);
     }
 }

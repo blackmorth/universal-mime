@@ -6,6 +6,9 @@ namespace UniversalMime\Model;
 
 final class HeaderValueTokenizer
 {
+    /** Un paramètre complet (valeur token ou entre guillemets), des espaces, puis "nom=". */
+    private const GLUED_PARAMETERS = '/^([^=\s]+=(?:"(?:[^"\\\\]|\\\\.)*+"|[^\s"]+))[ \t]+([A-Za-z0-9!#$%&\'+.^_`{|}~-]+(?:\*\d*)?\*?=.*)$/Ds';
+
     /**
      * @return array{0:string,1:string[]}
      */
@@ -17,7 +20,7 @@ final class HeaderValueTokenizer
                 explode(';', $value)
             );
 
-            return [$parts[0], \array_slice($parts, 1)];
+            return [$parts[0], self::withMissingSemicolons(\array_slice($parts, 1))];
         }
 
         $parts = [];
@@ -60,10 +63,29 @@ final class HeaderValueTokenizer
             $parts[] = self::withoutTrailingComment(trim($buffer));
         }
 
-        $main = $parts[0];
-        $paramStrings = \array_slice($parts, 1);
+        return [$parts[0], self::withMissingSemicolons(\array_slice($parts, 1))];
+    }
 
-        return [$main, $paramStrings];
+    /**
+     * Sépare les paramètres collés sans ";", comme dans l'exemple 5.1 de la RFC 2387 :
+     * 'boundary=example-1 start="<…>"'. Sans cela, la boundary avalerait la suite et les
+     * parties seraient perdues. Seulement si ce qui suit l'espace a la forme "nom=".
+     *
+     * @param string[] $parameters
+     * @return string[]
+     */
+    private static function withMissingSemicolons(array $parameters): array
+    {
+        $separated = [];
+        foreach ($parameters as $parameter) {
+            while (preg_match(self::GLUED_PARAMETERS, $parameter, $match)) {
+                $separated[] = $match[1];
+                $parameter = $match[2];
+            }
+            $separated[] = $parameter;
+        }
+
+        return $separated;
     }
 
     /**

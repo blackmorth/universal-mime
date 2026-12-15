@@ -19,7 +19,7 @@ use UniversalMime\Parser\Stream\MemoryStream;
 #[RFC([
     ['2046', 'Partial Subtype (section 5.2.2)'],
 ])]
-final class PartialReassembler
+final class PartialReassembler implements MessageReassemblerInterface
 {
     private readonly MessageStreamParser $parser;
 
@@ -41,10 +41,6 @@ final class PartialReassembler
         $this->parser = $parser ?? ParserFactory::message();
     }
 
-    /**
-     * Rend le message complet, ou null s'il manque des fragments. Un message qui n'est
-     * pas un fragment est rendu tel quel.
-     */
     public function add(Message $message): ?Message
     {
         $type = $message->contentType();
@@ -114,18 +110,13 @@ final class PartialReassembler
         $enclosed = $this->parser->parse(new MemoryStream($contents));
 
         $headers = new HeaderBag([
-            ...array_filter($fragments[0]->headers->headers(), fn (Header $h): bool => !$this->describesContent($h)),
-            ...array_filter($enclosed->headers->headers(), $this->describesContent(...)),
+            ...array_filter($fragments[0]->headers->headers(), fn (Header $h): bool => !EnclosedHeaders::belongToEnclosedMessage($h)),
+            ...array_filter($enclosed->headers->headers(), EnclosedHeaders::belongToEnclosedMessage(...)),
         ]);
 
         return new Message(null, $headers, $enclosed->body, $enclosed->parts);
     }
 
-    private function describesContent(Header $header): bool
-    {
-        return str_starts_with($header->lowerName(), 'content-')
-            || \in_array($header->lowerName(), ['subject', 'message-id', 'encrypted', 'mime-version'], true);
-    }
 
     private function positive(?string $value): ?int
     {
