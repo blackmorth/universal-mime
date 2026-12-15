@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Model;
 
+use UniversalMime\Text\FlowedText;
 use UniversalMime\Attributes\RFC;
 
 /**
@@ -43,15 +44,19 @@ final class Part
 
     /**
      * Texte UTF-8. Les fins de ligne deviennent CRLF, forme canonique du texte MIME.
+     *
+     * @param bool $flowed text/plain seulement : coupe les longues lignes en format=flowed
+     *                     (RFC 3676), qu'un lecteur recolle en paragraphes
      */
-    public static function text(string $text, string $subtype = 'plain'): self
+    public static function text(string $text, string $subtype = 'plain', bool $flowed = false): self
     {
-        $text = preg_replace('/\r\n|\r|\n/', "\r\n", $text) ?? $text;
+        $flowed = $flowed && $subtype === 'plain';
+        $text = $flowed ? FlowedText::flow($text) : (preg_replace('/\r\n|\r|\n/', "\r\n", $text) ?? $text);
         $fits7Bit = !preg_match('/[^\x01-\x7F]|[^\r\n]{' . (self::MAX_7BIT_LINE + 1) . '}/', $text);
 
         return new self(
             new HeaderBag([
-                new Header('Content-Type', "text/{$subtype}; charset=utf-8"),
+                new Header('Content-Type', "text/{$subtype}; charset=utf-8" . ($flowed ? '; format=flowed' : '')),
                 new Header('Content-Transfer-Encoding', $fits7Bit ? '7bit' : 'quoted-printable'),
             ]),
             Body::fromString($text)

@@ -41,6 +41,7 @@ final class Email
     private ?string $inReplyTo = null;
     private ?string $references = null;
     private ?string $text = null;
+    private bool $flowedText = false;
     private ?string $html = null;
 
     /** @var list<AttachedFile> */
@@ -148,9 +149,16 @@ final class Email
         });
     }
 
-    public function text(string $text): self
+    /**
+     * @param bool $flowed envoie le texte en format=flowed (RFC 3676) : les longs paragraphes
+     *                     sont coupés pour le transport et recollés à l'affichage
+     */
+    public function text(string $text, bool $flowed = false): self
     {
-        return $this->changed(static fn (self $email) => $email->text = $text);
+        return $this->changed(static function (self $email) use ($text, $flowed): void {
+            $email->text = $text;
+            $email->flowedText = $flowed;
+        });
     }
 
     /**
@@ -263,7 +271,7 @@ final class Email
 
         $bodies = [];
         if ($this->text !== null || $this->html === null) {
-            $bodies[] = Part::text($this->text ?? '');
+            $bodies[] = Part::text($this->text ?? '', 'plain', $this->flowedText);
         }
         if ($this->html !== null) {
             $bodies[] = $this->htmlWithImages($this->html, $sender);
