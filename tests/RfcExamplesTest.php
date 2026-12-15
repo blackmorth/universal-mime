@@ -8,7 +8,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use UniversalMime\Model\ContentDisposition;
 use UniversalMime\Model\ContentType;
+use UniversalMime\Email\Address;
+use UniversalMime\Email\AddressGroup;
+use UniversalMime\Email\AddressList;
+use UniversalMime\Email\Email;
+use UniversalMime\Exception\ParseException;
+use UniversalMime\Model\Header;
 use UniversalMime\Model\Message;
+use UniversalMime\Model\Part;
 use UniversalMime\UniversalMime;
 use UniversalMime\Wire\Header\EncodedWordDecoder;
 
@@ -158,6 +165,238 @@ final class RfcExamplesTest extends TestCase
         );
 
         $this->assertSame('€ rates', $disposition->filename());
+    }
+
+    /**
+     * RFC 4475 : messages SIP de la RFC, à l'octet près (tests/fixtures/rfc4475, tirés de son annexe A).
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function sipTortureMessages(): iterable
+    {
+        // §3.1.1 : messages valides, à lire et à réécrire sans perte.
+        foreach ([
+            'wsinv', 'intmeth', 'esc01', 'escnull', 'esc02', 'lwsdisp', 'longreq', 'dblreq', 'semiuri',
+            'transports', 'mpart01', 'unreason', 'noreason',
+        ] as $name) {
+            yield $name => [$name];
+        }
+    }
+
+    #[DataProvider('sipTortureMessages')]
+    public function testSipTortureMessagesSurviveRewriting(string $name): void
+    {
+        $message = UniversalMime::parse($this->sipFixture($name));
+        $rewritten = UniversalMime::parse(UniversalMime::write($message));
+
+        $this->assertSame('SIP', $message->startLine?->protocol);
+        $this->assertSame($message->startLine->raw, $rewritten->startLine?->raw);
+        $this->assertEquals($message->headers->without('Content-Length'), $rewritten->headers->without('Content-Length'));
+        $this->assertSame($message->body?->contents(), $rewritten->body?->contents());
+        $this->assertCount(\count($message->parts), $rewritten->parts);
+    }
+
+    /** RFC 4475 §3.1.1.1 */
+    public function testSipShortTortuousInvite(): void
+    {
+        $headers = UniversalMime::parse($this->sipFixture('wsinv'))->headers;
+
+        $this->assertSame('', $headers->get('Subject')?->value);              // "s:" abrégé et vide
+        $this->assertCount(2, $headers->all('Via'));                          // "v:" et "Via" mêlés
+        $this->assertSame('newfangled value continued newfangled value', $headers->get('NewFangledHeader')?->value);
+        $this->assertSame(';;,,;;,;', $headers->get('UnknownHeaderWithUnusualValue')?->value);
+        $this->assertSame('0068', $headers->get('Max-Forwards')?->value);
+    }
+
+    /** RFC 4475 §3.1.1.8 : un second message dans le même datagramme est ignoré. */
+    public function testSipExtraOctetsAfterContentLength(): void
+    {
+        $this->assertSame('', UniversalMime::parse($this->sipFixture('dblreq'))->body?->contents());
+    }
+
+    /** RFC 4475 §3.1.2.3 et §3.3.9 : longueur négative, ou plusieurs longueurs différentes. */
+    public function testSipInvalidContentLengthIsRefused(): void
+    {
+        foreach (['ncl', 'mcl01'] as $name) {
+            try {
+                UniversalMime::parse($this->sipFixture($name));
+                $this->fail("{$name} aurait dû être refusé.");
+            } catch (ParseException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    private function sipFixture(string $name): string
+    {
+        return (string) file_get_contents(__DIR__ . "/fixtures/rfc4475/{$name}.dat");
+    }
+
+    /**
+     * RFC 5322, annexe A : les 14 messages d'exemple (tests/fixtures/rfc5322, dans l'ordre de l'annexe).
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function emailExamples(): iterable
+    {
+        foreach (glob(__DIR__ . '/fixtures/rfc5322/*.eml') ?: [] as $path) {
+            yield basename($path) => [$path];
+        }
+    }
+
+    #[DataProvider('emailExamples')]
+    public function testEmailExampleAddressesAreReadable(string $path): void
+    {
+        $message = UniversalMime::parse((string) file_get_contents($path));
+
+        $this->assertNull($message->startLine);
+        foreach ($message->headers as $header) {
+            if (Header::holdsAddresses($header->name)) {
+                $list = AddressList::parse($header->value);
+                $this->assertEquals($list, AddressList::parse($list->toHeaderValue()), $header->name);
+            }
+        }
+    }
+
+    /** RFC 5322 §A.1.2 et §A.1.3 */
+    public function testEmailExampleGroupsAndQuotedNames(): void
+    {
+        $cc = AddressList::parse($this->emailExampleHeader('a03', 'Cc'));
+        $this->assertSame('Giant; "Big" Box', $cc->addresses()[1]->name);
+
+        $to = AddressList::parse($this->emailExampleHeader('a04', 'To'));
+        $this->assertInstanceOf(AddressGroup::class, $to->entries[0]);
+        $this->assertSame('A Group', $to->entries[0]->name);
+        $this->assertCount(3, $to->addresses());
+        $this->assertSame([], AddressList::parse($this->emailExampleHeader('a04', 'Cc'))->addresses());
+    }
+
+    /** RFC 5322 §A.2 : la réponse à la réponse reprend toute la chaîne. */
+    public function testEmailExampleThread(): void
+    {
+        $reply = UniversalMime::parse((string) file_get_contents(__DIR__ . '/fixtures/rfc5322/a06.eml'));
+        $headers = (new Email())->from('jdoe@machine.example')->to('smith@home.example')
+            ->answering($reply)->toMessage()->headers;
+
+        $this->assertSame('<3456@example.net>', $headers->get('In-Reply-To')?->value);
+        $this->assertSame($this->emailExampleHeader('a07', 'References'), $headers->get('References')?->value);
+    }
+
+    /** RFC 5322 §A.5 et §A.6.3 : commentaires, espaces et ligne de repli vide. */
+    public function testEmailExampleOddities(): void
+    {
+        $to = AddressList::parse($this->emailExampleHeader('a11', 'To'))->addresses();
+        $this->assertSame(['c@public.example', 'joe@example.org', 'jdoe@one.test'], array_map(
+            static fn (Address $address): string => $address->email,
+            $to
+        ));
+
+        $this->assertSame('jdoe@machine.example', Address::parse($this->emailExampleHeader('a14', 'From'))->email);
+        $this->assertSame('mary@example.net', Address::parse($this->emailExampleHeader('a14', 'To'))->email);
+    }
+
+    private function emailExampleHeader(string $name, string $header): string
+    {
+        $message = UniversalMime::parse((string) file_get_contents(__DIR__ . "/fixtures/rfc5322/{$name}.eml"));
+
+        return $message->headers->get($header)->value ?? '';
+    }
+
+    /** RFC 2183 §3 */
+    public function testDispositionWithModificationDate(): void
+    {
+        $part = UniversalMime::parse(
+            "Content-Type: image/jpeg\r\n"
+            . "Content-Disposition: attachment; filename=genome.jpeg;\r\n"
+            . "  modification-date=\"Wed, 12 Feb 1997 16:29:51 -0500\";\r\n"
+            . "Content-Description: a complete map of the human genome\r\n\r\n<jpeg data>"
+        );
+        $disposition = $part->headers->contentDisposition();
+
+        $this->assertSame('attachment', $disposition?->type());
+        $this->assertSame('genome.jpeg', $disposition->filename());
+        $this->assertSame('Wed, 12 Feb 1997 16:29:51 -0500', $disposition->getParam('modification-date')?->value);
+    }
+
+    /** RFC 2387 §5.1, dont les paramètres ne sont pas séparés par des ";". */
+    public function testRelatedWithParametersMissingSemicolons(): void
+    {
+        $message = UniversalMime::parse($this->fixture('rfc2387-5.1.eml'));
+        $type = $message->contentType();
+
+        $this->assertSame('<950120.aaCC@XIson.com>', $type->getParam('start')?->value);
+        $this->assertSame('Application/X-FixedRecord', $type->getParam('type')?->value);
+        $this->assertSame('-o ps', $type->getParam('start-info')?->value);
+        $this->assertCount(2, $message->parts);
+        $this->assertStringStartsWith("Old MacDonald had a farm\nE I E I O\n", $message->parts[1]->body->contents());
+    }
+
+    /** RFC 3464, annexe E : avis de non-remise pour plusieurs destinataires. */
+    public function testDeliveryStatusNotification(): void
+    {
+        $message = UniversalMime::parse($this->fixture('rfc3464-e2.eml'));
+        $status = UniversalMime::open($message->parts[1]);
+
+        $this->assertSame('delivery-status', $message->contentType()->getParam('report-type')?->value);
+        $this->assertInstanceOf(Message::class, $status);
+        $this->assertSame('dns; cs.utk.edu', $status->headers->get('Reporting-MTA')?->value);
+        $this->assertSame(['failed', 'delayed', 'failed'], array_map(
+            static fn (Part $recipient): ?string => $recipient->headers->get('Action')?->value,
+            $status->parts
+        ));
+        $this->assertSame(
+            "smtp;  550 'arathib@vnet.IBM.COM' is not a registered gateway user",
+            $status->parts[0]->headers->get('Diagnostic-Code')?->value
+        );
+    }
+
+    /** RFC 8098 §9 : avis de lecture. */
+    public function testDispositionNotification(): void
+    {
+        $message = UniversalMime::parse($this->fixture('rfc8098-9.eml'));
+        $notification = UniversalMime::open($message->parts[1]);
+
+        $this->assertInstanceOf(Message::class, $notification);
+        $this->assertSame('<199509192301.23456@example.org>', $notification->headers->get('Original-Message-ID')?->value);
+        $this->assertSame('manual-action/MDN-sent-manually; displayed', $notification->headers->get('Disposition')?->value);
+    }
+
+    /**
+     * RFC 3420 §3.1 : fragments valides, avec ou sans start-line, avec ou sans corps.
+     *
+     * @return iterable<string, array{string, ?string, int}>
+     */
+    public static function sipFragments(): iterable
+    {
+        yield 'start-line seule' => ['INVITE sip:alice@atlanta.com SIP/2.0', 'INVITE', 0];
+        yield 'réponse seule' => ['SIP/2.0 603 Declined', null, 0];
+        yield 'headers repliés' => [
+            "REGISTER sip:atlanta.com SIP/2.0\r\nTo: sip:alice@atlanta.com\r\n"
+            . "Contact: <sip:alicepc@atlanta.com>;q=0.9,\r\n         <sip:alicemobile@atlanta.com>;q=0.1",
+            'REGISTER',
+            2,
+        ];
+        yield 'sans start-line' => [
+            "From: Alice <sip:alice@atlanta.com>\r\nTo: Bob <sip:bob@biloxi.com>\r\nCall-ID: a84b4c76e66710\r\nCseq: 314159 INVITE",
+            null,
+            4,
+        ];
+        yield 'avec corps' => ["Content-Type: text/plain\r\nContent-Length: 11\r\n\r\nHi There!\r\n", null, 2];
+    }
+
+    #[DataProvider('sipFragments')]
+    public function testSipFragments(string $fragment, ?string $method, int $headerCount): void
+    {
+        $opened = UniversalMime::open(UniversalMime::parse("Content-Type: message/sipfrag\r\n\r\n{$fragment}"));
+
+        $this->assertInstanceOf(Message::class, $opened);
+        $this->assertSame($method, $opened->startLine?->method);
+        $this->assertCount($headerCount, $opened->headers);
+    }
+
+    private function fixture(string $name): string
+    {
+        return (string) file_get_contents(__DIR__ . "/fixtures/rfc/{$name}");
     }
 
     /** RFC 4975 §4 */

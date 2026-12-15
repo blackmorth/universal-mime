@@ -28,24 +28,30 @@ final class HeaderWriter
     {
     }
 
-    public function write(HeaderBag $headers, bool $isEmail): string
+    /**
+     * @param bool $allowsEscapedNul SIP seulement : "\" suivi d'un octet nul est permis entre
+     *                               guillemets (quoted-pair, RFC 3261 §25.1)
+     */
+    public function write(HeaderBag $headers, bool $isEmail, bool $allowsEscapedNul = false): string
     {
         $block = '';
         foreach ($headers as $header) {
-            $block .= $this->writeField($header, $isEmail) . "\r\n";
+            $block .= $this->writeField($header, $isEmail, $allowsEscapedNul) . "\r\n";
         }
 
         return $block;
     }
 
-    private function writeField(Header $header, bool $isEmail): string
+    private function writeField(Header $header, bool $isEmail, bool $allowsEscapedNul): string
     {
         if (!Header::isValidName($header->name)) {
             throw new WriteException('Nom de header invalide : ' . json_encode($header->name));
         }
 
-        // Un retour à la ligne dans une valeur permettrait d'injecter d'autres headers.
-        if (preg_match('/[\r\n\x00]/', $header->value)) {
+        // Un retour à la ligne dans une valeur permettrait d'injecter d'autres headers, et un
+        // octet nul tronquerait la valeur chez certains destinataires.
+        $forbidden = $allowsEscapedNul ? '/[\r\n]|(?<!\\\\)\x00/' : '/[\r\n\x00]/';
+        if (preg_match($forbidden, $header->value)) {
             throw new WriteException("Retour à la ligne ou octet nul dans le header {$header->name}.");
         }
 

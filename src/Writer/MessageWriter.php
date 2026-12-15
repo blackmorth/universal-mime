@@ -58,7 +58,7 @@ final class MessageWriter
         $framed = $this->frame($message->startLine, $headers, $body);
 
         return $this->startLine($message->startLine)
-            . $this->headerWriter->write($framed->headers, false)
+            . $this->headerWriter->write($framed->headers, false, $message->startLine->protocol === 'SIP')
             . "\r\n"
             . $framed->body;
     }

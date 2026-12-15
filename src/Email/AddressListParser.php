@@ -78,6 +78,7 @@ final class AddressListParser
             if ($address !== null) {
                 $members[] = $address;
             }
+            $this->skipSpaces();
             if ($this->accept(';')) {
                 return $members;
             }
@@ -139,11 +140,16 @@ final class AddressListParser
         return true;
     }
 
-    private function endOfEntry(): void
+    private function skipSpaces(): void
     {
         while (($this->tokens[$this->position] ?? null) === ' ') {
             $this->position++;
         }
+    }
+
+    private function endOfEntry(): void
+    {
+        $this->skipSpaces();
         if (isset($this->tokens[$this->position]) && !$this->accept(',')) {
             throw $this->invalid();
         }
