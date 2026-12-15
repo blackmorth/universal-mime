@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace UniversalMime\Report;
 
 use UniversalMime\Attributes\RFC;
-use UniversalMime\Model\Body;
 use UniversalMime\Model\Header;
-use UniversalMime\Model\HeaderBag;
 use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
 
@@ -51,10 +49,7 @@ final class DeliveryStatusNotification
         ]));
         $blocks = [$perMessage, ...array_map(static fn (RecipientDeliveryStatus $r): array => $r->fields(), $this->recipients)];
 
-        $status = new Part(
-            new HeaderBag([new Header('Content-Type', 'message/delivery-status')]),
-            Body::fromString(ReportFields::blocks($blocks))
-        );
+        $status = ReportFields::machineReadable('delivery-status', $blocks);
 
         return ReportFields::report('delivery-status', $this->humanText, $status, $this->original, $this->headersOnly);
     }

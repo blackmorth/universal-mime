@@ -23,30 +23,53 @@ use UniversalMime\Writer\MessageWriter;
 final class ReportFields
 {
     /**
-     * Champ "type; valeur" (address-type, mta-name-type…) : "rfc822" ou "dns" par défaut.
+     * Champ "type; valeur" (address-type, mta-name-type…) : "rfc822" ou "dns" par défaut,
+     * "utf-8" pour une adresse internationalisée (RFC 6533 §3).
      */
     public static function typed(string $value, string $defaultType): string
     {
         if (preg_match('/^[A-Za-z0-9-]+\s*;/', $value)) {
             return $value;
         }
+        if ($defaultType === 'rfc822' && self::isInternational($value)) {
+            $defaultType = 'utf-8';
+        }
 
         return "{$defaultType}; {$value}";
     }
 
+    public static function isInternational(string $value): bool
+    {
+        return (bool) preg_match('/[\x80-\xFF]/', $value);
+    }
+
     /**
-     * Blocs de champs séparés par une ligne vide (RFC 3464 §2.1, RFC 8098 §3.1).
+     * La partie pour les machines : blocs de champs séparés par une ligne vide (RFC 3464 §2.1,
+     * RFC 8098 §3.1). Un champ en UTF-8 fait passer au type "global" (RFC 6533 §6), où
+     * l'UTF-8 s'écrit tel quel au lieu d'être encodé.
      *
+     * @param string $type "delivery-status" ou "disposition-notification"
      * @param list<list<Header>> $blocks
      */
-    public static function blocks(array $blocks): string
+    public static function machineReadable(string $type, array $blocks): Part
     {
+        $global = false;
+        foreach ($blocks as $fields) {
+            foreach ($fields as $field) {
+                $global = $global || self::isInternational($field->value);
+            }
+        }
         $writer = new HeaderWriter();
-
-        return implode("\r\n", array_map(
-            static fn (array $fields): string => $writer->write(new HeaderBag($fields), true),
+        $body = implode("\r\n", array_map(
+            static fn (array $fields): string => $writer->write(new HeaderBag($fields), !$global),
             $blocks
         ));
+        $headers = [new Header('Content-Type', $global ? "message/global-{$type}" : "message/{$type}")];
+        if ($global) {
+            $headers[] = new Header('Content-Transfer-Encoding', '8bit');
+        }
+
+        return new Part(new HeaderBag($headers), Body::fromString($body));
     }
 
     public static function report(string $reportType, string $humanText, Part $machineReadable, ?Message $original, bool $headersOnly): Part
@@ -76,8 +99,16 @@ final class ReportFields
         if ($headersOnly) {
             $written = substr($written, 0, (int) strpos($written, "\r\n\r\n") + 2);
         }
-        $headers = [new Header('Content-Type', $headersOnly ? 'text/rfc822-headers' : 'message/rfc822')];
-        if (preg_match('/[\x80-\xFF]/', $written)) {
+        // RFC 6533 §6.3 et RFC 6532 §3.7 : un original aux headers UTF-8 voyage en "global".
+        $global = self::isInternational(substr($written, 0, (int) strpos($written, "\r\n\r\n")));
+        $type = match (true) {
+            $headersOnly && $global => 'message/global-headers',
+            $headersOnly => 'text/rfc822-headers',
+            $global => 'message/global',
+            default => 'message/rfc822',
+        };
+        $headers = [new Header('Content-Type', $type)];
+        if (self::isInternational($written)) {
             $headers[] = new Header('Content-Transfer-Encoding', '8bit');
         }
 

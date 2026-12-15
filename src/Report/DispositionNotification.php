@@ -6,9 +6,7 @@ namespace UniversalMime\Report;
 
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\WriteException;
-use UniversalMime\Model\Body;
 use UniversalMime\Model\Header;
-use UniversalMime\Model\HeaderBag;
 use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
 
@@ -69,10 +67,7 @@ final class DispositionNotification
             new Header('Disposition', "{$mode}; {$this->type}"),
         ]));
 
-        $notification = new Part(
-            new HeaderBag([new Header('Content-Type', 'message/disposition-notification')]),
-            Body::fromString(ReportFields::blocks([$fields]))
-        );
+        $notification = ReportFields::machineReadable('disposition-notification', [$fields]);
 
         return ReportFields::report('disposition-notification', $this->humanText, $notification, $this->original, $this->headersOnly);
     }

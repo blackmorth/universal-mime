@@ -55,6 +55,20 @@ final class NotificationTest extends TestCase
         $this->assertSame('Devis', $original->headers->get('Subject')?->value);
     }
 
+    /** RFC 6533 §3 et §6 : une adresse internationalisée fait passer l'avis en "global". */
+    public function testInternationalRecipientUsesGlobalDeliveryStatus(): void
+    {
+        $dsn = new DeliveryStatusNotification('mx.example.net', [new RecipientDeliveryStatus('jöran@exämple.org', 'failed', '5.1.1')], 'Échec.');
+
+        $received = $this->send($dsn->toPart());
+        $status = UniversalMime::open($received->parts[1]);
+
+        $this->assertSame('message/global-delivery-status', $received->parts[1]->contentType()->mime());
+        $this->assertInstanceOf(Message::class, $status);
+        $this->assertSame('utf-8; jöran@exämple.org', $status->parts[0]->headers->get('Final-Recipient')?->value);
+        $this->assertStringContainsString("Final-Recipient: utf-8; jöran@exämple.org\r\n", $received->parts[1]->body->contents());
+    }
+
     public function testInvalidStatusIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);

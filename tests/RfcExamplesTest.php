@@ -555,6 +555,35 @@ final class RfcExamplesTest extends TestCase
         $this->assertSame('... contents of file1.txt ...', $message->parts[2]->body->contents());
     }
 
+    /**
+     * RFC 6532 §3.5 et §3.7 : un message/global a des headers en UTF-8 et, contrairement
+     * à message/rfc822, peut être encodé en base64.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function globalMessageEncodings(): iterable
+    {
+        yield 'base64' => ['base64'];
+        yield '8bit' => ['8bit'];
+    }
+
+    #[DataProvider('globalMessageEncodings')]
+    public function testGlobalMessage(string $encoding): void
+    {
+        $inner = "From: Jöran <jöran@exämple.org>\r\nSubject: Grüße\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHallo\r\n";
+        $raw = "From: a@example.com\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n"
+            . "--b\r\nContent-Type: message/global\r\nContent-Transfer-Encoding: {$encoding}\r\n\r\n"
+            . ($encoding === 'base64' ? chunk_split(base64_encode($inner)) : $inner) . "--b--\r\n";
+
+        foreach ([$raw, UniversalMime::write(UniversalMime::parse($raw))] as $message) {
+            $enclosed = UniversalMime::open(UniversalMime::parse($message)->parts[0]);
+            $this->assertInstanceOf(Message::class, $enclosed);
+            $this->assertSame('Jöran <jöran@exämple.org>', $enclosed->headers->get('From')?->value);
+            $this->assertSame('Grüße', $enclosed->headers->get('Subject')?->value);
+            $this->assertSame('Hallo', rtrim($enclosed->textContents()));
+        }
+    }
+
     /** RFC 4975 §4 */
     public function testMsrpSend(): void
     {
