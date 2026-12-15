@@ -3,6 +3,30 @@
   "description": "Universal MIME encoder/decoder for email, HTTP/1, HTTP/2, HTTP/3, SIP, RTSP, MSRP and CPIM (PHP 8.2+)",
   "type": "library",
   "license": "MIT",
+  "keywords": [
+    "mime",
+    "multipart",
+    "rfc",
+    "email",
+    "sip",
+    "rtsp",
+    "msrp",
+    "cpim",
+    "http",
+    "http2",
+    "http3",
+    "hpack",
+    "qpack",
+    "smime",
+    "pgp",
+    "dkim",
+    "parser"
+  ],
+  "homepage": "https://github.com/blackmorth/universal-mime",
+  "support": {
+    "issues": "https://github.com/blackmorth/universal-mime/issues",
+    "source": "https://github.com/blackmorth/universal-mime"
+  },
   "require": {
     "php": "^8.2",
     "ext-zlib": "*"
