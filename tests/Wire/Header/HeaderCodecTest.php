@@ -27,6 +27,14 @@ final class HeaderCodecTest extends TestCase
         $this->assertSame("Subject: Hello World", $out);
     }
 
+    /** RFC 5322 §2.2.3 : seul le WSP (espace, tabulation) du repli disparaît. */
+    public function testUnfoldingKeepsVerticalTab(): void
+    {
+        $lines = [new RawHeaderLine("X-A: a" . Line::CRLF), new RawHeaderLine(" \x0Bb" . Line::CRLF)];
+
+        $this->assertSame("X-A: a \x0Bb", (new HeaderCodec())->unfold($lines));
+    }
+
     public function testSplitField(): void
     {
         $codec = new HeaderCodec();

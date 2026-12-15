@@ -76,6 +76,19 @@ final class MemoryStream implements StreamInterface
         return $line;
     }
 
+    /** Le reste du flux d'un coup : lu depuis le début, le tampon est rendu sans copie. */
+    public function readRemaining(): string
+    {
+        if ($this->closed) {
+            return '';
+        }
+        $this->emptyConsumed = true;
+        $remaining = $this->position === 0 ? $this->buffer : substr($this->buffer, $this->position);
+        $this->position = \strlen($this->buffer);
+
+        return $remaining;
+    }
+
     public function eof(): bool
     {
         // Buffer vide : EOF seulement après la première lecture

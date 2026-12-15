@@ -293,6 +293,11 @@ Chaque point où une application peut brancher son propre code a un contrat :
   HTTP va jusqu'à la fin du flux, un message SIP jusqu'à la fin du datagramme. Les réponses HTTP 1xx, 204
   et 304 n'ont jamais de corps.
 - Des données gzip ou deflate invalides donnent un corps vide.
+- Au-delà de 32 multipart imbriqués, une partie est gardée telle quelle, sans être découpée : la limite protège
+  la pile d'appels.
+- Un message sans aucun header valide s'écrit avec une ligne vide puis le corps. Si ce corps commence par une
+  ligne de requête ou de statut, la relecture y voit une requête SIP, RTSP ou HTTP : une ligne vide en tête
+  est tolérée (RFC 9112 §2.2, RFC 3261 §7.5).
 - RTSP : les données binaires entrelacées dans la connexion (`$`, RFC 7826 §14) ne sont pas traitées.
 - Les trailers sont lus et écrits en HTTP/2 et HTTP/3, mais ignorés en HTTP/1.1. Les réponses provisoires (103…)
   HTTP/2 et HTTP/3 ne sont pas rendues.

@@ -33,8 +33,8 @@ final class HeaderCodec
             $line = $lines[$i];
 
             if ($line->isContinuation()) {
-                // On remplace CRLF + WSP par un espace
-                $buffer .= ' ' . ltrim($line->withoutCrlf());
+                // CRLF + WSP devient un espace ; WSP = espace et tabulation seulement (un tab vertical reste dans la valeur).
+                $buffer .= ' ' . ltrim($line->withoutCrlf(), " \t");
             } else {
                 // Si on tombe sur une ligne non continuation => erreur logique
                 // mais on ne jette pas d'exception ici, le parser gère
@@ -69,8 +69,8 @@ final class HeaderCodec
         $name = substr($unfolded, 0, $pos);
         $value = substr($unfolded, $pos + 1);
 
-        // Trim RFC: leading WSP is removed
-        $value = ltrim($value);
+        // Le WSP (espace, tabulation) qui suit le ":" ne fait pas partie de la valeur.
+        $value = ltrim($value, " \t");
 
         return [
             'name' => $name,
