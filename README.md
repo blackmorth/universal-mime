@@ -261,6 +261,20 @@ $parser = ParserFactory::message(TransferEncodingRegistry::withDefaults(BrotliDe
 
 À l'écriture, de même avec `TransferEncoderInterface` et `new MessageWriter(TransferEncoderRegistry::withDefaults(new BrotliEncoder()))`.
 
+## Intégration
+
+Chaque point où une application peut brancher son propre code a un contrat :
+
+| Contrat | Rôle | Fourni |
+|---|---|---|
+| `StreamInterface` | source des octets lus | chaîne, ressource PHP |
+| `TransferDecoderInterface`, `TransferEncoderInterface` | encodages de transfert et de contenu | base64, gzip, chunked… |
+| `TxtRecordResolver` | DNS des clés DKIM | `dns_get_record` |
+| `MessageSplitterInterface` | découpage d'un message trop gros | `PartialSplitter`, `MsrpChunker` |
+| `MessageReassemblerInterface` | recollage des morceaux | `PartialReassembler`, `MsrpReassembler` |
+| `LanguageMatcherInterface` | choix de langue d'un email multilingue | RFC 4647 |
+| `MultipartReport` (classe abstraite) | autres rapports `multipart/report` | avis de remise et de lecture |
+
 ## Limites
 
 - Les parties d'un `multipart/signed` lu sont réécrites à l'octet près, et `$part->raw` donne les octets

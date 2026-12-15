@@ -43,14 +43,14 @@ final class RecipientDeliveryStatus
     /** @return list<Header> */
     public function fields(): array
     {
-        return array_values(array_filter([
-            $this->originalRecipient === null ? null : new Header('Original-Recipient', ReportFields::typed($this->originalRecipient, 'rfc822')),
+        return ReportFields::present(
+            ReportFields::optionalTyped('Original-Recipient', $this->originalRecipient, 'rfc822'),
             new Header('Final-Recipient', ReportFields::typed($this->finalRecipient, 'rfc822')),
             new Header('Action', $this->action),
             new Header('Status', $this->status),
-            $this->remoteMta === null ? null : new Header('Remote-MTA', ReportFields::typed($this->remoteMta, 'dns')),
-            $this->diagnosticCode === null ? null : new Header('Diagnostic-Code', ReportFields::typed($this->diagnosticCode, 'smtp')),
-            $this->lastAttemptDate === null ? null : new Header('Last-Attempt-Date', $this->lastAttemptDate->format(\DateTimeInterface::RFC2822)),
-        ]));
+            ReportFields::optionalTyped('Remote-MTA', $this->remoteMta, 'dns'),
+            ReportFields::optionalTyped('Diagnostic-Code', $this->diagnosticCode, 'smtp'),
+            ReportFields::date('Last-Attempt-Date', $this->lastAttemptDate),
+        );
     }
 }

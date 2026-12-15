@@ -17,7 +17,7 @@ use UniversalMime\Writer\MessageWriter;
 #[RFC([
     ['4975', 'Message Session Relay Protocol: Chunking (section 5.1)'],
 ])]
-final class MsrpChunker
+final class MsrpChunker implements MessageSplitterInterface
 {
     public function __construct(private readonly MessageWriter $writer = new MessageWriter())
     {

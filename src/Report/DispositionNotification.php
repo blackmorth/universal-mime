@@ -8,18 +8,13 @@ use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\WriteException;
 use UniversalMime\Model\Header;
 use UniversalMime\Model\Message;
-use UniversalMime\Model\Part;
 
 /**
  * Avis de lecture (MDN) : ce que le lecteur d'un message renvoie à qui l'a demandé par
- * Disposition-Notification-To. À poser comme contenu d'un email :
- * $email->toMessage()->withReplacedContent($notification->toPart()).
+ * Disposition-Notification-To.
  */
-#[RFC([
-    ['8098', 'Message Disposition Notification'],
-    ['6522', 'The Multipart/Report Media Type'],
-])]
-final class DispositionNotification
+#[RFC([['8098', 'Message Disposition Notification']])]
+final class DispositionNotification extends MultipartReport
 {
     /** RFC 8098 §3.2.6.2 */
     private const TYPES = ['displayed', 'deleted', 'dispatched', 'processed'];
@@ -32,16 +27,17 @@ final class DispositionNotification
     public function __construct(
         public readonly string $finalRecipient,
         public readonly ?string $originalMessageId,
-        public readonly string $humanText,
+        string $humanText,
         public readonly string $type = 'displayed',
         public readonly bool $automatic = false,
         public readonly ?string $reportingUserAgent = null,
-        public readonly ?Message $original = null,
-        public readonly bool $headersOnly = true,
+        ?Message $original = null,
+        bool $headersOnly = true,
     ) {
         if (!\in_array($type, self::TYPES, true)) {
             throw new \InvalidArgumentException("Disposition inconnue : {$type} (RFC 8098 §3.2.6.2).");
         }
+        parent::__construct($humanText, $original, $headersOnly);
     }
 
     /**
@@ -57,18 +53,20 @@ final class DispositionNotification
         return new self($finalRecipient, $original->headers->get('Message-ID')?->value, $humanText, $type, $automatic, null, $original);
     }
 
-    public function toPart(): Part
+    protected function reportType(): string
+    {
+        return 'disposition-notification';
+    }
+
+    protected function fieldBlocks(): array
     {
         $mode = $this->automatic ? 'automatic-action/MDN-sent-automatically' : 'manual-action/MDN-sent-manually';
-        $fields = array_values(array_filter([
+
+        return [ReportFields::present(
             $this->reportingUserAgent === null ? null : new Header('Reporting-UA', $this->reportingUserAgent),
             new Header('Final-Recipient', ReportFields::typed($this->finalRecipient, 'rfc822')),
             $this->originalMessageId === null ? null : new Header('Original-Message-ID', $this->originalMessageId),
             new Header('Disposition', "{$mode}; {$this->type}"),
-        ]));
-
-        $notification = ReportFields::machineReadable('disposition-notification', [$fields]);
-
-        return ReportFields::report('disposition-notification', $this->humanText, $notification, $this->original, $this->headersOnly);
+        )];
     }
 }

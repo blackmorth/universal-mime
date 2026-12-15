@@ -40,6 +40,15 @@ final class Header
     }
 
     /**
+     * Identifiant (msg-id de Message-ID, Content-ID, paramètre "start") sans chevrons ni
+     * espaces : la forme que comparent les URL "cid:" et "mid:" (RFC 2392, RFC 5322 §3.6.4).
+     */
+    public static function bareIdentifier(string $identifier): string
+    {
+        return trim($identifier, " \t<>");
+    }
+
+    /**
      * Header d'email dont la valeur est une liste d'adresses : ses noms ne s'encodent pas
      * comme un texte libre.
      */

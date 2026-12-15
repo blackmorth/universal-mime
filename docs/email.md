@@ -146,6 +146,8 @@ use UniversalMime\Email\MultilingualMessage;
 $letter = MultilingualMessage::from($message)->bestFor(['fr-BE', 'en'], avoidMachineTranslation: true);
 ```
 
+Un `LanguageMatcherInterface` passé à `from()` remplace la correspondance RFC 4647 par celle de l'application.
+
 ## Pages web archivées (MHTML)
 
 `RelatedDocument` lit et écrit un `multipart/related` dont les ressources sont désignées par `cid:` ou

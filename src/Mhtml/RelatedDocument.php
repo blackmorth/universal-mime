@@ -81,7 +81,7 @@ final class RelatedDocument
         $start = $this->related->contentType()->getParam('start')?->value;
         if ($start !== null) {
             foreach ($this->related->children as $child) {
-                if (self::contentId($child) === trim($start, " \t<>")) {
+                if (self::contentId($child) === Header::bareIdentifier($start)) {
                     return $child;
                 }
             }
@@ -165,7 +165,7 @@ final class RelatedDocument
     {
         $id = $part->headers->get('Content-ID')?->value;
 
-        return $id === null ? null : trim($id, " \t<>");
+        return $id === null ? null : Header::bareIdentifier($id);
     }
 
     private static function located(Part $part, string $uri, bool $inline = false): Part

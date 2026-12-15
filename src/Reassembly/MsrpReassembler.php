@@ -18,7 +18,7 @@ use UniversalMime\Parser\Stream\MemoryStream;
 #[RFC([
     ['4975', 'Message Session Relay Protocol: Receiving Requests (section 7.3)'],
 ])]
-final class MsrpReassembler
+final class MsrpReassembler implements MessageReassemblerInterface
 {
     private readonly MessageStreamParser $parser;
 
@@ -36,10 +36,7 @@ final class MsrpReassembler
         $this->parser = $parser ?? ParserFactory::message();
     }
 
-    /**
-     * Rend le message complet, ou null s'il manque des morceaux. Les messages non
-     * découpés, les réponses et les autres méthodes sont rendus tels quels.
-     */
+    /** Les réponses et les méthodes autres que SEND sont aussi rendues telles quelles. */
     public function add(Message $message): ?Message
     {
         $flag = $message->msrpFlag ?? '$';

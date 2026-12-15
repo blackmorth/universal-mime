@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Reassembly;
 
+use UniversalMime\Wire\Octets;
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\WriteException;
 use UniversalMime\Model\Body;
@@ -21,7 +22,7 @@ use UniversalMime\Writer\MessageWriter;
 #[RFC([
     ['2046', 'Partial Subtype (section 5.2.2)'],
 ])]
-final class PartialSplitter
+final class PartialSplitter implements MessageSplitterInterface
 {
     /** RFC 5322 §2.1.1 : une ligne tient en 998 octets plus CRLF ; un fragment doit en contenir une. */
     private const MIN_FRAGMENT_LENGTH = 1000;
@@ -49,13 +50,13 @@ final class PartialSplitter
             return [$message];
         }
         // RFC 2046 §5.2.2 : un message/partial est toujours en 7bit ; le contenu doit déjà l'être.
-        if (preg_match('/[^\x01-\x7F]/', $enclosed)) {
+        if (!Octets::isSevenBit($enclosed)) {
             throw new WriteException('Le message contient des octets 8 bits : encodez-le en base64 ou quoted-printable avant de le découper.');
         }
 
         $pieces = $this->pieces($enclosed, $maxFragmentLength);
         $id ??= $this->defaultId($message);
-        $outer = array_values(array_filter($message->headers->headers(), static fn (Header $h): bool => !self::describesContent($h)));
+        $outer = array_values(array_filter($message->headers->headers(), static fn (Header $h): bool => !EnclosedHeaders::belongToEnclosedMessage($h)));
         $subject = $message->headers->get('Subject')?->value;
 
         $fragments = [];
@@ -106,15 +107,9 @@ final class PartialSplitter
     /** L'id doit être unique au monde (§5.2.2) : le Message-ID l'est déjà. */
     private function defaultId(Message $message): string
     {
-        $messageId = trim((string) $message->headers->get('Message-ID')?->value, " \t<>");
+        $messageId = Header::bareIdentifier((string) $message->headers->get('Message-ID')?->value);
 
         return $messageId !== '' ? $messageId : bin2hex(random_bytes(16)) . '@universal-mime.invalid';
     }
 
-    /** RFC 2046 §5.2.2.1 (2) et (3) : ces headers voyagent dans le message enfermé. */
-    private static function describesContent(Header $header): bool
-    {
-        return str_starts_with($header->lowerName(), 'content-')
-            || \in_array($header->lowerName(), ['subject', 'message-id', 'encrypted', 'mime-version'], true);
-    }
 }

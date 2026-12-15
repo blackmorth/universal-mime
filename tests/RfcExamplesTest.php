@@ -228,6 +228,18 @@ final class RfcExamplesTest extends TestCase
         }
     }
 
+    /**
+     * Les messages d'exemple d'une RFC, rangés dans tests/fixtures/<dossier>.
+     *
+     * @return iterable<string, array{string}>
+     */
+    private static function fixtureFiles(string $directory, string $extension): iterable
+    {
+        foreach (glob(__DIR__ . "/fixtures/{$directory}/*.{$extension}") ?: [] as $path) {
+            yield basename($path) => [$path];
+        }
+    }
+
     private function sipFixture(string $name): string
     {
         return (string) file_get_contents(__DIR__ . "/fixtures/rfc4475/{$name}.dat");
@@ -241,9 +253,7 @@ final class RfcExamplesTest extends TestCase
      */
     public static function sipCallFlows(): iterable
     {
-        foreach (glob(__DIR__ . '/fixtures/rfc3261/*.msg') ?: [] as $path) {
-            yield basename($path, '.msg') => [$path];
-        }
+        yield from self::fixtureFiles('rfc3261', 'msg');
     }
 
     #[DataProvider('sipCallFlows')]
@@ -279,9 +289,7 @@ final class RfcExamplesTest extends TestCase
      */
     public static function rtspExamples(): iterable
     {
-        foreach (glob(__DIR__ . '/fixtures/rfc7826/*.msg') ?: [] as $path) {
-            yield basename($path, '.msg') => [$path];
-        }
+        yield from self::fixtureFiles('rfc7826', 'msg');
     }
 
     #[DataProvider('rtspExamples')]
@@ -317,9 +325,7 @@ final class RfcExamplesTest extends TestCase
      */
     public static function emailExamples(): iterable
     {
-        foreach (glob(__DIR__ . '/fixtures/rfc5322/*.eml') ?: [] as $path) {
-            yield basename($path) => [$path];
-        }
+        yield from self::fixtureFiles('rfc5322', 'eml');
     }
 
     #[DataProvider('emailExamples')]

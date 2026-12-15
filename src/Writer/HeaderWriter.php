@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Writer;
 
+use UniversalMime\Wire\Octets;
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\WriteException;
 use UniversalMime\Model\ContentDisposition;
@@ -99,11 +100,7 @@ final class HeaderWriter
      */
     private function keepsAsIs(string $value, bool $isEmail): bool
     {
-        return $this->isAscii($value) && !($isEmail && preg_match('/[^ \t]{' . (self::FOLDABLE_WORD + 1) . ',}/', $value));
+        return !Octets::hasEightBit($value) && !($isEmail && preg_match('/[^ \t]{' . (self::FOLDABLE_WORD + 1) . ',}/', $value));
     }
 
-    private function isAscii(string $value): bool
-    {
-        return !preg_match('/[\x80-\xFF]/', $value);
-    }
 }
