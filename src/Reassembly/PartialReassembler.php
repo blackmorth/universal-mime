@@ -120,8 +120,11 @@ final class PartialReassembler implements MessageReassemblerInterface
 
     private function positive(?string $value): ?int
     {
-        if ($value === null || !preg_match('/^[1-9]\d{0,8}$/D', $value) || (int) $value > $this->maxFragments) {
+        if ($value === null || !preg_match('/^[1-9]\d{0,8}$/D', $value)) {
             return null;
+        }
+        if ((int) $value > $this->maxFragments) {
+            throw new ParseException("Message en plus de {$this->maxFragments} fragments : relever maxFragments.");
         }
 
         return (int) $value;

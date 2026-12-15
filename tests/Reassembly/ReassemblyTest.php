@@ -133,6 +133,14 @@ final class ReassemblyTest extends TestCase
         $reassembler->add(UniversalMime::parse("Content-Type: message/partial; id=a; number=2; total=2\r\n\r\nx"));
     }
 
+    public function testPartialNamesTheFragmentLimit(): void
+    {
+        $this->expectExceptionMessage('maxFragments');
+        (new PartialReassembler(maxFragments: 2))->add(
+            UniversalMime::parse("Content-Type: message/partial; id=a; number=3\r\n\r\nx")
+        );
+    }
+
     private function chunk(string $body, string $range, string $flag, string $id = '4564dpWd'): Message
     {
         return UniversalMime::parse(

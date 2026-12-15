@@ -22,19 +22,20 @@ final class EncodedWordDecoder
     }
 
     /**
-     * Décode les noms d'une liste d'adresses. Un nom qui contient une virgule ou un "<" est
-     * mis entre guillemets : laissé nu, il serait lu comme une autre adresse.
+     * Décode les noms d'une liste d'adresses. Un nom qui contient un caractère spécial
+     * (RFC 5322 §3.2.3 : virgule, "<", point…) est mis entre guillemets : laissé nu, il
+     * serait lu comme une autre adresse, ou réécrit autrement.
      */
     public static function decodeAddresses(string $value): string
     {
         $quote = static fn (string $text): string => '"' . addcslashes($text, '"\\') . '"';
-        $quoteIfNeeded = static fn (string $text): string => preg_match('/[()<>\[\]:;@\\\\,"]/', $text) ? $quote($text) : $text;
+        $quoteIfNeeded = static fn (string $text): string => preg_match('/[()<>\[\]:;@\\\\,."]/', $text) ? $quote($text) : $text;
 
         return preg_replace_callback(
             '/"(?:[^"\\\\]++|\\\\.)*+"|[^"]++/s',
             static function (array $match) use ($quote, $quoteIfNeeded): string {
                 if ($match[0][0] !== '"') {
-                    return self::replaceWords($match[0], $quoteIfNeeded);
+                    return self::replaceWords($match[0], $quoteIfNeeded, wholeWordsOnly: true);
                 }
 
                 // Interdit par la RFC 2047 §5, mais courant : un encoded-word entre guillemets.
@@ -48,11 +49,17 @@ final class EncodedWordDecoder
 
     /**
      * @param callable(string): string $present reçoit le texte d'une suite d'encoded-words voisins
+     * @param bool $wholeWordsOnly RFC 2047 §5 (3) : dans une phrase, un encoded-word est un mot
+     *                             entier ; collé à d'autres caractères, il reste du texte. Le texte
+     *                             libre garde la tolérance (« Re:=?… » est courant).
      */
-    private static function replaceWords(string $value, callable $present): string
+    private static function replaceWords(string $value, callable $present, bool $wholeWordsOnly = false): string
     {
         if (!preg_match_all(self::PATTERN, $value, $words, PREG_OFFSET_CAPTURE | PREG_SET_ORDER)) {
             return $value;
+        }
+        if ($wholeWordsOnly) {
+            $words = array_filter($words, static fn (array $word): bool => self::standsAlone($value, $word[0][1], \strlen($word[0][0])));
         }
 
         $result = '';
@@ -97,6 +104,14 @@ final class EncodedWordDecoder
         $run .= Charset::toUtf8($pendingBytes ?? '', $pendingCharset);
 
         return $result . ($run === '' ? '' : $present($run)) . substr($value, $position);
+    }
+
+    /** Bordé d'espaces, de caractères spéciaux (RFC 5322 §3.2.3) ou des limites de la valeur. */
+    private static function standsAlone(string $value, int $offset, int $length): bool
+    {
+        $isBoundary = static fn (string $character): bool => $character === '' || strpbrk($character, " \t\r\n()<>[]:;@\\,\"") !== false;
+
+        return $isBoundary(substr($value, $offset - 1, $offset > 0 ? 1 : 0)) && $isBoundary(substr($value, $offset + $length, 1));
     }
 
     private static function bytes(string $encoding, string $text): ?string

@@ -37,20 +37,51 @@ final class EncodedWordEncoder
         }
 
         // RFC 2047 §5 : un caractère multi-octets ne doit pas être coupé entre deux mots.
+        // Les coupures tombent de préférence après une espace : des lecteurs qui gardent
+        // l'espace entre deux encoded-words (contre la RFC) ne cassent alors pas un mot.
         $chunks = [''];
-        foreach ($characters as $character) {
+        foreach (self::words($characters) as $word) {
             $last = \count($chunks) - 1;
-            if (\strlen($chunks[$last]) + \strlen($character) > self::BYTES_PER_WORD) {
-                $chunks[] = $character;
+            $text = implode('', $word);
+            if (\strlen($chunks[$last] . $text) <= self::BYTES_PER_WORD) {
+                $chunks[$last] .= $text;
                 continue;
             }
-            $chunks[$last] .= $character;
+            if (\strlen($text) <= self::BYTES_PER_WORD) {
+                $chunks[] = $text;
+                continue;
+            }
+            foreach ($word as $character) {
+                $last = \count($chunks) - 1;
+                if ($chunks[$last] !== '' && \strlen($chunks[$last]) + \strlen($character) > self::BYTES_PER_WORD) {
+                    $chunks[] = '';
+                    $last++;
+                }
+                $chunks[$last] .= $character;
+            }
         }
 
         return implode(' ', array_map(
             static fn (string $chunk): string => \sprintf('=?%s?B?%s?=', $charset, base64_encode($chunk)),
             $chunks
         ));
+    }
+
+    /**
+     * @param list<string> $characters
+     * @return list<list<string>> les caractères groupés par mot, chaque mot gardant l'espace qui le suit
+     */
+    private static function words(array $characters): array
+    {
+        $words = [[]];
+        foreach ($characters as $character) {
+            $words[\count($words) - 1][] = $character;
+            if ($character === ' ') {
+                $words[] = [];
+            }
+        }
+
+        return $words;
     }
 
     /**
@@ -73,23 +104,30 @@ final class EncodedWordEncoder
      */
     public static function encodeAddresses(string $addresses): string
     {
-        return self::replace(
-            '/"(?:[^"\\\\]++|\\\\.)*+"@?|[^\s<>(),;:"]++(?:[ \t]++[^\s<>(),;:"]++)*+/s',
-            $addresses,
-            static function (string $token): string {
+        // Un guillemet jamais refermé ouvre une quoted-string jusqu'à la fin : laisser ce
+        // guillemet seul à côté d'un nom encodé ajouterait des guillemets à chaque réécriture.
+        return preg_replace_callback(
+            '/"((?:[^"\\\\]++|\\\\.)*+)("|$)([^\s<>(),;:"]*+)|[^\s<>(),;:"]++(?:[ \t]++[^\s<>(),;:"]++)*+/s',
+            static function (array $match): string {
+                $token = $match[0];
                 if (!Octets::hasEightBit($token) || ($token[0] !== '"' && str_contains($token, '@'))) {
                     return $token;
                 }
+                // Un nom affiché s'encode en entier, avec ou sans guillemets : les deux formes
+                // désignent le même nom et doivent s'écrire pareil (réécriture stable).
                 if ($token[0] !== '"') {
-                    return self::encodeText($token);
+                    return self::encode($token);
                 }
-                if (str_ends_with($token, '@')) {
+                // Suivi d'un domaine ("x"@d) ou collé à la suite ("x"y), un mot encodé ne serait plus
+                // un mot entier (RFC 2047 §5) : on laisse tel quel.
+                if (($match[3] ?? '') !== '') {
                     return $token;
                 }
 
-                return self::encode(preg_replace('/\\\\(.)/s', '$1', substr($token, 1, -1)) ?? $token);
-            }
-        );
+                return self::encode(preg_replace('/\\\\(.)/s', '$1', $match[1] ?? '') ?? $token);
+            },
+            $addresses
+        ) ?? $addresses;
     }
 
     /**

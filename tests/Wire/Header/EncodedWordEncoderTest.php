@@ -6,6 +6,7 @@ namespace UniversalMime\Tests\Wire\Header;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use UniversalMime\UniversalMime;
 use UniversalMime\Wire\Header\EncodedWordDecoder;
 use UniversalMime\Wire\Header\EncodedWordEncoder;
 
@@ -46,6 +47,39 @@ final class EncodedWordEncoderTest extends TestCase
                 . EncodedWordEncoder::encode('Zoé Noël') . ' <zoé@example.com>',
             $encoded
         );
+    }
+
+    public function testLongNameIsCutBetweenWords(): void
+    {
+        preg_match_all('/=\?\S+?\?=/', EncodedWordEncoder::encode('Éloïse Dupont-Martin de la Fontaine'), $words);
+
+        $this->assertSame(['Éloïse Dupont-Martin de la ', 'Fontaine'], array_map(EncodedWordDecoder::decode(...), $words[0]));
+    }
+
+    /**
+     * Cas trouvés par le stress test : réécrire une fois doit suffire (write∘parse idempotent).
+     */
+    #[DataProvider('addressHeaders')]
+    public function testRewritingAddressesIsStable(string $header): void
+    {
+        $once = UniversalMime::write(UniversalMime::parse("{$header}\r\n\r\nx"));
+
+        $this->assertSame($once, UniversalMime::write(UniversalMime::parse($once)));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function addressHeaders(): array
+    {
+        return [
+            'mot encodé collé' => ['To: a=?UTF-8?B?w6k=?=b <a@example.com>'],
+            'point dans le nom' => ["From: \"Joe Q. Publi\xE3\" <j@example.com>"],
+            'nom sans guillemets' => ["From: Manal A\x89ccount <m@example.com>"],
+            'guillemet jamais refermé' => ["From: \"\xECJoe Qbl. Publ"],
+            'mot encodé suivi d\'un point' => ['To: Sm, =?unknown-8bit?B?SGVsbG/x?=.'],
+            'quoted-string collée à la suite' => ["To: \"Gi\xE9nt\"rtsp://example.com"],
+        ];
     }
 
     public function testUnknownCharsetDoesNotFail(): void
