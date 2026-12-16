@@ -31,6 +31,8 @@ final class Email
 
     private AddressList $from;
     private ?Address $sender = null;
+    private ?Address $returnPath = null;
+    private ?Priority $priority = null;
     private AddressList $replyTo;
     private AddressList $to;
     private AddressList $cc;
@@ -44,10 +46,10 @@ final class Email
     private bool $flowedText = false;
     private ?string $html = null;
 
-    /** @var list<AttachedFile> */
+    /** @var list<AttachmentSource> */
     private array $attachments = [];
 
-    /** @var list<AttachedFile> */
+    /** @var list<AttachmentSource> */
     private array $embedded = [];
 
     /** @var list<Header> */
@@ -98,6 +100,23 @@ final class Email
     public function bcc(Address|AddressGroup|string ...$addresses): self
     {
         return $this->changed(static fn (self $email) => $email->bcc = $email->bcc->with(AddressList::of(...$addresses)));
+    }
+
+    /**
+     * Adresse où reviennent les erreurs de remise : l'expéditeur annoncé au serveur SMTP
+     * (envelopeSender()). Aucun header n'est écrit : Return-Path est ajouté à la remise
+     * finale (RFC 5321 §4.4).
+     */
+    public function returnPath(Address|string $address): self
+    {
+        $address = $address instanceof Address ? $address : Address::parse($address);
+
+        return $this->changed(static fn (self $email) => $email->returnPath = $address);
+    }
+
+    public function priority(Priority $priority): self
+    {
+        return $this->changed(static fn (self $email) => $email->priority = $priority);
     }
 
     public function subject(string $subject): self
@@ -169,7 +188,7 @@ final class Email
         return $this->changed(static fn (self $email) => $email->html = $html);
     }
 
-    public function attach(AttachedFile $file): self
+    public function attach(AttachmentSource $file): self
     {
         return $this->changed(static fn (self $email) => $email->attachments[] = $file);
     }
@@ -177,11 +196,11 @@ final class Email
     /**
      * Joint une image affichée par le HTML : <img src="cid:logo.png"> pour un fichier nommé logo.png.
      */
-    public function embed(AttachedFile $file): self
+    public function embed(AttachmentSource $file): self
     {
         foreach ($this->embedded as $other) {
-            if ($other->name === $file->name) {
-                throw new WriteException("Deux fichiers intégrés portent le nom {$file->name}.");
+            if ($other->fileName() === $file->fileName()) {
+                throw new WriteException("Deux fichiers intégrés portent le nom {$file->fileName()}.");
             }
         }
 
@@ -202,11 +221,11 @@ final class Email
     }
 
     /**
-     * Expéditeur à annoncer au serveur SMTP, si les erreurs ne doivent pas aller ailleurs.
+     * Expéditeur à annoncer au serveur SMTP : returnPath(), sinon Sender, sinon le premier From.
      */
     public function envelopeSender(): Address
     {
-        return $this->sender ?? $this->from->addresses()[0]
+        return $this->returnPath ?? $this->sender ?? $this->from->addresses()[0]
             ?? throw new WriteException('L\'email n\'a pas d\'expéditeur.');
     }
 
@@ -255,6 +274,8 @@ final class Email
             'Subject' => $this->subject,
             'In-Reply-To' => $this->inReplyTo ?? '',
             'References' => $this->references ?? '',
+            'X-Priority' => $this->priority?->xPriority() ?? '',
+            'Importance' => $this->priority?->importance() ?? '',
         ];
         foreach ($optional as $name => $value) {
             if ($value !== '') {
@@ -267,7 +288,7 @@ final class Email
 
     private function content(Address $sender): Part
     {
-        $attachments = array_map(static fn (AttachedFile $file): Part => $file->asAttachment(), $this->attachments);
+        $attachments = array_map(static fn (AttachmentSource $file): Part => $file->asAttachment(), $this->attachments);
 
         $bodies = [];
         if ($this->text !== null || $this->html === null) {
@@ -303,7 +324,7 @@ final class Email
         foreach ($this->embedded as $file) {
             $contentId = $this->uniqueId($sender);
             $images[] = $file->asInline($contentId);
-            $contentIds["cid:{$file->name}"] = $contentIds['cid:' . rawurlencode($file->name)] = "cid:{$contentId}";
+            $contentIds["cid:{$file->fileName()}"] = $contentIds['cid:' . rawurlencode($file->fileName())] = "cid:{$contentId}";
         }
 
         // Le guillemet, l'espace… qui suit évite de confondre "a.png" et "a.png.jpg".

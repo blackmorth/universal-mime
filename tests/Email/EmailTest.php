@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use UniversalMime\Email\Address;
 use UniversalMime\Email\AttachedFile;
 use UniversalMime\Email\Email;
+use UniversalMime\Email\Priority;
 use UniversalMime\Exception\WriteException;
 use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
@@ -222,5 +223,17 @@ final class EmailTest extends TestCase
         return $part->children === []
             ? $mime
             : $mime . '(' . implode(',', array_map($this->describe(...), $part->children)) . ')';
+    }
+
+    public function testPriorityAndReturnPath(): void
+    {
+        $email = (new Email())->from('a@example.com')->to('b@example.com')
+            ->priority(Priority::High)->returnPath('bounces@example.com');
+        $message = $email->toMessage();
+
+        $this->assertSame('2 (High)', $message->headers->get('X-Priority')?->value);
+        $this->assertSame('high', $message->headers->get('Importance')?->value);
+        $this->assertFalse($message->headers->has('Return-Path'));
+        $this->assertSame('bounces@example.com', $email->envelopeSender()->email);
     }
 }

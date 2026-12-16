@@ -283,6 +283,7 @@ Chaque point où une application peut brancher son propre code a un contrat :
 | `MessageReassemblerInterface` | recollage des morceaux | `PartialReassembler`, `MsrpReassembler` |
 | `LanguageMatcherInterface` | choix de langue d'un email multilingue | RFC 4647 |
 | `MultipartReport` (classe abstraite) | autres rapports `multipart/report` | avis de remise et de lecture |
+| `AttachmentSource` | fichier joint ou intégré | `AttachedFile` (en mémoire), `StreamedFile` (lu à l'écriture) |
 
 ## Limites
 

@@ -52,6 +52,18 @@ final class UniversalMime
     }
 
     /**
+     * Comme write(), par morceaux à envoyer au fur et à mesure (socket, fichier, Symfony
+     * RawMessage) : une pièce jointe StreamedFile n'est jamais chargée en entier.
+     *
+     * @return iterable<string>
+     * @throws WriteException
+     */
+    public static function writeChunks(Message $message): iterable
+    {
+        return (new MessageWriter())->writeChunks($message);
+    }
+
+    /**
      * Ouvre le message contenu dans une partie ou un autre message : email transféré,
      * message/cpim, message/sip, avis de remise… Null si le contenu n'est pas un message.
      *

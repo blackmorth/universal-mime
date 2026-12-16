@@ -6,10 +6,6 @@ namespace UniversalMime\Email;
 
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Model\Body;
-use UniversalMime\Model\ContentDisposition;
-use UniversalMime\Model\Header;
-use UniversalMime\Model\HeaderBag;
-use UniversalMime\Model\Parameter;
 use UniversalMime\Model\Part;
 
 /**
@@ -19,7 +15,7 @@ use UniversalMime\Model\Part;
     ['2183', 'Content-Disposition Header Field'],
     ['2392', 'Content-ID and Message-ID URLs'],
 ])]
-final class AttachedFile
+final class AttachedFile implements AttachmentSource
 {
     public readonly string $mediaType;
 
@@ -48,26 +44,18 @@ final class AttachedFile
         return new self($contents, $name ?? basename($path), $mediaType);
     }
 
+    public function fileName(): string
+    {
+        return $this->name;
+    }
+
     public function asAttachment(): Part
     {
         return Part::attachment($this->contents, $this->name, $this->mediaType);
     }
 
-    /**
-     * @param string $contentId sans les chevrons
-     */
     public function asInline(string $contentId): Part
     {
-        $disposition = new ContentDisposition('inline', [new Parameter('filename', $this->name)]);
-
-        return new Part(
-            new HeaderBag([
-                new Header('Content-Type', $this->mediaType),
-                new Header('Content-Disposition', $disposition->toHeaderValue()),
-                new Header('Content-ID', "<{$contentId}>"),
-                new Header('Content-Transfer-Encoding', 'base64'),
-            ]),
-            Body::fromString($this->contents)
-        );
+        return Part::inline(Body::fromString($this->contents), $this->name, $this->mediaType, $contentId);
     }
 }
