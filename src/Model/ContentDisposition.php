@@ -17,9 +17,8 @@ final class ContentDisposition
      */
     public function __construct(
         public readonly string $disposition, // "inline", "attachment"
-        public readonly array $parameters = []
-    ) {
-    }
+        public readonly array $parameters = [],
+    ) {}
 
     public function type(): string
     {

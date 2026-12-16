@@ -56,16 +56,16 @@ final class PgpEncrypter
             [
                 new Part(
                     new HeaderBag([new Header('Content-Type', 'application/pgp-encrypted')]),
-                    Body::fromString("Version: 1\r\n")
+                    Body::fromString("Version: 1\r\n"),
                 ),
                 new Part(
                     new HeaderBag([
                         new Header('Content-Type', 'application/octet-stream; name=encrypted.asc'),
                         new Header('Content-Disposition', 'inline; filename=encrypted.asc'),
                     ]),
-                    Body::fromString($result->armoredOutput())
+                    Body::fromString($result->armoredOutput()),
                 ),
-            ]
+            ],
         ));
     }
 }

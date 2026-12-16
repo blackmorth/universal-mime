@@ -116,7 +116,7 @@ final class PgpReaderTest extends TestCase
         $this->assertStringStartsWith('pgp-sha', $signed->contentType()->getParam('micalg')->value ?? '');
 
         $encrypted = UniversalMime::parse(UniversalMime::write(
-            (new PgpEncrypter(self::$gpg, 'alice@example.com'))->encrypt($signed)
+            (new PgpEncrypter(self::$gpg, 'alice@example.com'))->encrypt($signed),
         ));
         $this->assertSame('Sujet', $encrypted->headers->get('Subject')?->value);
 
@@ -143,14 +143,14 @@ final class PgpReaderTest extends TestCase
         $encrypted = self::$gpg->run(
             [...array_values($actions), '--armor', '--trust-model', 'always', '--recipient', 'alice@example.com'],
             self::ENTITY,
-            self::PASSPHRASE
+            self::PASSPHRASE,
         )->output;
         $this->assertStringContainsString('BEGIN PGP MESSAGE', $encrypted);
 
         return UniversalMime::parse(
             "Content-Type: multipart/encrypted; protocol=\"application/pgp-encrypted\"; boundary=b\r\n\r\n"
             . "--b\r\nContent-Type: application/pgp-encrypted\r\n\r\nVersion: 1\r\n"
-            . "--b\r\nContent-Type: application/octet-stream\r\n\r\n{$encrypted}\r\n--b--\r\n"
+            . "--b\r\nContent-Type: application/octet-stream\r\n\r\n{$encrypted}\r\n--b--\r\n",
         );
     }
 
@@ -161,7 +161,7 @@ final class PgpReaderTest extends TestCase
 
         return UniversalMime::parse(
             "Content-Type: multipart/signed; protocol=\"application/pgp-signature\"; boundary=b\r\n\r\n"
-            . "--b\r\n{$entity}\r\n--b\r\nContent-Type: application/pgp-signature\r\n\r\n{$signature}\r\n--b--\r\n"
+            . "--b\r\n{$entity}\r\n--b\r\nContent-Type: application/pgp-signature\r\n\r\n{$signature}\r\n--b--\r\n",
         );
     }
 

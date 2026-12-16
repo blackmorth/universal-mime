@@ -17,9 +17,7 @@ use UniversalMime\Model\HeaderBag;
 ])]
 final class MsrpByteRange
 {
-    private function __construct(public readonly int $start)
-    {
-    }
+    private function __construct(public readonly int $start) {}
 
     public static function of(HeaderBag $headers): self
     {

@@ -35,8 +35,7 @@ final class MultilingualMessage
         public readonly Part $preface,
         private readonly array $translations,
         private readonly LanguageMatcherInterface $matcher,
-    ) {
-    }
+    ) {}
 
     public static function from(Entity $entity, LanguageMatcherInterface $matcher = new Rfc4647LanguageMatcher()): self
     {
@@ -68,7 +67,7 @@ final class MultilingualMessage
      */
     public static function build(string $preface, Translation ...$translations): Part
     {
-        $languages = array_map(static fn (Translation $translation): string => strtolower($translation->language), $translations);
+        $languages = array_map(static fn(Translation $translation): string => strtolower($translation->language), $translations);
         $independent = array_keys($languages, self::LANGUAGE_INDEPENDENT, true);
         if (\count($independent) === \count($languages) || array_diff($independent, [\count($languages) - 1]) !== []) {
             throw new WriteException('At least one translation, and a single "zxx" part, last (RFC 8255 §3, §3.3).');
@@ -109,7 +108,7 @@ final class MultilingualMessage
      */
     public function bestFor(array $preferredLanguages, bool $avoidMachineTranslation = false): Message
     {
-        $human = array_filter($this->translations, static fn (Part $p): bool => self::token($p, 'Content-Translation-Type') !== TranslationType::Automated->value);
+        $human = array_filter($this->translations, static fn(Part $p): bool => self::token($p, 'Content-Translation-Type') !== TranslationType::Automated->value);
         $language = ($avoidMachineTranslation ? $this->matcher->match($preferredLanguages, self::tags($human)) : null)
             ?? $this->matcher->match($preferredLanguages, self::tags($this->translations))
             ?? (isset($this->translations[self::LANGUAGE_INDEPENDENT]) ? self::LANGUAGE_INDEPENDENT : array_key_first($this->translations));

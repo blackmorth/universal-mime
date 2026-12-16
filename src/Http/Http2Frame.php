@@ -30,8 +30,7 @@ final class Http2Frame
         public readonly int $flags,
         public readonly int $streamId,
         public readonly string $payload,
-    ) {
-    }
+    ) {}
 
     public function has(int $flag): bool
     {

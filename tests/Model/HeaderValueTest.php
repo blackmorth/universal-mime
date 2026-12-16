@@ -14,6 +14,6 @@ final class HeaderValueTest extends TestCase
         $hv = new HeaderValue("text/plain; charset=utf-8");
 
         $this->assertSame("text/plain; charset=utf-8", $hv->raw);
-        $this->assertSame("text/plain; charset=utf-8", (string)$hv);
+        $this->assertSame("text/plain; charset=utf-8", (string) $hv);
     }
 }

@@ -26,9 +26,7 @@ final class JsonVisitor extends AbstractMessageVisitor
     /**
      * @param bool $withContents add the decoded body contents (base64 if not UTF-8)
      */
-    public function __construct(private readonly bool $withContents = false)
-    {
-    }
+    public function __construct(private readonly bool $withContents = false) {}
 
     public function enterMessage(Message $message): void
     {
@@ -45,7 +43,7 @@ final class JsonVisitor extends AbstractMessageVisitor
         $this->current()->startLine = array_filter(
             ['raw' => $startLine->raw, 'protocol' => $startLine->protocol, 'version' => $startLine->version, 'method' => $startLine->method,
                 'target' => $startLine->target, 'status_code' => $startLine->statusCode, 'reason' => $startLine->reasonPhrase],
-            static fn (string|int|null $value): bool => $value !== null
+            static fn(string|int|null $value): bool => $value !== null,
         );
     }
 

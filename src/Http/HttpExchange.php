@@ -25,8 +25,7 @@ final class HttpExchange
     public function __construct(
         private readonly string $version,
         private readonly int $maxBodyLength,
-    ) {
-    }
+    ) {}
 
     /**
      * @param Header[] $fields
@@ -85,7 +84,7 @@ final class HttpExchange
             $this->fields->headers,
             new MemoryStream($this->body),
             null,
-            $this->trailers
+            $this->trailers,
         );
     }
 

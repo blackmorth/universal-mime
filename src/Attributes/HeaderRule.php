@@ -18,6 +18,5 @@ final class HeaderRule
     public function __construct(
         public string $name,
         public bool $required = false,
-    ) {
-    }
+    ) {}
 }

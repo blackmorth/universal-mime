@@ -47,8 +47,7 @@ final class EmbeddedMessageParser
         private readonly MessageParserInterface $messageParser,
         private readonly HeaderParserInterface $headerParser,
         private readonly MimeParser $mimeParser,
-    ) {
-    }
+    ) {}
 
     /**
      * Null if the content is not a message.

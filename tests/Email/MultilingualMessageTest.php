@@ -124,7 +124,7 @@ final class MultilingualMessageTest extends TestCase
         MultilingualMessage::from(new Part(
             UniversalMime::parse("Content-Type: multipart/multilingual; boundary=b\r\n\r\n")->content()->headers,
             Body::fromString(''),
-            [Part::text('preface'), Part::text('no language')]
+            [Part::text('preface'), Part::text('no language')],
         ));
     }
 

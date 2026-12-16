@@ -21,7 +21,7 @@ final class ParserFactory
             new StartLineParser(),
             $headerParser,
             $decoders,
-            new MimeParser($headerParser, $decoders)
+            new MimeParser($headerParser, $decoders),
         );
     }
 
@@ -33,7 +33,7 @@ final class ParserFactory
         return new EmbeddedMessageParser(
             self::message($decoders),
             $headerParser,
-            new MimeParser($headerParser, $decoders)
+            new MimeParser($headerParser, $decoders),
         );
     }
 }

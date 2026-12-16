@@ -23,7 +23,7 @@ final class EntityTest extends TestCase
         foreach ([$message, $part] as $entity) {
             $this->assertInstanceOf(Entity::class, $entity);
             $this->assertSame('multipart/mixed', $entity->contentType()->mime());
-            $this->assertSame(['one', 'two'], array_map(static fn (Part $child): string => $child->body->contents(), $entity->bodyParts()));
+            $this->assertSame(['one', 'two'], array_map(static fn(Part $child): string => $child->body->contents(), $entity->bodyParts()));
         }
         $this->assertNull($part->headers()->get('subject'), 'content() keeps only the content headers');
         $this->assertSame($part, $part->content());

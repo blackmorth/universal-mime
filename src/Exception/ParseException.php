@@ -8,6 +8,4 @@ namespace UniversalMime\Exception;
  * The received message breaks its own framing (length, chunks): reading it anyway
  * would give a truncated or shifted body without the caller knowing.
  */
-final class ParseException extends \RuntimeException
-{
-}
+final class ParseException extends \RuntimeException {}

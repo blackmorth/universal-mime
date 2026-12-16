@@ -18,8 +18,7 @@ final class RawHeaderLine
 {
     public function __construct(
         public readonly string $raw,
-    ) {
-    }
+    ) {}
 
     /**
      * Tells whether the current line is a continuation (folded line).

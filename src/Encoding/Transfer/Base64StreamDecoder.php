@@ -15,7 +15,7 @@ use UniversalMime\Parser\Stream\StreamReader;
  * Works for email attachments, SIP/CPIM, 3GPP, etc.
  */
 #[RFC([
-    ['2045', 'MIME Base64 Content-Transfer-Encoding (section 6.8)']
+    ['2045', 'MIME Base64 Content-Transfer-Encoding (section 6.8)'],
 ])]
 #[TransferEncoding('base64')]
 final class Base64StreamDecoder implements TransferDecoderInterface

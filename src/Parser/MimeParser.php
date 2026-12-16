@@ -23,7 +23,7 @@ use UniversalMime\Wire\Message\RawMessage;
  */
 #[RFC([
     ['2045', 'MIME Message Format'],
-    ['2046', 'Media Types, Multipart']
+    ['2046', 'Media Types, Multipart'],
 ])]
 final class MimeParser
 {
@@ -35,9 +35,8 @@ final class MimeParser
 
     public function __construct(
         private readonly HeaderParserInterface $headerParser,
-        private readonly TransferDecoderProvider $decoderProvider
-    ) {
-    }
+        private readonly TransferDecoderProvider $decoderProvider,
+    ) {}
 
     /**
      * @return Part[]
@@ -50,8 +49,8 @@ final class MimeParser
             return [
                 new Part(
                     headers: new HeaderBag([]),
-                    body: new Body($stream)
-                )
+                    body: new Body($stream),
+                ),
             ];
         }
 

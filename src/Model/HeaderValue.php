@@ -16,9 +16,8 @@ use UniversalMime\Attributes\RFC;
 final class HeaderValue
 {
     public function __construct(
-        public readonly string $raw
-    ) {
-    }
+        public readonly string $raw,
+    ) {}
 
     public function __toString(): string
     {

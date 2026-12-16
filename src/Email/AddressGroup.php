@@ -31,7 +31,7 @@ final class AddressGroup
 
     public function toHeaderValue(): string
     {
-        $members = implode(', ', array_map(static fn (Address $address): string => $address->toHeaderValue(), $this->members));
+        $members = implode(', ', array_map(static fn(Address $address): string => $address->toHeaderValue(), $this->members));
 
         // RFC 2047 §5: a non-ASCII name, encoded when written, must be separated from the ":" by a space.
         $separator = Octets::hasEightBit($this->name) ? ' :' : ':';

@@ -72,7 +72,7 @@ final class MessageFormatsTest extends TestCase
     public function testPartCutInsideItsHeadersDoesNotSwallowTheNext(): void
     {
         $message = UniversalMime::parse(
-            "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nX-A: 1\r\n--b\r\n\r\nsecond\r\n--b--"
+            "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nX-A: 1\r\n--b\r\n\r\nsecond\r\n--b--",
         );
 
         $this->assertCount(2, $message->parts);
@@ -89,7 +89,7 @@ final class MessageFormatsTest extends TestCase
     public function testTransferEncodingIsRemovedBeforeContentEncoding(): void
     {
         $message = UniversalMime::parse(
-            "Content-Encoding: gzip\r\nContent-Transfer-Encoding: base64\r\n\r\n" . base64_encode((string) gzencode('data'))
+            "Content-Encoding: gzip\r\nContent-Transfer-Encoding: base64\r\n\r\n" . base64_encode((string) gzencode('data')),
         );
 
         $this->assertSame('data', $message->body?->contents());
@@ -105,7 +105,7 @@ final class MessageFormatsTest extends TestCase
     public function testSipCompactForms(): void
     {
         $message = UniversalMime::parse(
-            "\r\nINVITE sip:bob@example.com SIP/2.0\r\nc: multipart/mixed;boundary=b\r\nl: 22\r\n\r\n--b\r\n\r\nv=0\r\n--b--\r\n  IGNORED"
+            "\r\nINVITE sip:bob@example.com SIP/2.0\r\nc: multipart/mixed;boundary=b\r\nl: 22\r\n\r\n--b\r\n\r\nv=0\r\n--b--\r\n  IGNORED",
         );
 
         $this->assertSame('INVITE', $message->startLine?->method);

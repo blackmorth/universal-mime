@@ -14,12 +14,12 @@ final class MessageStreamParserTest extends TestCase
 {
     public function testParsesSimpleHttpMessage(): void
     {
-        $raw =
-            "GET /index.html HTTP/1.1" . Line::CRLF .
-            "Host: example.com" . Line::CRLF .
-            "X-Test: ok" . Line::CRLF .
-            Line::CRLF .
-            "BODY";
+        $raw
+            = "GET /index.html HTTP/1.1" . Line::CRLF
+            . "Host: example.com" . Line::CRLF
+            . "X-Test: ok" . Line::CRLF
+            . Line::CRLF
+            . "BODY";
 
         $handle = fopen('php://memory', 'r+');
         self::assertIsResource($handle);
@@ -36,11 +36,11 @@ final class MessageStreamParserTest extends TestCase
 
     public function testParsesEmailMessageWithoutStartLine(): void
     {
-        $raw =
-            "Subject: Hello" . Line::CRLF .
-            "From: alice@example.com" . Line::CRLF .
-            Line::CRLF .
-            "BODY";
+        $raw
+            = "Subject: Hello" . Line::CRLF
+            . "From: alice@example.com" . Line::CRLF
+            . Line::CRLF
+            . "BODY";
 
         $handle = fopen('php://memory', 'r+');
         self::assertIsResource($handle);

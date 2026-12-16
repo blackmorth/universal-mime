@@ -26,8 +26,7 @@ final class RawHeaderBlock
 
     public function __construct(
         private readonly HeaderCodec $codec = new HeaderCodec(),
-    ) {
-    }
+    ) {}
 
     /**
      * Adds a raw line. Detects the end of the headers (empty line).
@@ -75,7 +74,7 @@ final class RawHeaderBlock
      */
     public function rawLines(): array
     {
-        return array_map(static fn (string $line): RawHeaderLine => new RawHeaderLine($line), $this->rawLines);
+        return array_map(static fn(string $line): RawHeaderLine => new RawHeaderLine($line), $this->rawLines);
     }
 
     /**

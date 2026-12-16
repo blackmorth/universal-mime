@@ -72,8 +72,8 @@ final class AddressList
     public function toHeaderValue(): string
     {
         return implode(', ', array_map(
-            static fn (Address|AddressGroup $entry): string => $entry->toHeaderValue(),
-            $this->entries
+            static fn(Address|AddressGroup $entry): string => $entry->toHeaderValue(),
+            $this->entries,
         ));
     }
 }

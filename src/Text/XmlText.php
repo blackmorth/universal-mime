@@ -44,9 +44,9 @@ final class XmlText
     {
         return preg_replace_callback(
             self::DECLARATION,
-            static fn (array $match): string => str_replace($match[1], 'UTF-8', $match[0]),
+            static fn(array $match): string => str_replace($match[1], 'UTF-8', $match[0]),
             $xml,
-            1
+            1,
         ) ?? $xml;
     }
 }

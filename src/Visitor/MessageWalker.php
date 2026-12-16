@@ -25,9 +25,7 @@ final class MessageWalker
     /**
      * @param bool $openEmbedded open attached messages (UniversalMime::open()) and walk them
      */
-    public function __construct(private readonly bool $openEmbedded = true)
-    {
-    }
+    public function __construct(private readonly bool $openEmbedded = true) {}
 
     public function walk(Message $message, MessageVisitor $visitor): void
     {

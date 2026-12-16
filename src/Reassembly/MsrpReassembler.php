@@ -66,7 +66,7 @@ final class MsrpReassembler implements MessageReassemblerInterface
         $assembly->write(
             MsrpByteRange::of($message->headers)->start,
             $message->body?->contents() ?? '',
-            $flag === '$'
+            $flag === '$',
         );
 
         if (!$assembly->isComplete()) {
@@ -81,7 +81,7 @@ final class MsrpReassembler implements MessageReassemblerInterface
             $assembly->firstChunk->startLine,
             $assembly->firstChunk->headers->with('Byte-Range', "1-{$length}/{$length}"),
             new MemoryStream($contents),
-            '$'
+            '$',
         );
     }
 }

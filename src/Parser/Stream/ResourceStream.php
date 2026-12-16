@@ -14,9 +14,8 @@ final class ResourceStream implements StreamInterface
      * @param resource $handle
      */
     public function __construct(
-        private $handle
-    ) {
-    }
+        private $handle,
+    ) {}
 
     public function readLine(): ?string
     {

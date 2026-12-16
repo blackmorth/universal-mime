@@ -96,8 +96,8 @@ final class DotGraphVisitor extends AbstractMessageVisitor
         $node = array_pop($this->open) ?? throw new \LogicException('No open node: go through MessageWalker.');
         // DOT: "\l" ends a left-aligned line; quotes and backslashes escaped.
         $label = implode('', array_map(
-            static fn (string $line): string => addcslashes(mb_strimwidth($line, 0, self::MAX_VALUE_LENGTH, '…', 'UTF-8'), '"\\') . '\l',
-            $node['lines']
+            static fn(string $line): string => addcslashes(mb_strimwidth($line, 0, self::MAX_VALUE_LENGTH, '…', 'UTF-8'), '"\\') . '\l',
+            $node['lines'],
         ));
         $this->statements[] = "  {$node['id']} [label=\"{$label}\"];\n";
     }

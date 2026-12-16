@@ -62,7 +62,7 @@ final class AddressTest extends TestCase
         $this->assertSame('Équipe', $list->entries[1]->name);
         $this->assertSame(
             ['elodie@example.com', 'bob@example.com'],
-            array_map(static fn (Address $address): string => $address->email, $list->addresses())
+            array_map(static fn(Address $address): string => $address->email, $list->addresses()),
         );
     }
 

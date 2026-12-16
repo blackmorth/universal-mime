@@ -18,6 +18,5 @@ final class CpimMessage
     public function __construct(
         public readonly HeaderBag $headers,
         public readonly Part $content,
-    ) {
-    }
+    ) {}
 }

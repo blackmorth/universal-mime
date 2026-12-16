@@ -62,8 +62,8 @@ final class EncodedWordEncoder
         }
 
         return implode(' ', array_map(
-            static fn (string $chunk): string => \sprintf('=?%s?B?%s?=', $charset, base64_encode($chunk)),
-            $chunks
+            static fn(string $chunk): string => \sprintf('=?%s?B?%s?=', $charset, base64_encode($chunk)),
+            $chunks,
         ));
     }
 
@@ -94,7 +94,7 @@ final class EncodedWordEncoder
         return self::replace(
             '/' . self::WORD . '(?:[ \t]+' . self::WORD . ')*/',
             $text,
-            self::encode(...)
+            self::encode(...),
         );
     }
 
@@ -128,7 +128,7 @@ final class EncodedWordEncoder
 
                 return self::encode(preg_replace('/\\\\(.)/s', '$1', $match[2]) ?? $token);
             },
-            $addresses
+            $addresses,
         ) ?? $addresses;
     }
 
@@ -139,8 +139,8 @@ final class EncodedWordEncoder
     {
         return preg_replace_callback(
             $pattern,
-            static fn (array $match): string => $encode($match[0]),
-            $text
+            static fn(array $match): string => $encode($match[0]),
+            $text,
         ) ?? $text;
     }
 }

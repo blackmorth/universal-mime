@@ -28,7 +28,7 @@ final class MsrpFraming
     public function __construct(StreamInterface $stream, string $transactionId)
     {
         $endLine = '/^-------' . preg_quote($transactionId, '/') . '([$+#])\r?\n?\z/';
-        $isEndLine = static fn (string $line): bool => preg_match($endLine, $line) === 1;
+        $isEndLine = static fn(string $line): bool => preg_match($endLine, $line) === 1;
 
         $this->headers = new RawHeaderBlock();
         while (!$this->headers->isComplete() && ($line = $stream->readLine()) !== null) {

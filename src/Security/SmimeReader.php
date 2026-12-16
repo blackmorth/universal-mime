@@ -88,7 +88,7 @@ final class SmimeReader
                 sigfile: $signature->path,
                 encoding: OPENSSL_ENCODING_DER,
             );
-            $readContent = static fn (): Part => $parts->content;
+            $readContent = static fn(): Part => $parts->content;
         } else {
             $envelope = new TemporaryFile($this->envelope($container));
             $signed = new TemporaryFile();
@@ -101,7 +101,7 @@ final class SmimeReader
                 content: $signed->path,
                 encoding: OPENSSL_ENCODING_DER,
             );
-            $readContent = fn (): Part => $this->mimeParser->parseEntity(new MemoryStream($signed->contents()));
+            $readContent = fn(): Part => $this->mimeParser->parseEntity(new MemoryStream($signed->contents()));
         }
 
         if (!$isValid) {

@@ -30,8 +30,7 @@ final class Message implements Entity
         public readonly array $parts = [],
         public readonly ?string $msrpFlag = null,
         public readonly ?HeaderBag $trailers = null,
-    ) {
-    }
+    ) {}
 
     private function defaultContentType(): string
     {
@@ -47,7 +46,7 @@ final class Message implements Entity
             $startLine,
             new HeaderBag([...$headers->headers(), ...$content->headers->headers()]),
             $content->children === [] ? $content->body : null,
-            $content->children
+            $content->children,
         );
     }
 
@@ -64,7 +63,7 @@ final class Message implements Entity
         return new Part(
             new HeaderBag(array_values(array_filter($this->headers->headers(), self::describesContent(...)))),
             $this->body ?? Body::fromString(''),
-            $this->parts
+            $this->parts,
         );
     }
 
@@ -73,7 +72,7 @@ final class Message implements Entity
      */
     public function withReplacedContent(Part $content): self
     {
-        $ownHeaders = array_filter($this->headers->headers(), static fn (Header $header): bool => !self::describesContent($header));
+        $ownHeaders = array_filter($this->headers->headers(), static fn(Header $header): bool => !self::describesContent($header));
 
         return self::withContent($this->startLine, new HeaderBag(array_values($ownHeaders)), $content);
     }

@@ -123,7 +123,7 @@ final class Http2Reader
             \ord($this->buffer[$offset + 3]),
             \ord($this->buffer[$offset + 4]),
             $this->uint32(substr($this->buffer, $offset + 5, 4)) & 0x7FFFFFFF,
-            substr($this->buffer, $offset + Http2Frame::HEADER_LENGTH, $length)
+            substr($this->buffer, $offset + Http2Frame::HEADER_LENGTH, $length),
         );
     }
 

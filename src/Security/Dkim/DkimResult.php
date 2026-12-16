@@ -22,8 +22,7 @@ final class DkimResult
         public readonly string $reason = '',
         public readonly array $signedHeaders = [],
         public readonly bool $isTest = false,
-    ) {
-    }
+    ) {}
 
     public function isValid(): bool
     {

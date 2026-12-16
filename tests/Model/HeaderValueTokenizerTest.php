@@ -12,7 +12,7 @@ final class HeaderValueTokenizerTest extends TestCase
     public function testSplitMainAndParametersWithQuotedSemicolon(): void
     {
         [$main, $params] = HeaderValueTokenizer::splitMainAndParameters(
-            'attachment; filename="report;v1.txt"; charset=utf-8'
+            'attachment; filename="report;v1.txt"; charset=utf-8',
         );
 
         $this->assertSame('attachment', $main);

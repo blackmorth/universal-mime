@@ -32,15 +32,14 @@ final class AuthenticationResults
     public function __construct(
         public readonly string $authservId,
         public readonly array $results,
-    ) {
-    }
+    ) {}
 
     /**
      * The results of DkimVerifier::verify(); without a signature, "dkim=none" (§2.7.1).
      */
     public static function ofDkim(string $authservId, DkimResult ...$results): self
     {
-        $dkim = array_map(static fn (DkimResult $result): AuthenticationResult => new AuthenticationResult(
+        $dkim = array_map(static fn(DkimResult $result): AuthenticationResult => new AuthenticationResult(
             'dkim',
             $result->status->value,
             $result->reason,

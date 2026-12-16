@@ -23,8 +23,7 @@ final class OutgoingMessage
         public readonly array $fields,
         public readonly string $body,
         public readonly array $trailers,
-    ) {
-    }
+    ) {}
 
     public static function of(Message $message, MessageWriter $writer, string $defaultScheme): self
     {
@@ -41,7 +40,7 @@ final class OutgoingMessage
         return new self(
             HttpFields::write($message, $headers, $defaultScheme),
             $entity->body,
-            $message->trailers === null ? [] : HttpFields::plain($message->trailers)
+            $message->trailers === null ? [] : HttpFields::plain($message->trailers),
         );
     }
 }

@@ -34,8 +34,8 @@ final class NotificationTest extends TestCase
         $this->assertSame('dns; mx.example.net', $status->headers->get('Reporting-MTA')?->value);
         $this->assertSame('Tue, 15 Dec 2026 09:58:00 +0100', $status->headers->get('Arrival-Date')?->value);
         $this->assertSame(['rfc822; inconnu@example.org', 'rfc822; lent@example.org'], array_map(
-            static fn ($r): ?string => $r->headers->get('Final-Recipient')?->value,
-            $status->parts
+            static fn($r): ?string => $r->headers->get('Final-Recipient')?->value,
+            $status->parts,
         ));
         $this->assertSame('smtp; 550 5.1.1 User unknown', $status->parts[0]->headers->get('Diagnostic-Code')?->value);
         $this->assertSame('dns; mx.example.org', $status->parts[0]->headers->get('Remote-MTA')?->value);

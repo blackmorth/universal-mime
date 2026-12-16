@@ -34,8 +34,7 @@ final class Header
     public function __construct(
         public readonly string $name,    // canonical name, ex: "Content-Type"
         public readonly string $value,   // unfolded, raw
-    ) {
-    }
+    ) {}
 
     public function lowerName(): string
     {

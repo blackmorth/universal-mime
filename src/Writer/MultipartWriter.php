@@ -20,8 +20,7 @@ final class MultipartWriter
     public function __construct(
         private readonly HeaderWriter $headerWriter,
         private readonly TransferEncoderRegistry $encoders,
-    ) {
-    }
+    ) {}
 
     /**
      * Assembles the parts into a multipart body. The boundary from the headers is kept,

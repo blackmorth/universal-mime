@@ -23,9 +23,9 @@ final class Base64StreamDecoderTest extends TestCase
 
     public function testDecodeWithCRLFAndWhitespace(): void
     {
-        $input =
-            "SGVsbG8g" . Line::CRLF .
-            "V29ybGQ=" . Line::CRLF;
+        $input
+            = "SGVsbG8g" . Line::CRLF
+            . "V29ybGQ=" . Line::CRLF;
 
         $decoder = new Base64StreamDecoder();
         $stream = new MemoryStream($input);

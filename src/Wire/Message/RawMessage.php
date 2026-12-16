@@ -15,8 +15,7 @@ final class RawMessage
     public function __construct(
         public readonly RawHeaderBlock $headers,
         public readonly MemoryStream $body,
-    ) {
-    }
+    ) {}
 
     /**
      * The exact octets of the entity, as received.

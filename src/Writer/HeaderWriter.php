@@ -28,9 +28,7 @@ final class HeaderWriter
     /** The longest word a folded 76-character line holds after the leading space. */
     private const FOLDABLE_WORD = 75;
 
-    public function __construct(private readonly HeaderCodec $codec = new HeaderCodec())
-    {
-    }
+    public function __construct(private readonly HeaderCodec $codec = new HeaderCodec()) {}
 
     /**
      * @param bool $allowsEscapedNul SIP only: "\" followed by a NUL octet is allowed inside

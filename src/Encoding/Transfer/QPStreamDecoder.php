@@ -11,7 +11,7 @@ use UniversalMime\Parser\Stream\StreamInterface;
 use UniversalMime\Parser\Stream\StreamReader;
 
 #[RFC([
-    ['2045', 'MIME Quoted-Printable Encoding (section 6.7)']
+    ['2045', 'MIME Quoted-Printable Encoding (section 6.7)'],
 ])]
 #[TransferEncoding('quoted-printable')]
 final class QPStreamDecoder implements TransferDecoderInterface

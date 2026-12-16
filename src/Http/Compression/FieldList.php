@@ -20,9 +20,7 @@ final class FieldList
 
     private int $size = 0;
 
-    public function __construct(private readonly int $maxSize)
-    {
-    }
+    public function __construct(private readonly int $maxSize) {}
 
     public function add(Header $field): void
     {

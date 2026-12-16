@@ -20,8 +20,7 @@ final class BodySummary
         public readonly string $mediaType,
         public readonly int $size,
         public readonly array $encodings,
-    ) {
-    }
+    ) {}
 
     public static function of(Body $body, Entity $entity): self
     {

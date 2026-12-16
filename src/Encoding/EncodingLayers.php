@@ -30,9 +30,7 @@ final class EncodingLayers
     /**
      * @param string[] $encodings from outermost to innermost, lowercase
      */
-    private function __construct(private readonly array $encodings)
-    {
-    }
+    private function __construct(private readonly array $encodings) {}
 
     /**
      * Content-Encoding applies to the content, Content-Transfer-Encoding on top of it.

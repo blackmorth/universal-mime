@@ -19,6 +19,5 @@ final class OpenedContent
     public function __construct(
         public readonly Part $content,
         public readonly array $signers = [],
-    ) {
-    }
+    ) {}
 }

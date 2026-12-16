@@ -20,6 +20,5 @@ final class ReceivedMessage
         public readonly int $streamId,
         public readonly Message $message,
         public readonly bool $isPromised = false,
-    ) {
-    }
+    ) {}
 }

@@ -52,7 +52,7 @@ final class SmimeEncrypter
             [],
             OPENSSL_CMS_BINARY,
             OPENSSL_ENCODING_DER,
-            OPENSSL_CIPHER_AES_256_CBC
+            OPENSSL_CIPHER_AES_256_CBC,
         );
         if (!$isEncrypted) {
             throw OpensslFailure::because('Chiffrement S/MIME impossible');
@@ -64,7 +64,7 @@ final class SmimeEncrypter
                 new Header('Content-Disposition', 'attachment; filename=smime.p7m'),
                 new Header('Content-Transfer-Encoding', 'base64'),
             ]),
-            Body::fromString($output->contents())
+            Body::fromString($output->contents()),
         ));
     }
 }

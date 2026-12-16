@@ -185,10 +185,10 @@ final class AddressListParser
     private function text(array $words): string
     {
         $text = implode('', array_map(
-            static fn (string $word): string => $word[0] === '"'
+            static fn(string $word): string => $word[0] === '"'
                 ? (preg_replace('/\\\\(.)/s', '$1', substr($word, 1, -1)) ?? $word)
                 : $word,
-            $words
+            $words,
         ));
 
         return trim(preg_replace('/[ \t]{2,}/', ' ', $text) ?? $text);

@@ -49,7 +49,7 @@ final class SignableContent
         return $this->message->withReplacedContent(new Part(
             new HeaderBag([new Header('Content-Type', $type->toHeaderValue())]),
             Body::fromString(''),
-            [$signed, $signature]
+            [$signed, $signature],
         ));
     }
 
@@ -62,7 +62,7 @@ final class SignableContent
             return new Part(
                 $part->headers->without('Content-Transfer-Encoding'),
                 $part->body,
-                array_map(self::toSevenBit(...), $part->children)
+                array_map(self::toSevenBit(...), $part->children),
             );
         }
 

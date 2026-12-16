@@ -28,8 +28,7 @@ final class PgpSigner
         private readonly string $key,
         #[\SensitiveParameter]
         private readonly string $passphrase = '',
-    ) {
-    }
+    ) {}
 
     /**
      * The message headers (Subject, From…) are not covered by the signature.
@@ -40,7 +39,7 @@ final class PgpSigner
         $result = $this->gpg->run(
             ['--local-user', $this->key, '--armor', '--detach-sign'],
             $content->bytes,
-            $this->passphrase
+            $this->passphrase,
         );
 
         $digestName = self::DIGEST_NAMES[$result->signatureHashAlgorithm() ?? 0] ?? null;
@@ -53,7 +52,7 @@ final class PgpSigner
                 new Header('Content-Type', 'application/pgp-signature; name=signature.asc'),
                 new Header('Content-Disposition', 'attachment; filename=signature.asc'),
             ]),
-            Body::fromString($result->armoredOutput())
+            Body::fromString($result->armoredOutput()),
         ), $digestName);
     }
 }

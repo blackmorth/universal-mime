@@ -22,6 +22,5 @@ final class MimeContext
     public function __construct(
         public array $mimeTypes,
         public int $priority = 0,
-    ) {
-    }
+    ) {}
 }

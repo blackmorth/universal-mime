@@ -79,7 +79,7 @@ final class MessageWriter
 
         return new WrittenEntity(
             $entity->headers,
-            EncodingLayers::ofContent($entity->headers)->encode($entity->body, $this->encoders)
+            EncodingLayers::ofContent($entity->headers)->encode($entity->body, $this->encoders),
         );
     }
 
@@ -140,7 +140,7 @@ final class MessageWriter
 
             return new WrittenEntity(
                 $headers->without('Content-Length'),
-                EncodingLayers::isChunked($headers) ? $this->chunk($body) : $body
+                EncodingLayers::isChunked($headers) ? $this->chunk($body) : $body,
             );
         }
 

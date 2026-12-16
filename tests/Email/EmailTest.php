@@ -28,12 +28,12 @@ final class EmailTest extends TestCase
                 ->date(new \DateTimeImmutable('2026-12-14 10:00:00 +0100'))
                 ->messageId('abc@example.com')
                 ->header('Auto-Submitted', 'auto-generated')
-                ->toMessage()
+                ->toMessage(),
         );
 
         $this->assertStringStartsWith(
             "Date: Mon, 14 Dec 2026 10:00:00 +0100\r\nMessage-ID: <abc@example.com>\r\nFrom: =?UTF-8?B?",
-            $raw
+            $raw,
         );
         $this->assertStringNotContainsStringIgnoringCase('bcc', $raw);
         $this->assertStringNotContainsString('secret', $raw);
@@ -52,7 +52,7 @@ final class EmailTest extends TestCase
         $this->assertSame('alice@example.com', $email->envelopeSender()->email);
         $this->assertSame(
             ['bob@example.com', 'BOB@example.com', 'carl@example.com'],
-            array_map(static fn (Address $address): string => $address->email, $email->recipients())
+            array_map(static fn(Address $address): string => $address->email, $email->recipients()),
         );
     }
 
@@ -94,19 +94,19 @@ final class EmailTest extends TestCase
         $this->assertSame('multipart/alternative(text/plain,text/html)', $this->structure($this->email()->text('a')->html('a')));
         $this->assertSame(
             'multipart/mixed(application/pdf)',
-            $this->structure($this->email()->attach(new AttachedFile('x', 'a.pdf')))
+            $this->structure($this->email()->attach(new AttachedFile('x', 'a.pdf'))),
         );
         $this->assertSame(
             'multipart/mixed(multipart/alternative(text/plain,multipart/related(text/html,image/png)),application/pdf)',
             $this->structure(
                 $this->email()->text('a')->html('a')
                     ->embed(new AttachedFile('x', 'a.png'))
-                    ->attach(new AttachedFile('x', 'a.pdf'))
-            )
+                    ->attach(new AttachedFile('x', 'a.pdf')),
+            ),
         );
         $this->assertSame(
             'multipart/mixed(text/plain,image/png)',
-            $this->structure($this->email()->text('a')->embed(new AttachedFile('x', 'a.png')))
+            $this->structure($this->email()->text('a')->embed(new AttachedFile('x', 'a.png'))),
         );
     }
 
@@ -116,7 +116,7 @@ final class EmailTest extends TestCase
             $this->email()
                 ->html('<img src="cid:a.png"><img src=\'cid:mon%20logo.png\'><img src="cid:mon logo.png"><a href="cid:a.png.jpg">')
                 ->embed(new AttachedFile('1', 'a.png'))
-                ->embed(new AttachedFile('2', 'mon logo.png'))
+                ->embed(new AttachedFile('2', 'mon logo.png')),
         );
 
         $this->assertSame('text/html', $message->contentType()->getParam('type')?->value);
@@ -125,7 +125,7 @@ final class EmailTest extends TestCase
         $secondId = trim($second->headers->get('Content-ID')->value ?? '', '<>');
         $this->assertSame(
             "<img src=\"cid:{$firstId}\"><img src='cid:{$secondId}'><img src=\"cid:{$secondId}\"><a href=\"cid:a.png.jpg\">",
-            $html->textContents()
+            $html->textContents(),
         );
         $this->assertSame('inline', $first->headers->contentDisposition()?->type());
     }
