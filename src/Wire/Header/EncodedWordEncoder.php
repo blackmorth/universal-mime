@@ -108,28 +108,62 @@ final class EncodedWordEncoder
         // would also split on a vertical tab and leave an encoded-word glued to it.
         // A quote never closed opens a quoted-string up to the end, kept as is:
         // encoding it without its quote would change how names split on rereading.
-        return preg_replace_callback(
+        preg_match_all(
             '/([^ \t\r\n<>(),;:"]*+)"((?:[^"\\\\]++|\\\\.)*+)("|$)([^ \t\r\n<>(),;:"]*+)|[^ \t\r\n<>(),;:"]++(?:[ \t]++[^ \t\r\n<>(),;:"]++)*+/s',
-            static function (array $match): string {
-                $token = $match[0];
-                if (!Octets::hasEightBit($token) || ($token[0] !== '"' && str_contains($token, '@'))) {
-                    return $token;
-                }
-                // A display name is encoded whole, quoted or not: both forms
-                // denote the same name and must be written the same way (stable rewrite).
-                if (\count($match) === 1) {
-                    return self::encode($token);
-                }
-                // Followed by a domain ("x"@d) or glued to a word (y"x", "x"y), an encoded word would no
-                // longer be a whole word (RFC 2047 §5): it is left as is.
-                if ($match[1] !== '' || $match[3] === '' || $match[4] !== '') {
-                    return $token;
-                }
-
-                return self::encode(preg_replace('/\\\\(.)/s', '$1', $match[2]) ?? $token);
-            },
             $addresses,
-        ) ?? $addresses;
+            $matches,
+            PREG_SET_ORDER | PREG_OFFSET_CAPTURE,
+        );
+
+        // Pieces of one name to encode, separated only by blanks, are encoded together: the decoder
+        // drops the blanks between two encoded-words, so encoding them apart would lose them.
+        $written = '';
+        $end = 0;
+        $pending = null;
+        foreach ($matches as $match) {
+            [$token, $offset] = $match[0];
+            $gap = substr($addresses, $end, $offset - $end);
+            $text = self::displayText(array_map(static fn(array $group): string => $group[0], $match));
+            if ($text !== null && $pending !== null && strspn($gap, " \t") === \strlen($gap)) {
+                $pending .= $gap . $text;
+            } else {
+                $written .= ($pending === null ? '' : self::encode($pending)) . $gap;
+                $pending = $text;
+                if ($text === null) {
+                    $written .= $token;
+                }
+            }
+            $end = $offset + \strlen($token);
+        }
+
+        return $written . ($pending === null ? '' : self::encode($pending)) . substr($addresses, $end);
+    }
+
+    /**
+     * The text of a display-name piece to encode, null to keep the piece as is.
+     *
+     * @param array<int|string, string> $match a whole quoted-string with what is glued to it, or a run of atoms
+     */
+    private static function displayText(array $match): ?string
+    {
+        $token = $match[0];
+        if (!Octets::hasEightBit($token) || ($token[0] !== '"' && str_contains($token, '@'))) {
+            return null;
+        }
+
+        // A display name is encoded whole, quoted or not: both forms
+        // denote the same name and must be written the same way (stable rewrite).
+        if (\count($match) === 1) {
+            return $token;
+        }
+
+        // Followed by a domain ("x"@d) or glued to a word (y"x", "x"y), an encoded word would no
+        // longer be a whole word (RFC 2047 §5): it is left as is.
+        if ($match[1] !== '' || $match[3] === '' || $match[4] !== '') {
+            return null;
+        }
+
+        return preg_replace('/\\\\(.)/s', '$1', $match[2]) ?? $token;
     }
 
     /**

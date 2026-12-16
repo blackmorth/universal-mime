@@ -78,6 +78,8 @@ final class EncodedWordEncoderTest extends TestCase
             'unquoted name' => ["From: Manal A\x89ccount <m@example.com>"],
             'quote never closed' => ["From: \"\xECJoe Qbl. Publ"],
             'encoded word followed by a dot' => ['To: Sm, =?unknown-8bit?B?SGVsbG/x?=.'],
+            'atom then quoted-string' => ["From:\xFF \"Joe Q. Pu\xD6blic\" <j@example.com>"],
+            'quoted-string then atom' => ["Cc: \"Giant; \\\"Big\\\" Bo\xAFx\" \xEE<s@example.net>"],
             'quoted-string glued to what follows' => ["To: \"Gi\xE9nt\"rtsp://example.com"],
             'unclosed quote after a name' => ["Reply-To: k \"\xE6Mary Smith"],
             'encoded word ending with a space' => ['Subject: =?UTF-8?Q?Ejemplo_pr=C3=A1ctico_de_mensaje_?='],
