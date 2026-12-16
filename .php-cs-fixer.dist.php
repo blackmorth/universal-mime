@@ -12,4 +12,4 @@ return (new Config())
         // Without "\", PHP cannot replace these functions (strlen, in_array…) with their fast opcode.
         'native_function_invocation' => ['include' => ['@compiler_optimized'], 'scope' => 'namespaced', 'strict' => true],
     ])
-    ->setFinder(Finder::create()->in([__DIR__ . '/src', __DIR__ . '/tests']));
+    ->setFinder(Finder::create()->in([__DIR__ . '/src', __DIR__ . '/tests', __DIR__ . '/tools', __DIR__ . '/benchmarks']));

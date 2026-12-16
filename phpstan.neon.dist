@@ -3,4 +3,6 @@ parameters:
   paths:
     - src
     - tests
+    - tools
+    - benchmarks
   level: max

@@ -14,10 +14,10 @@ $lines = file($source, FILE_IGNORE_NEW_LINES) ?: exit("Cannot read: {$source}\n"
 $byExtension = [];
 foreach ($lines as $line) {
     $fields = preg_split('/\s+/', trim($line)) ?: [];
-    if (\count($fields) < 2 || $fields[0][0] === '#' || str_starts_with($fields[0], 'multipart/')) {
+    if (count($fields) < 2 || $fields[0][0] === '#' || str_starts_with($fields[0], 'multipart/')) {
         continue;
     }
-    foreach (\array_slice($fields, 1) as $extension) {
+    foreach (array_slice($fields, 1) as $extension) {
         $byExtension[strtolower($extension)] ??= strtolower($fields[0]);
     }
 }
@@ -48,4 +48,4 @@ final class MediaTypes
 }
 
 PHP);
-echo \count($byExtension), " extensions\n";
+echo count($byExtension), " extensions\n";
