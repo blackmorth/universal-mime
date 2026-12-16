@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Mhtml;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Email\AttachmentSource;
 use UniversalMime\Exception\ParseException;
@@ -11,7 +12,6 @@ use UniversalMime\Model\Body;
 use UniversalMime\Model\ContentType;
 use UniversalMime\Model\Header;
 use UniversalMime\Model\HeaderBag;
-use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
 
 /**
@@ -38,9 +38,9 @@ final class RelatedDocument
         $this->base = self::baseOf($related, $retrievalUri ?? self::FALLBACK_BASE);
     }
 
-    public static function from(Message|Part $entity, ?string $retrievalUri = null): self
+    public static function from(Entity $entity, ?string $retrievalUri = null): self
     {
-        $part = $entity instanceof Message ? $entity->content() : $entity;
+        $part = $entity->content();
         if ($part->contentType()->mime() !== 'multipart/related') {
             throw new ParseException('Un document MHTML est un multipart/related.');
         }

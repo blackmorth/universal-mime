@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Visitor;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Model\Body;
 use UniversalMime\Model\Header;
 use UniversalMime\Model\Message;
@@ -39,7 +40,7 @@ abstract class AbstractMessageVisitor implements MessageVisitor
     {
     }
 
-    public function visitBody(Body $body, Message|Part $entity): void
+    public function visitBody(Body $body, Entity $entity): void
     {
     }
 

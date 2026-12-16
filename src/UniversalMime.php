@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace UniversalMime;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Encoding\Transfer\TransferEncodingRegistry;
 use UniversalMime\Exception\ParseException;
 use UniversalMime\Exception\WriteException;
 use UniversalMime\Model\CpimMessage;
 use UniversalMime\Model\Message;
-use UniversalMime\Model\Part;
 use UniversalMime\Parser\HeaderParser;
 use UniversalMime\Parser\MessageStreamParser;
 use UniversalMime\Parser\MimeParser;
@@ -46,9 +46,9 @@ final class UniversalMime
      *
      * @throws WriteException si un header ne peut pas être écrit sans danger
      */
-    public static function write(Message|Part $entity): string
+    public static function write(Entity $entity): string
     {
-        return $entity instanceof Part ? (new MessageWriter())->writePart($entity) : (new MessageWriter())->write($entity);
+        return $entity instanceof Message ? (new MessageWriter())->write($entity) : (new MessageWriter())->writePart($entity->content());
     }
 
     /**
@@ -69,7 +69,7 @@ final class UniversalMime
      *
      * @throws ParseException
      */
-    public static function open(Part|Message $container): Message|CpimMessage|null
+    public static function open(Entity $container): Message|CpimMessage|null
     {
         return ParserFactory::embedded()->open($container);
     }

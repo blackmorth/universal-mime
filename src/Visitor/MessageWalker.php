@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Visitor;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Exception\ParseException;
 use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
@@ -39,10 +40,7 @@ final class MessageWalker
         if ($message->startLine !== null) {
             $visitor->visitStartLine($message->startLine);
         }
-        foreach ($message->headers as $header) {
-            $visitor->visitHeader($header);
-        }
-        $this->content($message, $message->parts, $visitor, $depth);
+        $this->entity($message, $visitor, $depth);
         foreach ($message->trailers ?? [] as $trailer) {
             $visitor->visitTrailer($trailer);
         }
@@ -52,21 +50,21 @@ final class MessageWalker
     private function part(Part $part, MessageVisitor $visitor, int $depth): void
     {
         $visitor->enterPart($part);
-        foreach ($part->headers as $header) {
-            $visitor->visitHeader($header);
-        }
-        $this->content($part, $part->children, $visitor, $depth);
+        $this->entity($part, $visitor, $depth);
         $visitor->leavePart($part);
     }
 
-    /**
-     * @param Part[] $children
-     */
-    private function content(Message|Part $entity, array $children, MessageVisitor $visitor, int $depth): void
+    /** Ce qu'un message et une partie ont en commun : headers, puis parties ou corps. */
+    private function entity(Entity $entity, MessageVisitor $visitor, int $depth): void
     {
+        foreach ($entity->headers() as $header) {
+            $visitor->visitHeader($header);
+        }
+        $children = $entity->bodyParts();
         if ($depth >= self::MAX_DEPTH || $children === []) {
-            if ($entity->body !== null) {
-                $visitor->visitBody($entity->body, $entity);
+            $body = $entity->body();
+            if ($body !== null) {
+                $visitor->visitBody($body, $entity);
             }
             $embedded = $depth < self::MAX_DEPTH ? $this->embedded($entity) : null;
             if ($embedded !== null) {
@@ -80,7 +78,7 @@ final class MessageWalker
         }
     }
 
-    private function embedded(Message|Part $entity): ?Message
+    private function embedded(Entity $entity): ?Message
     {
         if (!$this->openEmbedded) {
             return null;

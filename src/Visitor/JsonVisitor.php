@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Visitor;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Model\Body;
 use UniversalMime\Model\Header;
 use UniversalMime\Model\Message;
@@ -58,7 +59,7 @@ final class JsonVisitor extends AbstractMessageVisitor
         $this->current()->trailers[] = ['name' => $trailer->name, 'value' => $trailer->value];
     }
 
-    public function visitBody(Body $body, Message|Part $entity): void
+    public function visitBody(Body $body, Entity $entity): void
     {
         $summary = BodySummary::of($body, $entity);
         $node = ['size' => $summary->size, 'encodings' => $summary->encodings];

@@ -16,7 +16,7 @@ use UniversalMime\Attributes\RFC;
     ['2045', 'MIME Message Format'],
     ['2046', 'Media Types (Multipart Structure)'],
 ])]
-final class Part
+final class Part implements Entity
 {
     use HasContent;
 
@@ -36,6 +36,16 @@ final class Part
         public readonly ?string $raw = null,
         private readonly string $defaultType = 'text/plain; charset=us-ascii',
     ) {
+    }
+
+    public function bodyParts(): array
+    {
+        return $this->children;
+    }
+
+    public function content(): Part
+    {
+        return $this;
     }
 
     private function defaultContentType(): string

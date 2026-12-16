@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace UniversalMime\Visitor;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Model\Body;
-use UniversalMime\Model\Message;
-use UniversalMime\Model\Part;
 
 /**
  * Ce que les visiteurs montrent d'un corps : type, taille décodée et encodages appliqués
@@ -24,11 +23,11 @@ final class BodySummary
     ) {
     }
 
-    public static function of(Body $body, Message|Part $entity): self
+    public static function of(Body $body, Entity $entity): self
     {
         $encodings = [];
         foreach (['Content-Transfer-Encoding', 'Content-Encoding', 'Transfer-Encoding'] as $name) {
-            foreach ($entity->headers->all($name) as $header) {
+            foreach ($entity->headers()->all($name) as $header) {
                 array_push($encodings, ...array_map(trim(...), explode(',', strtolower($header->value))));
             }
         }

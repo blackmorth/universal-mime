@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Visitor;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Model\Body;
 use UniversalMime\Model\Header;
 use UniversalMime\Model\Message;
@@ -46,7 +47,7 @@ final class DebugVisitor extends AbstractMessageVisitor
         $this->line("trailer {$trailer->name}: {$trailer->value}");
     }
 
-    public function visitBody(Body $body, Message|Part $entity): void
+    public function visitBody(Body $body, Entity $entity): void
     {
         $this->line('corps : ' . BodySummary::of($body, $entity)->describe());
     }

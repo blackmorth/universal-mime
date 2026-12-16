@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Visitor;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Model\Body;
 use UniversalMime\Model\Header;
 use UniversalMime\Model\Message;
@@ -34,9 +35,9 @@ interface MessageVisitor
     /**
      * Le corps décodé d'un message ou d'une partie sans sous-parties.
      *
-     * @param Message|Part $entity ce qui porte le corps, et les headers qui le décrivent
+     * @param Entity $entity ce qui porte le corps, et les headers qui le décrivent
      */
-    public function visitBody(Body $body, Message|Part $entity): void;
+    public function visitBody(Body $body, Entity $entity): void;
 
     /** Un trailer HTTP/2 ou HTTP/3, après le corps. */
     public function visitTrailer(Header $trailer): void;

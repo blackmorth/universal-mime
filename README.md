@@ -61,6 +61,10 @@ $message = UniversalMime::parse($stream);
 La fin du message vient de `Content-Length`, de `Transfer-Encoding: chunked`, ou de la ligne de fin en MSRP.
 Lire le corps en entier avant d'analyser le message suivant.
 
+`Message` et `Part` implémentent `Entity` (l'entité MIME de la RFC 2045) : `headers()`, `body()`,
+`bodyParts()`, `content()`, `contentType()`. Ce qui lit un contenu (signatures, MHTML, messages joints,
+visiteurs) accepte l'un comme l'autre.
+
 ## Écrire
 
 ```php
