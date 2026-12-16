@@ -7,8 +7,8 @@ namespace UniversalMime\Security\Dkim;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Met le texte dans la forme signée. "simple" ne tolère presque aucun changement en
- * chemin, "relaxed" ignore les espaces et les replis.
+ * Puts the text in its signed form. "simple" tolerates almost no change on the
+ * way, "relaxed" ignores spaces and folding.
  *
  * @internal
  */
@@ -21,7 +21,7 @@ enum Canonicalization: string
     case Relaxed = 'relaxed';
 
     /**
-     * @param string $field header complet, sans son CRLF final
+     * @param string $field complete header, without its final CRLF
      */
     public function header(string $field): string
     {
@@ -39,17 +39,17 @@ enum Canonicalization: string
     {
         if ($this === self::Relaxed) {
             $body = preg_replace(['/(?<![ \t])[ \t]++(?=\r\n|\z)/', '/[ \t]++/'], ['', ' '], $body)
-                ?? throw new \RuntimeException('Corps impossible à normaliser.');
+                ?? throw new \RuntimeException('Cannot canonicalise the body.');
         }
 
-        // Les lignes vides finales ne comptent pas.
+        // Trailing empty lines do not count.
         $end = \strlen($body);
         while ($end >= 2 && $body[$end - 1] === "\n" && $body[$end - 2] === "\r") {
             $end -= 2;
         }
         $body = substr($body, 0, $end);
 
-        // §3.4.3 et §3.4.4 : un corps vide vaut un CRLF en "simple", et rien en "relaxed".
+        // §3.4.3 and §3.4.4: an empty body is a CRLF in "simple", and nothing in "relaxed".
         return $body === '' && $this === self::Relaxed ? '' : $body . "\r\n";
     }
 }

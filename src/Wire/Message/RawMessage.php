@@ -8,7 +8,7 @@ use UniversalMime\Parser\Stream\MemoryStream;
 use UniversalMime\Wire\Header\RawHeaderBlock;
 
 /**
- * Une entité MIME découpée mais pas interprétée : headers bruts et corps encore encodé.
+ * A MIME entity split but not interpreted: raw headers and still-encoded body.
  */
 final class RawMessage
 {
@@ -19,7 +19,7 @@ final class RawMessage
     }
 
     /**
-     * Les octets exacts de l'entité, tels que reçus.
+     * The exact octets of the entity, as received.
      */
     public function bytes(): string
     {

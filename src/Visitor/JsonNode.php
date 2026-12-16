@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace UniversalMime\Visitor;
 
 /**
- * Un message ou une partie en cours de construction par JsonVisitor.
+ * A message or part being built by JsonVisitor.
  *
  * @internal
  */

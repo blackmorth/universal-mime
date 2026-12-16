@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace UniversalMime\Parser\Stream;
 
 /**
- * Lecture par lignes et pushback au-dessus d'une source bornée.
+ * Line reading and pushback on top of a bounded source.
  *
- * Déléguer readLine() au flux sous-jacent chercherait un "\n" au-delà de la borne : sur
- * une socket keep-alive, cela bloque en attendant le message suivant. Le bloc lu est
- * parcouru par décalage, car le recopier à chaque ligne coûtait plus que l'analyse.
+ * Delegating readLine() to the underlying stream would look for a "\n" beyond the bound: on
+ * a keep-alive socket, that blocks waiting for the next message. The block read is
+ * walked by offset, since copying it on each line cost more than the parsing.
  */
 trait BuffersReads
 {
@@ -17,7 +17,7 @@ trait BuffersReads
     private int $offset = 0;
 
     /**
-     * Lit la source sans dépasser la borne. Null quand elle est épuisée.
+     * Reads the source without going past the bound. Null when exhausted.
      */
     abstract private function readSource(int $length): ?string;
 

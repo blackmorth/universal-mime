@@ -17,10 +17,10 @@ final class IdentityStreamDecoderTest extends TestCase
 
         $decoded = $decoder->decode($stream);
 
-        // Même instance
+        // Same instance
         $this->assertSame($stream, $decoded);
 
-        // Et même contenu
+        // And same content
         $decoded->rewind();
         $this->assertSame("Hello World", $decoded->read(999));
     }

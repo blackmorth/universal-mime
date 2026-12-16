@@ -20,8 +20,8 @@ final class ContentType
     public function __construct(
         public readonly string $type,          // "application"
         public readonly string $subtype,       // "json"
-        public readonly ?string $suffix = null, // "xml" si "application/soap+xml"
-        public readonly array $parameters = [] // param. MIME normaux ou étendus
+        public readonly ?string $suffix = null, // "xml" for "application/soap+xml"
+        public readonly array $parameters = [] // regular or extended MIME parameters
     ) {
     }
 
@@ -71,7 +71,7 @@ final class ContentType
 
             $plus = strrpos($subtypePart, '+');
             if ($plus !== false) {
-                // RFC 6838 §4.2.8 : le suffixe suit le dernier "+"
+                // RFC 6838 §4.2.8: the suffix follows the last "+"
                 $subtype = substr($subtypePart, 0, $plus);
                 $suffix = substr($subtypePart, $plus + 1);
             } else {
@@ -90,7 +90,7 @@ final class ContentType
     }
 
     /**
-     * La boundary d'un multipart, null si elle manque ou est vide.
+     * The boundary of a multipart, null if missing or empty.
      */
     public function boundary(): ?string
     {
@@ -110,7 +110,7 @@ final class ContentType
     }
 
     /**
-     * @param bool $continuations voir Parameter::toHeaderString()
+     * @param bool $continuations see Parameter::toHeaderString()
      */
     public function toHeaderValue(bool $continuations = false): string
     {

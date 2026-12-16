@@ -7,12 +7,12 @@ namespace UniversalMime\Model;
 use UniversalMime\Attributes\Protocol;
 
 /**
- * Représente une ligne de démarrage générique (HTTP/SIP/RTSP…)
- * Peut représenter :
- *   - Request :   "INVITE sip:user@domain SIP/2.0"
- *   - Response :  "SIP/2.0 200 OK"
+ * A generic start line (HTTP/SIP/RTSP…).
+ * Can represent:
+ *   - Request:   "INVITE sip:user@domain SIP/2.0"
+ *   - Response:  "SIP/2.0 200 OK"
  *
- * $protocol est null quand la ligne n'a pas été reconnue.
+ * $protocol is null when the line was not recognised.
  */
 #[Protocol(['HTTP', 'SIP'])]
 final class StartLine
@@ -22,12 +22,12 @@ final class StartLine
         public readonly string $type = 'unknown',
         public readonly ?string $protocol = null,     // "HTTP", "SIP", "RTSP", "MSRP"
         public readonly ?string $version = null,      // "1.1"
-        public readonly ?string $method = null,       // requête seulement
-        public readonly ?string $target = null,       // requête seulement
-        public readonly ?int $statusCode = null,      // réponse seulement
-        public readonly ?string $reasonPhrase = null, // réponse seulement
-        public readonly ?string $transactionId = null, // MSRP seulement
-        public readonly ?string $scheme = null,       // requête HTTP/2 ou HTTP/3 : "https"
+        public readonly ?string $method = null,       // request only
+        public readonly ?string $target = null,       // request only
+        public readonly ?int $statusCode = null,      // response only
+        public readonly ?string $reasonPhrase = null, // response only
+        public readonly ?string $transactionId = null, // MSRP only
+        public readonly ?string $scheme = null,       // HTTP/2 or HTTP/3 request: "https"
     ) {
     }
 

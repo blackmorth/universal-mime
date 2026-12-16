@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use UniversalMime\UniversalMime;
 
-/** RFC 7303 §3.2 : BOM, puis charset, puis déclaration d'encodage, sinon UTF-8. */
+/** RFC 7303 §3.2: BOM, then charset, then encoding declaration, otherwise UTF-8. */
 final class XmlTextTest extends TestCase
 {
     /**
@@ -16,11 +16,11 @@ final class XmlTextTest extends TestCase
      */
     public static function documents(): iterable
     {
-        yield 'déclaration seule' => ['application/xml', "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><a>\xE9</a>", '<?xml version="1.0" encoding="UTF-8"?><a>é</a>'];
-        yield 'charset avant la déclaration' => ['text/xml; charset=windows-1252', "<?xml version='1.0' encoding='utf-8'?><a>\x80</a>", "<?xml version='1.0' encoding='UTF-8'?><a>€</a>"];
-        yield 'BOM UTF-16 avant le charset' => ['application/soap+xml; charset=iso-8859-1', "\xFF\xFE" . mb_convert_encoding('<a>é</a>', 'UTF-16LE', 'UTF-8'), '<a>é</a>'];
-        yield 'BOM UTF-8 retirée' => ['application/xml', "\xEF\xBB\xBF<a>é</a>", '<a>é</a>'];
-        yield 'rien : UTF-8' => ['application/atom+xml', '<a>é</a>', '<a>é</a>'];
+        yield 'declaration only' => ['application/xml', "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><a>\xE9</a>", '<?xml version="1.0" encoding="UTF-8"?><a>é</a>'];
+        yield 'charset before the declaration' => ['text/xml; charset=windows-1252', "<?xml version='1.0' encoding='utf-8'?><a>\x80</a>", "<?xml version='1.0' encoding='UTF-8'?><a>€</a>"];
+        yield 'UTF-16 BOM before the charset' => ['application/soap+xml; charset=iso-8859-1', "\xFF\xFE" . mb_convert_encoding('<a>é</a>', 'UTF-16LE', 'UTF-8'), '<a>é</a>'];
+        yield 'UTF-8 BOM removed' => ['application/xml', "\xEF\xBB\xBF<a>é</a>", '<a>é</a>'];
+        yield 'nothing: UTF-8' => ['application/atom+xml', '<a>é</a>', '<a>é</a>'];
     }
 
     #[DataProvider('documents')]

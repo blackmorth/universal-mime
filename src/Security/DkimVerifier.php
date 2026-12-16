@@ -17,7 +17,7 @@ use UniversalMime\Security\Dkim\TagList;
 use UniversalMime\Security\Dkim\TxtRecordResolver;
 
 /**
- * Vérifie les signatures DKIM d'un email reçu. La clé publique est lue dans le DNS.
+ * Verifies the DKIM signatures of a received email. The public key is read from DNS.
  */
 #[RFC([
     ['6376', 'DomainKeys Identified Mail (DKIM) Signatures (Verifier Actions, section 6)'],
@@ -26,16 +26,16 @@ use UniversalMime\Security\Dkim\TxtRecordResolver;
 ])]
 final class DkimVerifier
 {
-    /** Au-delà, un email servirait surtout à faire travailler le vérificateur et le DNS. */
+    /** Beyond this, an email would mostly serve to keep the verifier and DNS busy. */
     private const MAX_SIGNATURES = 10;
 
-    /** Clés gardées : un lot d'emails vient de quelques domaines, mais la mémoire reste bornée. */
+    /** Kept keys: a batch of emails comes from a few domains, but memory stays bounded. */
     private const MAX_CACHED_KEYS = 100;
 
-    /** @var array<string, DkimPublicKey> par enregistrement TXT : une clé changée est relue */
+    /** @var array<string, DkimPublicKey> by TXT record: a changed key is read again */
     private array $keys = [];
 
-    /** Un second exemplaire, non signé, serait peut-être celui que le lecteur affiche. */
+    /** A second, unsigned copy might be the one the reader displays. */
     private const UNIQUE_HEADERS = ['from', 'sender', 'reply-to', 'to', 'cc', 'subject', 'date', 'message-id', 'content-type'];
 
     public function __construct(private readonly TxtRecordResolver $resolver = new SystemTxtRecordResolver())
@@ -46,19 +46,19 @@ final class DkimVerifier
     }
 
     /**
-     * @param string $email email tel que reçu, octet pour octet : lu puis réécrit, il ne serait
-     *                      plus identique
-     * @param ?\DateTimeInterface $now date de réception, pour juger de l'expiration
-     * @return list<DkimResult> un par signature ; vide si l'email n'est pas signé
+     * @param string $email email as received, octet for octet: read then rewritten, it would no
+     *                      longer be identical
+     * @param ?\DateTimeInterface $now reception date, to judge expiry
+     * @return list<DkimResult> one per signature; empty if the email is not signed
      */
     public function verify(string $email, ?\DateTimeInterface $now = null): array
     {
-        // Les serveurs Unix rangent souvent les emails en LF seul, alors qu'ils ont circulé en CRLF.
+        // Unix servers often store emails with bare LF, although they travelled with CRLF.
         if (!str_contains($email, "\r\n")) {
             $email = str_replace("\n", "\r\n", $email);
         }
 
-        // Ligne d'enveloppe du format mbox (RFC 4155), ajoutée au rangement : elle n'est pas un header.
+        // mbox envelope line (RFC 4155), added when stored: it is not a header.
         $email = preg_replace('/\AFrom [^\r\n]*+\r\n/', '', $email) ?? $email;
 
         $signedEmail = new SignedEmail($email);
@@ -76,19 +76,19 @@ final class DkimVerifier
         $domain = strtolower($tags?->compact('d') ?? '');
         $selector = $tags?->compact('s') ?? '';
         if ($tags === null) {
-            return new DkimResult(DkimStatus::PermanentError, $domain, $selector, 'Signature mal formée.');
+            return new DkimResult(DkimStatus::PermanentError, $domain, $selector, 'Malformed signature.');
         }
 
         $key = null;
         try {
             if (!$email->hasValidHeaders) {
-                throw new DkimRejection(DkimStatus::PermanentError, 'Les headers de l\'email sont mal formés.');
+                throw new DkimRejection(DkimStatus::PermanentError, 'The email headers are malformed.');
             }
             $signature = DkimSignature::parse($field, $tags);
             if ($signature->expiration !== null && $signature->expiration < $time) {
-                throw new DkimRejection(DkimStatus::PermanentError, 'Signature expirée.');
+                throw new DkimRejection(DkimStatus::PermanentError, 'Expired signature.');
             }
-            // Avant d'interroger le DNS : un corps modifié suffit à conclure.
+            // Before querying DNS: a modified body is enough to conclude.
             $this->checkBody($signature, $email);
             $key = $this->publicKey($signature);
             $this->checkSignature($signature, $key, $email);
@@ -114,13 +114,13 @@ final class DkimVerifier
         $body = $signature->bodyForm->body($email->body);
         if ($signature->bodyLength !== null) {
             if ($signature->bodyLength > \strlen($body)) {
-                throw new DkimRejection(DkimStatus::Fail, 'Le corps est plus court que la partie signée.');
+                throw new DkimRejection(DkimStatus::Fail, 'The body is shorter than the signed part.');
             }
             $body = substr($body, 0, $signature->bodyLength);
         }
 
         if (!hash_equals($signature->bodyHash, hash('sha256', $body, true))) {
-            throw new DkimRejection(DkimStatus::Fail, 'Le corps a été modifié.');
+            throw new DkimRejection(DkimStatus::Fail, 'The body was modified.');
         }
     }
 
@@ -131,10 +131,10 @@ final class DkimVerifier
     {
         $records = $this->resolver->txtRecords("{$signature->selector}._domainkey.{$signature->domain}");
         if ($records === null) {
-            throw new DkimRejection(DkimStatus::TemporaryError, 'Le DNS ne répond pas.');
+            throw new DkimRejection(DkimStatus::TemporaryError, 'DNS does not answer.');
         }
         if ($records === []) {
-            throw new DkimRejection(DkimStatus::PermanentError, 'Aucune clé publiée.');
+            throw new DkimRejection(DkimStatus::PermanentError, 'No published key.');
         }
 
         $key = $this->keys[$records[0]] ??= DkimPublicKey::fromRecord($records[0]);
@@ -142,7 +142,7 @@ final class DkimVerifier
             array_shift($this->keys);
         }
         if ($key->isStrict && $signature->identityDomain !== $signature->domain) {
-            throw new DkimRejection(DkimStatus::PermanentError, 'La clé ne vaut pas pour les sous-domaines.');
+            throw new DkimRejection(DkimStatus::PermanentError, 'The key is not valid for subdomains.');
         }
 
         return $key;
@@ -154,26 +154,26 @@ final class DkimVerifier
     private function checkSignature(DkimSignature $signature, DkimPublicKey $key, SignedEmail $email): void
     {
         if (!$key->verifies($signature->keyType, $signature->signedText($email), $signature->signature)) {
-            throw new DkimRejection(DkimStatus::Fail, 'Les headers ont été modifiés, ou la signature est fausse.');
+            throw new DkimRejection(DkimStatus::Fail, 'The headers were modified, or the signature is wrong.');
         }
     }
 
     /**
-     * RFC 6376 §8.2 et §8.15 : une signature juste peut laisser place à du contenu ajouté.
+     * RFC 6376 §8.2 and §8.15: a correct signature may leave room for added content.
      *
      * @throws DkimRejection
      */
     private function checkCoverage(DkimSignature $signature, SignedEmail $email): void
     {
         if ($signature->bodyLength !== null && $signature->bodyLength < \strlen($signature->bodyForm->body($email->body))) {
-            throw new DkimRejection(DkimStatus::Policy, 'La fin du corps n\'est pas signée.');
+            throw new DkimRejection(DkimStatus::Policy, 'The end of the body is not signed.');
         }
 
         $signedCounts = array_count_values($signature->signedHeaders);
         foreach (self::UNIQUE_HEADERS as $name) {
             $count = \count($email->fields($name));
             if ($count > 1 && $count > ($signedCounts[$name] ?? 0)) {
-                throw new DkimRejection(DkimStatus::Policy, "Plusieurs headers {$name}, dont un non signé.");
+                throw new DkimRejection(DkimStatus::Policy, "Several {$name} headers, one of them unsigned.");
             }
         }
     }

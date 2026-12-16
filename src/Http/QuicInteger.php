@@ -7,7 +7,7 @@ namespace UniversalMime\Http;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Entier de 1, 2, 4 ou 8 octets ; les deux premiers bits donnent la taille.
+ * Integer of 1, 2, 4 or 8 octets; the first two bits give the size.
  *
  * @internal
  */
@@ -17,7 +17,7 @@ use UniversalMime\Attributes\RFC;
 final class QuicInteger
 {
     /**
-     * @return ?array{int, int} valeur et nombre d'octets lus, ou null s'il en manque
+     * @return ?array{int, int} value and number of octets read, or null if some are missing
      */
     public static function read(string $bytes, int $offset): ?array
     {

@@ -10,7 +10,7 @@ use UniversalMime\Encoding\Transfer\TransferEncodingRegistry;
 final class ParserFactory
 {
     /**
-     * @param ?TransferDecoderProvider $decoders pour ajouter des encodages (brotli, zstd…)
+     * @param ?TransferDecoderProvider $decoders to add encodings (brotli, zstd…)
      */
     public static function message(?TransferDecoderProvider $decoders = null): MessageStreamParser
     {

@@ -12,7 +12,7 @@ use UniversalMime\Attributes\RFC;
 final class BoundaryGenerator
 {
     /**
-     * Uniquement des caractères de token : des piles SIP lisent mal une boundary entre guillemets.
+     * Token characters only: some SIP stacks misread a quoted boundary.
      */
     public static function generate(): string
     {

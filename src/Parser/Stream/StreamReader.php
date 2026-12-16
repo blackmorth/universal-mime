@@ -9,7 +9,7 @@ final class StreamReader
     private const BLOCK_SIZE = 65536;
 
     /**
-     * Lit le flux depuis sa position courante jusqu'à la fin.
+     * Reads the stream from its current position to the end.
      */
     public static function readAll(StreamInterface $stream): string
     {
@@ -17,8 +17,8 @@ final class StreamReader
             return $stream->readRemaining();
         }
 
-        // Blocs joints à la fin : allonger une chaîne de centaines de Mo bloc par bloc la
-        // recopie à chaque agrandissement.
+        // Blocks joined at the end: growing a string of hundreds of MB block by block
+        // copies it on every growth.
         $blocks = [];
         while (!$stream->eof()) {
             $block = $stream->read(self::BLOCK_SIZE);

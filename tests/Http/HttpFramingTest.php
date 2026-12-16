@@ -128,15 +128,15 @@ final class HttpFramingTest extends TestCase
         $get = [[':method', 'GET'], [':scheme', 'https'], [':path', '/']];
 
         return [
-            'injection dans une valeur' => [[...$get, ['x', "a\r\nTransfer-Encoding: chunked"]]],
-            'injection dans la cible' => [[[':method', 'GET'], [':scheme', 'https'], [':path', "/ HTTP/1.1\r\nX: 1"]]],
+            'injection in a value' => [[...$get, ['x', "a\r\nTransfer-Encoding: chunked"]]],
+            'injection in the target' => [[[':method', 'GET'], [':scheme', 'https'], [':path', "/ HTTP/1.1\r\nX: 1"]]],
             'majuscule' => [[...$get, ['X-A', '1']]],
             'transfer-encoding' => [[...$get, ['transfer-encoding', 'chunked']]],
-            'pseudo-header après un header' => [[['a', '1'], ...$get]],
-            'pseudo-header répété' => [[...$get, [':path', '/b']]],
+            'pseudo-header after a header' => [[['a', '1'], ...$get]],
+            'repeated pseudo-header' => [[...$get, [':path', '/b']]],
             'pseudo-header manquant' => [[[':method', 'GET'], [':path', '/']]],
             'pseudo-header inconnu' => [[...$get, [':evil', '1']]],
-            'hôtes contradictoires' => [[...$get, [':authority', 'a'], ['host', 'b']]],
+            'contradictory hosts' => [[...$get, [':authority', 'a'], ['host', 'b']]],
             'longueur fausse' => [[...$get, ['content-length', '5']]],
             'espace final' => [[...$get, ['a', 'b ']]],
         ];
@@ -160,12 +160,12 @@ final class HttpFramingTest extends TestCase
 
         return [
             'trame trop longue' => [new Http2Frame(Http2Frame::DATA, 0, 1, str_repeat('a', 16385))],
-            'DATA sans flux' => [new Http2Frame(Http2Frame::DATA, 0, 0, 'a')],
-            'CONTINUATION seule' => [new Http2Frame(Http2Frame::CONTINUATION, 0, 1, '')],
+            'DATA without a stream' => [new Http2Frame(Http2Frame::DATA, 0, 0, 'a')],
+            'lone CONTINUATION' => [new Http2Frame(Http2Frame::CONTINUATION, 0, 1, '')],
             'bloc interrompu' => [$open, new Http2Frame(Http2Frame::DATA, 0, 1, 'a')],
             'remplissage trop long' => [new Http2Frame(Http2Frame::DATA, Http2Frame::PADDED, 1, "\x05a")],
-            'remplissage sans longueur' => [new Http2Frame(Http2Frame::DATA, Http2Frame::PADDED, 1, '')],
-            'CONTINUATION sans fin' => [$open, new Http2Frame(Http2Frame::CONTINUATION, 0, 1, str_repeat('a', 1001))],
+            'padding without a length' => [new Http2Frame(Http2Frame::DATA, Http2Frame::PADDED, 1, '')],
+            'endless CONTINUATION' => [$open, new Http2Frame(Http2Frame::CONTINUATION, 0, 1, str_repeat('a', 1001))],
             'PUSH_PROMISE trop courte' => [new Http2Frame(Http2Frame::PUSH_PROMISE, Http2Frame::END_HEADERS, 1, 'a')],
         ];
     }
@@ -183,10 +183,10 @@ final class HttpFramingTest extends TestCase
     public static function malformedHttp3(): array
     {
         return [
-            'vide' => [''],
-            'DATA avant les headers' => ['000161'],
-            'trame tronquée' => ['0105d9'],
-            'SETTINGS sur un flux de requête' => ['0400'],
+            'empty' => [''],
+            'DATA before the headers' => ['000161'],
+            'truncated frame' => ['0105d9'],
+            'SETTINGS on a request stream' => ['0400'],
         ];
     }
 
@@ -209,7 +209,7 @@ final class HttpFramingTest extends TestCase
                 new Header('Content-Encoding', 'gzip'),
             ]),
             null,
-            [Part::attachment(random_bytes(40000), 'é.bin'), Part::text('fin')]
+            [Part::attachment(random_bytes(40000), 'é.bin'), Part::text('end')]
         );
     }
 
@@ -223,6 +223,6 @@ final class HttpFramingTest extends TestCase
         $this->assertCount(2, $message->parts);
         $this->assertSame(40000, \strlen($message->parts[0]->body->contents()));
         $this->assertSame('é.bin', $message->parts[0]->headers->contentDisposition()?->filename());
-        $this->assertSame('fin', $message->parts[1]->body->contents());
+        $this->assertSame('end', $message->parts[1]->body->contents());
     }
 }

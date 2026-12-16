@@ -12,20 +12,20 @@ use UniversalMime\Model\Part;
 use UniversalMime\Model\StartLine;
 
 /**
- * Reçoit les éléments d'un message dans l'ordre où MessageWalker les parcourt : start-line,
- * headers, puis le corps ou les parties, puis les trailers. Les paires enter/leave encadrent
- * ce qui appartient à un message ou à une partie.
+ * Receives the elements of a message in the order MessageWalker walks them: start-line,
+ * headers, then the body or the parts, then the trailers. The enter/leave pairs enclose
+ * what belongs to a message or a part.
  */
 interface MessageVisitor
 {
-    /** Le message racine, ou un message joint (message/rfc822, DSN, sipfrag…) ouvert dans une partie. */
+    /** The root message, or an attached message (message/rfc822, DSN, sipfrag…) opened in a part. */
     public function enterMessage(Message $message): void;
 
     public function leaveMessage(Message $message): void;
 
     public function visitStartLine(StartLine $startLine): void;
 
-    /** Un header du message ou de la partie en cours. */
+    /** A header of the current message or part. */
     public function visitHeader(Header $header): void;
 
     public function enterPart(Part $part): void;
@@ -33,12 +33,12 @@ interface MessageVisitor
     public function leavePart(Part $part): void;
 
     /**
-     * Le corps décodé d'un message ou d'une partie sans sous-parties.
+     * The decoded body of a message or a part without subparts.
      *
-     * @param Entity $entity ce qui porte le corps, et les headers qui le décrivent
+     * @param Entity $entity what carries the body, and the headers describing it
      */
     public function visitBody(Body $body, Entity $entity): void;
 
-    /** Un trailer HTTP/2 ou HTTP/3, après le corps. */
+    /** An HTTP/2 or HTTP/3 trailer, after the body. */
     public function visitTrailer(Header $trailer): void;
 }

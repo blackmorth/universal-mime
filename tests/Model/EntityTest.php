@@ -17,15 +17,15 @@ final class EntityTest extends TestCase
 {
     public function testMessageAndPartShareTheContract(): void
     {
-        $message = UniversalMime::parse("Subject: s\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\n\r\nun\r\n--b\r\n\r\ndeux\r\n--b--\r\n");
+        $message = UniversalMime::parse("Subject: s\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\n\r\none\r\n--b\r\n\r\ntwo\r\n--b--\r\n");
         $part = $message->content();
 
         foreach ([$message, $part] as $entity) {
             $this->assertInstanceOf(Entity::class, $entity);
             $this->assertSame('multipart/mixed', $entity->contentType()->mime());
-            $this->assertSame(['un', 'deux'], array_map(static fn (Part $child): string => $child->body->contents(), $entity->bodyParts()));
+            $this->assertSame(['one', 'two'], array_map(static fn (Part $child): string => $child->body->contents(), $entity->bodyParts()));
         }
-        $this->assertNull($part->headers()->get('subject'), 'content() ne garde que les headers du contenu');
+        $this->assertNull($part->headers()->get('subject'), 'content() keeps only the content headers');
         $this->assertSame($part, $part->content());
     }
 

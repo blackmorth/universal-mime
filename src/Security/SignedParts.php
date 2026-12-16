@@ -10,7 +10,7 @@ use UniversalMime\Exception\SecurityException;
 use UniversalMime\Model\Part;
 
 /**
- * Les deux parties d'un multipart/signed : le contenu tel que signé, et la signature.
+ * The two parts of a multipart/signed: the content as signed, and the signature.
  *
  * @internal
  */
@@ -34,15 +34,15 @@ final class SignedParts
         $parts = $container->bodyParts();
 
         if ($container->contentType()->mime() !== 'multipart/signed' || \count($parts) !== 2) {
-            throw new SecurityException('Le contenu n\'est pas un multipart/signed à deux parties.');
+            throw new SecurityException('The content is not a two-part multipart/signed.');
         }
 
         [$content, $signature] = array_values($parts);
         if ($content->raw === null || !\in_array($signature->contentType()->mime(), $signatureTypes, true)) {
-            throw new SecurityException('Type de signature inattendu, ou octets signés perdus.');
+            throw new SecurityException('Unexpected signature type, or signed octets lost.');
         }
 
-        // La signature porte sur des lignes en CRLF, que des relais réécrivent en LF.
+        // The signature covers CRLF lines, which some relays rewrite as LF.
         $bytes = str_contains($content->raw, "\r\n") ? $content->raw : str_replace("\n", "\r\n", $content->raw);
 
         return new self($content, $bytes, $signature->body->contents());

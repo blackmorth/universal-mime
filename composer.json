@@ -33,11 +33,11 @@
   },
   "suggest": {
     "ext-openssl": "S/MIME et signature DKIM",
-    "ext-sodium": "Signature DKIM avec une clé Ed25519",
-    "ext-intl": "Adresses dont le domaine n'est pas en ASCII",
-    "ext-fileinfo": "Type des pièces jointes dont l'extension est inconnue",
-    "ext-iconv": "Conversion vers UTF-8 des headers écrits dans un autre charset",
-    "ext-mbstring": "Conversion de charset quand iconv est absent ou ne connaît pas le charset"
+    "ext-sodium": "DKIM signing with an Ed25519 key",
+    "ext-intl": "Addresses whose domain is not ASCII",
+    "ext-fileinfo": "Type of attachments with an unknown extension",
+    "ext-iconv": "Conversion to UTF-8 of headers written in another charset",
+    "ext-mbstring": "Charset conversion when iconv is missing or does not know the charset"
   },
   "require-dev": {
     "phpunit/phpunit": "^11.0",

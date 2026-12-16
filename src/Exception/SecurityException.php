@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace UniversalMime\Exception;
 
 /**
- * Signature invalide, déchiffrement impossible ou contenu non protégé. Le contenu n'est
- * jamais rendu dans ce cas.
+ * Invalid signature, decryption failure or unprotected content. The content is
+ * never returned in that case.
  */
 final class SecurityException extends \RuntimeException
 {

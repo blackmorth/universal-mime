@@ -67,7 +67,7 @@ final class HeaderParserTest extends TestCase
         $parser = new HeaderParser();
         $bag = $parser->parse($block);
 
-        // "Bad Header" contient un espace -> invalid RFC field-name
+        // "Bad Header" contains a space -> invalid RFC field-name
         $this->assertNull($bag->get("Bad Header"));
         $this->assertSame("yes", $bag->get("Ok")?->value);
     }

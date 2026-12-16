@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace UniversalMime\Wire;
 
 /**
- * Questions sur les octets d'une chaîne, posées partout où le choix d'un encodage en dépend.
+ * Questions about the octets of a string, asked wherever the choice of an encoding depends on them.
  */
 final class Octets
 {
-    /** Un octet ≥ 0x80 : UTF-8 ou autre charset, à encoder pour un transport 7 bits. */
+    /** An octet ≥ 0x80: UTF-8 or another charset, to encode for 7-bit transport. */
     public static function hasEightBit(string $value): bool
     {
         return (bool) preg_match('/[\x80-\xFF]/', $value);
     }
 
-    /** RFC 2045 §2.7 : ni octet nul ni octet ≥ 0x80 (la longueur des lignes n'est pas vérifiée). */
+    /** RFC 2045 §2.7: no NUL octet and no octet ≥ 0x80 (line length is not checked). */
     public static function isSevenBit(string $value): bool
     {
         return !preg_match('/[^\x01-\x7F]/', $value);

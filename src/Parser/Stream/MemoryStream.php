@@ -25,20 +25,20 @@ final class MemoryStream implements StreamInterface
             return null;
         }
 
-        // Cas très IMPORTANT : buffer vide
+        // Important case: empty buffer
         if ($this->buffer === '') {
 
-            // Première lecture → retourne "" (comme attend le test)
+            // First read → returns ""
             if (!$this->emptyConsumed) {
                 $this->emptyConsumed = true;
                 return '';
             }
 
-            // Deuxième lecture → maintenant EOF réel
+            // Second read → now a real EOF
             return null;
         }
 
-        // Buffer non vide → comportement normal
+        // Non-empty buffer → normal behaviour
         if ($this->eof()) {
             return null;
         }
@@ -56,7 +56,7 @@ final class MemoryStream implements StreamInterface
         }
 
         if ($this->buffer === '') {
-            // Sans cela, eof() resterait faux et un appelant qui l'attend bouclerait.
+            // Otherwise eof() would stay false and a caller waiting for it would loop.
             $this->emptyConsumed = true;
 
             return null;
@@ -76,7 +76,7 @@ final class MemoryStream implements StreamInterface
         return $line;
     }
 
-    /** Le reste du flux d'un coup : lu depuis le début, le tampon est rendu sans copie. */
+    /** The rest of the stream at once: read from the start, the buffer is returned without a copy. */
     public function readRemaining(): string
     {
         if ($this->closed) {
@@ -91,7 +91,7 @@ final class MemoryStream implements StreamInterface
 
     public function eof(): bool
     {
-        // Buffer vide : EOF seulement après la première lecture
+        // Empty buffer: EOF only after the first read
         if ($this->buffer === '') {
             return $this->emptyConsumed;
         }
@@ -136,7 +136,7 @@ final class MemoryStream implements StreamInterface
             return;
         }
 
-        // Données différentes de celles qui viennent d'être lues : on les insère.
+        // Data different from what was just read: it is inserted.
         $this->buffer = substr($this->buffer, 0, $this->position) . $data . substr($this->buffer, $this->position);
     }
 }

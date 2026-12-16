@@ -11,19 +11,19 @@ use UniversalMime\Model\Part;
 use UniversalMime\UniversalMime;
 
 /**
- * Parcourt un message et son arbre de parties en appelant un visiteur : la récursion sur
- * parts et children est écrite ici une seule fois. Les classes du modèle restent intactes.
+ * Walks a message and its part tree, calling a visitor: the recursion over
+ * parts and children is written here once. The model classes stay untouched.
  */
 final class MessageWalker
 {
     /**
-     * Garde contre une récursion trop profonde (multipart imbriqués, messages joints dans
-     * des messages joints) : au-delà, l'entité est visitée comme une feuille.
+     * Guard against too deep a recursion (nested multiparts, attached messages inside
+     * attached messages): beyond it, the entity is visited as a leaf.
      */
     public const MAX_DEPTH = 64;
 
     /**
-     * @param bool $openEmbedded ouvrir les messages joints (UniversalMime::open()) et les parcourir
+     * @param bool $openEmbedded open attached messages (UniversalMime::open()) and walk them
      */
     public function __construct(private readonly bool $openEmbedded = true)
     {
@@ -54,7 +54,7 @@ final class MessageWalker
         $visitor->leavePart($part);
     }
 
-    /** Ce qu'un message et une partie ont en commun : headers, puis parties ou corps. */
+    /** What a message and a part have in common: headers, then parts or body. */
     private function entity(Entity $entity, MessageVisitor $visitor, int $depth): void
     {
         foreach ($entity->headers() as $header) {
@@ -86,7 +86,7 @@ final class MessageWalker
         try {
             $opened = UniversalMime::open($entity);
         } catch (ParseException) {
-            // Un message joint illisible reste un corps ordinaire.
+            // An unreadable attached message stays an ordinary body.
             return null;
         }
 

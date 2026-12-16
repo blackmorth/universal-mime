@@ -10,9 +10,9 @@ use UniversalMime\Model\Header;
 use UniversalMime\Model\HeaderBag;
 
 /**
- * Remplace les noms abrégés des headers SIP ("c", "l"…) par leur nom complet.
- * Les deux formes sont équivalentes (RFC 3261 §7.3.3) ; sans cela, un "c: multipart/mixed"
- * ne serait pas reconnu comme un Content-Type.
+ * Replaces the compact names of SIP headers ("c", "l"…) with their full name.
+ * Both forms are equivalent (RFC 3261 §7.3.3); otherwise a "c: multipart/mixed"
+ * would not be recognised as a Content-Type.
  */
 #[RFC([
     ['3261', 'SIP Header Field Compact Forms (section 7.3.3)'],

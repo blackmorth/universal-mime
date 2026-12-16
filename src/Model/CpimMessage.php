@@ -7,8 +7,8 @@ namespace UniversalMime\Model;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Enveloppe message/cpim : des headers CPIM (From, To, NS, imdn.Message-ID…) autour d'un
- * contenu MIME qui a ses propres headers. Transportée par SIP MESSAGE ou MSRP.
+ * message/cpim envelope: CPIM headers (From, To, NS, imdn.Message-ID…) around a
+ * MIME content that has its own headers. Carried by SIP MESSAGE or MSRP.
  */
 #[RFC([
     ['3862', 'Common Presence and Instant Messaging: Message Format'],

@@ -13,8 +13,8 @@ use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
 
 /**
- * Signe le contenu d'un message en S/MIME. La signature est détachée : un lecteur qui
- * ignore S/MIME affiche quand même le message.
+ * Signs the content of a message as S/MIME. The signature is detached: a reader that
+ * ignores S/MIME still displays the message.
  */
 #[RFC([
     ['8551', 'S/MIME Version 4.0 Message Specification (section 3.5.3)'],
@@ -25,11 +25,11 @@ final class SmimeSigner
     private readonly \OpenSSLAsymmetricKey $privateKey;
 
     /**
-     * @param string $certificate certificat de l'expéditeur, en PEM
-     * @param string $privateKey clé privée, en PEM
-     * @param ?string $passphrase mot de passe de la clé privée
-     * @param string $intermediates certificats intermédiaires en PEM, l'un après l'autre, à joindre
-     *                              pour que le destinataire puisse remonter jusqu'à l'autorité
+     * @param string $certificate the sender's certificate, in PEM
+     * @param string $privateKey private key, in PEM
+     * @param ?string $passphrase password of the private key
+     * @param string $intermediates intermediate certificates in PEM, one after the other, to attach
+     *                              so that the recipient can trace back to the authority
      */
     public function __construct(
         private readonly string $certificate,
@@ -45,21 +45,21 @@ final class SmimeSigner
 
         $key = openssl_pkey_get_private($privateKey, $passphrase);
         if ($key === false) {
-            throw OpensslFailure::because('Clé privée illisible');
+            throw OpensslFailure::because('Unreadable private key');
         }
-        // Pour les autres (Ed25519…), OpenSSL n'emploierait pas le SHA-256 annoncé plus bas.
+        // For the others (Ed25519…), OpenSSL would not use the SHA-256 announced below.
         $type = openssl_pkey_get_details($key)['type'] ?? null;
         if (!\in_array($type, [OPENSSL_KEYTYPE_RSA, OPENSSL_KEYTYPE_EC], true)) {
-            throw new SecurityException('Clé S/MIME non prise en charge : RSA ou courbe elliptique attendue.');
+            throw new SecurityException('Unsupported S/MIME key: RSA or elliptic curve expected.');
         }
         if (!@openssl_x509_check_private_key($certificate, $key)) {
-            throw OpensslFailure::because('La clé privée ne correspond pas au certificat');
+            throw OpensslFailure::because('The private key does not match the certificate');
         }
         $this->privateKey = $key;
     }
 
     /**
-     * Les headers du message (Subject, From…) ne sont pas couverts par la signature.
+     * The message headers (Subject, From…) are not covered by the signature.
      */
     public function sign(Message $message): Message
     {

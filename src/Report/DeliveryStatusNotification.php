@@ -9,14 +9,14 @@ use UniversalMime\Model\Header;
 use UniversalMime\Model\Message;
 
 /**
- * Avis de remise (DSN) : ce qu'un serveur répond quand un message n'a pas pu être remis,
- * a été retardé ou remis.
+ * Delivery status notification (DSN): what a server answers when a message could not be
+ * delivered, was delayed or was delivered.
  */
 #[RFC([['3464', 'An Extensible Message Format for Delivery Status Notifications']])]
 final class DeliveryStatusNotification extends MultipartReport
 {
     /**
-     * @param string $reportingMta serveur qui rédige l'avis, nom DNS ou "type; nom"
+     * @param string $reportingMta server writing the report, DNS name or "type; name"
      * @param list<RecipientDeliveryStatus> $recipients
      */
     public function __construct(
@@ -29,7 +29,7 @@ final class DeliveryStatusNotification extends MultipartReport
         public readonly ?string $envelopeId = null,
     ) {
         if ($recipients === []) {
-            throw new \InvalidArgumentException('Un avis de remise concerne au moins un destinataire (RFC 3464 §2.1).');
+            throw new \InvalidArgumentException('A delivery report covers at least one recipient (RFC 3464 §2.1).');
         }
         parent::__construct($humanText, $original, $headersOnly);
     }

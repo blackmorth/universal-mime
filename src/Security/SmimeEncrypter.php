@@ -14,7 +14,7 @@ use UniversalMime\Model\Part;
 use UniversalMime\Writer\MessageWriter;
 
 /**
- * Chiffre le contenu d'un message en S/MIME. Pour signer aussi, signer d'abord.
+ * Encrypts the content of a message as S/MIME. To sign as well, sign first.
  */
 #[RFC([
     ['8551', 'S/MIME Version 4.0 Message Specification (section 3.3)'],
@@ -25,8 +25,8 @@ final class SmimeEncrypter
     private readonly array $recipients;
 
     /**
-     * @param string $recipient certificat d'un destinataire, en PEM
-     * @param string ...$others autres destinataires ; y mettre l'expéditeur pour qu'il puisse se relire
+     * @param string $recipient a recipient's certificate, in PEM
+     * @param string ...$others other recipients; include the sender so they can read it back
      */
     public function __construct(string $recipient, string ...$others)
     {
@@ -37,14 +37,14 @@ final class SmimeEncrypter
     }
 
     /**
-     * Les headers du message restent lisibles, sujet compris.
+     * The message headers stay readable, subject included.
      */
     public function encrypt(Message $message): Message
     {
         $input = new TemporaryFile((new MessageWriter())->writePart($message->content()));
         $output = new TemporaryFile();
 
-        // AES-256-CBC : c'est ce que tous les logiciels actuels savent lire ; GCM reste peu répandu.
+        // AES-256-CBC: what all current software can read; GCM is still not widespread.
         $isEncrypted = @openssl_cms_encrypt(
             $input->path,
             $output->path,

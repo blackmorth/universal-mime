@@ -7,8 +7,8 @@ namespace UniversalMime\Model;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Une entité MIME (RFC 2045 §2.4) : des headers, un corps, et des parties si c'est un multipart.
- * Message et Part l'implémentent : ce qui ne lit que le contenu accepte l'un ou l'autre.
+ * A MIME entity (RFC 2045 §2.4): headers, a body, and parts if it is a multipart.
+ * Message and Part implement it: whatever only reads the content accepts either.
  */
 #[RFC([['2045', 'MIME Message Format']])]
 interface Entity
@@ -18,14 +18,14 @@ interface Entity
     public function body(): ?Body;
 
     /**
-     * Les parties d'un multipart (RFC 2046 §5.1), vide sinon.
+     * The parts of a multipart (RFC 2046 §5.1), empty otherwise.
      *
      * @return Part[]
      */
     public function bodyParts(): array;
 
     /**
-     * Le contenu vu comme une partie : sans les headers propres à un message (From, Subject…).
+     * The content seen as a part: without the headers specific to a message (From, Subject…).
      */
     public function content(): Part;
 

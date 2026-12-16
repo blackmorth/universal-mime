@@ -28,11 +28,11 @@ final class EncodedWordEncoderTest extends TestCase
     {
         return [
             'ASCII' => ['Hello  world'],
-            'mots voisins' => ['Réunion décalée à  midi, ok'],
-            'guillemets' => ['Il dit "été" (oui)'],
-            'long sans espace' => [str_repeat('日本語', 40)],
-            'ressemble à un encoded-word' => ['voir =?UTF-8?Q?x?= ici'],
-            'octets invalides' => ["abc \xE9\xE8"],
+            'adjacent words' => ['Réunion décalée à  midi, ok'],
+            'quotes' => ['Il dit "été" (oui)'],
+            'long without a space' => [str_repeat('日本語', 40)],
+            'looks like an encoded-word' => ['voir =?UTF-8?Q?x?= ici'],
+            'invalid octets' => ["abc \xE9\xE8"],
         ];
     }
 
@@ -57,7 +57,7 @@ final class EncodedWordEncoderTest extends TestCase
     }
 
     /**
-     * Cas trouvés par le stress test : réécrire une fois doit suffire (write∘parse idempotent).
+     * Cases found by the stress test: rewriting once must be enough (write∘parse idempotent).
      */
     #[DataProvider('addressHeaders')]
     public function testRewritingAddressesIsStable(string $header): void
@@ -73,15 +73,15 @@ final class EncodedWordEncoderTest extends TestCase
     public static function addressHeaders(): array
     {
         return [
-            'mot encodé collé' => ['To: a=?UTF-8?B?w6k=?=b <a@example.com>'],
-            'point dans le nom' => ["From: \"Joe Q. Publi\xE3\" <j@example.com>"],
-            'nom sans guillemets' => ["From: Manal A\x89ccount <m@example.com>"],
-            'guillemet jamais refermé' => ["From: \"\xECJoe Qbl. Publ"],
-            'mot encodé suivi d\'un point' => ['To: Sm, =?unknown-8bit?B?SGVsbG/x?=.'],
-            'quoted-string collée à la suite' => ["To: \"Gi\xE9nt\"rtsp://example.com"],
-            'guillemet non refermé après un nom' => ["Reply-To: k \"\xE6Mary Smith"],
-            'mot encodé finissant par une espace' => ['Subject: =?UTF-8?Q?Ejemplo_pr=C3=A1ctico_de_mensaje_?='],
-            'guillemet collé à un mot' => ["From: Pete <p@x>, 19=1\"\r\n s\xF0rc"],
+            'glued encoded word' => ['To: a=?UTF-8?B?w6k=?=b <a@example.com>'],
+            'dot in the name' => ["From: \"Joe Q. Publi\xE3\" <j@example.com>"],
+            'unquoted name' => ["From: Manal A\x89ccount <m@example.com>"],
+            'quote never closed' => ["From: \"\xECJoe Qbl. Publ"],
+            'encoded word followed by a dot' => ['To: Sm, =?unknown-8bit?B?SGVsbG/x?=.'],
+            'quoted-string glued to what follows' => ["To: \"Gi\xE9nt\"rtsp://example.com"],
+            'unclosed quote after a name' => ["Reply-To: k \"\xE6Mary Smith"],
+            'encoded word ending with a space' => ['Subject: =?UTF-8?Q?Ejemplo_pr=C3=A1ctico_de_mensaje_?='],
+            'quote glued to a word' => ["From: Pete <p@x>, 19=1\"\r\n s\xF0rc"],
         ];
     }
 

@@ -11,12 +11,12 @@ use UniversalMime\Security\AuthenticationResults\AuthenticationResults;
 use UniversalMime\Security\Dkim\DkimResult;
 use UniversalMime\Security\Dkim\DkimStatus;
 
-/** RFC 8601 : les exemples de l'annexe B, sans les commentaires. */
+/** RFC 8601: the examples of appendix B, without the comments. */
 final class AuthenticationResultsTest extends TestCase
 {
     public function testExamplesOfAppendixB(): void
     {
-        // B.2 (sans la version "1", facultative), B.3, B.4, B.6.
+        // B.2 (without the optional version "1"), B.3, B.4, B.6.
         $this->assertSame('example.org; none', (new AuthenticationResults('example.org', []))->toHeader()->value);
         $this->assertSame('example.com; spf=pass smtp.mailfrom=example.net', (new AuthenticationResults('example.com', [
             new AuthenticationResult('spf', 'pass', properties: ['smtp.mailfrom' => 'example.net']),
@@ -34,7 +34,7 @@ final class AuthenticationResultsTest extends TestCase
         );
     }
 
-    /** §2.7.1 : résultats de DkimVerifier, "none" sans signature. */
+    /** §2.7.1: DkimVerifier results, "none" without a signature. */
     public function testDkimResults(): void
     {
         $this->assertSame('mx.example.org; dkim=none', AuthenticationResults::ofDkim('mx.example.org')->toHeader()->value);

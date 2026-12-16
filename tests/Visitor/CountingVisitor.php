@@ -8,7 +8,7 @@ use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
 use UniversalMime\Visitor\AbstractMessageVisitor;
 
-/** Ne surcharge que ce qu'il compte : l'usage prévu de AbstractMessageVisitor. */
+/** Overrides only what it counts: the intended use of AbstractMessageVisitor. */
 final class CountingVisitor extends AbstractMessageVisitor
 {
     public int $messages = 0;

@@ -11,12 +11,12 @@ use UniversalMime\Model\Header;
  */
 final class StaticLookup
 {
-    /** Valeurs secrètes : un relais ne doit pas les mettre dans une table partagée. */
+    /** Secret values: a relay must not put them in a shared table. */
     private const SENSITIVE = ['authorization', 'proxy-authorization', 'cookie', 'set-cookie'];
 
     /**
      * @param array<int, array{string, string}> $entries
-     * @return array{?int, ?int} index du champ exact, index du premier champ de même nom
+     * @return array{?int, ?int} index of the exact field, index of the first field with the same name
      */
     public static function find(array $entries, Header $field): array
     {

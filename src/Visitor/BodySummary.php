@@ -8,13 +8,13 @@ use UniversalMime\Model\Entity;
 use UniversalMime\Model\Body;
 
 /**
- * Ce que les visiteurs montrent d'un corps : type, taille décodée et encodages appliqués
- * sur le réseau (transfert, compression, chunked).
+ * What visitors show of a body: type, decoded size and encodings applied
+ * on the wire (transfer, compression, chunked).
  */
 final class BodySummary
 {
     /**
-     * @param list<string> $encodings dans l'ordre des headers, en minuscules
+     * @param list<string> $encodings in header order, lowercase
      */
     private function __construct(
         public readonly string $mediaType,
@@ -35,9 +35,9 @@ final class BodySummary
         return new self($entity->contentType()->mime(), \strlen($body->contents()), $encodings);
     }
 
-    /** "application/sdp, 142 octets, base64" */
+    /** "application/sdp, 142 bytes, base64" */
     public function describe(): string
     {
-        return implode(', ', [$this->mediaType, "{$this->size} octets", ...$this->encodings]);
+        return implode(', ', [$this->mediaType, "{$this->size} bytes", ...$this->encodings]);
     }
 }

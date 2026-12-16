@@ -6,7 +6,7 @@ namespace UniversalMime\Model;
 
 final class HeaderValueTokenizer
 {
-    /** Un paramètre complet (valeur token ou entre guillemets), des espaces, puis "nom=". */
+    /** A complete parameter (token or quoted value), spaces, then "name=". */
     private const GLUED_PARAMETERS = '/^([^=\s]+=(?:"(?:[^"\\\\]|\\\\.)*+"|[^\s"]+))[ \t]+([A-Za-z0-9!#$%&\'+.^_`{|}~-]+(?:\*\d*)?\*?=.*)$/Ds';
 
     /**
@@ -67,9 +67,9 @@ final class HeaderValueTokenizer
     }
 
     /**
-     * Sépare les paramètres collés sans ";", comme dans l'exemple 5.1 de la RFC 2387 :
-     * 'boundary=example-1 start="<…>"'. Sans cela, la boundary avalerait la suite et les
-     * parties seraient perdues. Seulement si ce qui suit l'espace a la forme "nom=".
+     * Separates parameters glued without ";", as in example 5.1 of RFC 2387:
+     * 'boundary=example-1 start="<…>"'. Otherwise the boundary would swallow the rest and the
+     * parts would be lost. Only if what follows the space has the form "name=".
      *
      * @param string[] $parameters
      * @return string[]
@@ -89,9 +89,9 @@ final class HeaderValueTokenizer
     }
 
     /**
-     * Retire un commentaire RFC 5322 final : 'charset=us-ascii (Plain text)'.
-     * Seulement s'il est séparé par un espace, car 'filename=photo(1).jpg' sans
-     * guillemets est courant et n'est pas un commentaire.
+     * Removes a trailing RFC 5322 comment: 'charset=us-ascii (Plain text)'.
+     * Only if separated by a space, since an unquoted 'filename=photo(1).jpg'
+     * is common and is not a comment.
      */
     private static function withoutTrailingComment(string $part): string
     {

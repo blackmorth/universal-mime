@@ -23,7 +23,7 @@ final class PgpReaderTest extends TestCase
     private static GpgCommand $gpg;
 
     /**
-     * Un seul trousseau pour la classe : créer une clé prend plusieurs secondes.
+     * A single keyring for the class: creating a key takes several seconds.
      */
     public static function setUpBeforeClass(): void
     {
@@ -32,7 +32,7 @@ final class PgpReaderTest extends TestCase
             self::markTestSkipped('gpg absent.');
         }
 
-        // Chemin court : celui de la socket de gpg-agent est limité à une centaine d'octets.
+        // Short path: the gpg-agent socket path is limited to about a hundred octets.
         self::$home = '/tmp/um' . bin2hex(random_bytes(4));
         mkdir(self::$home, 0700);
         self::$gpg = new GpgCommand(self::$home);

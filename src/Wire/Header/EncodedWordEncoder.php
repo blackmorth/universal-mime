@@ -8,7 +8,7 @@ use UniversalMime\Wire\Octets;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Produit des encoded-words RFC 2047 pour le texte non ASCII des headers d'email.
+ * Produces RFC 2047 encoded-words for the non-ASCII text of email headers.
  */
 #[RFC([
     ['2047', 'MIME (Encoded-Word) Syntax and Character Sets'],
@@ -16,16 +16,16 @@ use UniversalMime\Attributes\RFC;
 final class EncodedWordEncoder
 {
     /**
-     * Octets de texte par encoded-word. La RFC limite à 76 une ligne qui en contient :
-     * 30 laisse la place du nom du champ sur la première ligne.
+     * Text octets per encoded-word. The RFC limits a line holding them to 76:
+     * 30 leaves room for the field name on the first line.
      */
     private const BYTES_PER_WORD = 30;
 
-    /** Un mot à encoder : non ASCII, ou ressemblant déjà à un encoded-word. */
+    /** A word to encode: non-ASCII, or already looking like an encoded-word. */
     private const WORD = '(?<![^ \t])(?=[^ \t]*(?:[\x80-\xFF]|=\?))[^ \t]++';
 
     /**
-     * Encode tout le texte reçu.
+     * Encodes all the text given.
      */
     public static function encode(string $text): string
     {
@@ -33,12 +33,12 @@ final class EncodedWordEncoder
         $charset = 'UTF-8';
         if ($characters === false) {
             $characters = str_split($text);
-            $charset = 'unknown-8bit'; // RFC 1428 : octets de charset inconnu
+            $charset = 'unknown-8bit'; // RFC 1428: octets of unknown charset
         }
 
-        // RFC 2047 §5 : un caractère multi-octets ne doit pas être coupé entre deux mots.
-        // Les coupures tombent de préférence après une espace : des lecteurs qui gardent
-        // l'espace entre deux encoded-words (contre la RFC) ne cassent alors pas un mot.
+        // RFC 2047 §5: a multi-byte character must not be split across two words.
+        // Cuts preferably fall after a space: readers that keep the space
+        // between two encoded-words (against the RFC) then do not break a word.
         $chunks = [''];
         foreach (self::words($characters) as $word) {
             $last = \count($chunks) - 1;
@@ -69,7 +69,7 @@ final class EncodedWordEncoder
 
     /**
      * @param list<string> $characters
-     * @return list<list<string>> les caractères groupés par mot, chaque mot gardant l'espace qui le suit
+     * @return list<list<string>> the characters grouped by word, each word keeping the space that follows it
      */
     private static function words(array $characters): array
     {
@@ -85,9 +85,9 @@ final class EncodedWordEncoder
     }
 
     /**
-     * Encode seulement les mots qui en ont besoin dans un texte libre (Subject…).
-     * Des mots voisins sont encodés ensemble, car le décodeur supprime l'espace entre
-     * deux encoded-words.
+     * Encodes only the words that need it in free text (Subject…).
+     * Adjacent words are encoded together, since the decoder drops the space between
+     * two encoded-words.
      */
     public static function encodeText(string $text): string
     {
@@ -99,13 +99,13 @@ final class EncodedWordEncoder
     }
 
     /**
-     * Encode les noms affichés d'une liste d'adresses, jamais les adresses elles-mêmes
-     * (RFC 2047 §5 : interdit dans un addr-spec et dans une quoted-string).
+     * Encodes the display names of an address list, never the addresses themselves
+     * (RFC 2047 §5: forbidden in an addr-spec and in a quoted-string).
      */
     public static function encodeAddresses(string $addresses): string
     {
-        // Un guillemet jamais refermé ouvre une quoted-string jusqu'à la fin, gardée telle quelle :
-        // l'encoder sans son guillemet changerait le découpage des noms à la relecture.
+        // A quote never closed opens a quoted-string up to the end, kept as is:
+        // encoding it without its quote would change how names split on rereading.
         return preg_replace_callback(
             '/([^\s<>(),;:"]*+)"((?:[^"\\\\]++|\\\\.)*+)("|$)([^\s<>(),;:"]*+)|[^\s<>(),;:"]++(?:[ \t]++[^\s<>(),;:"]++)*+/s',
             static function (array $match): string {
@@ -113,13 +113,13 @@ final class EncodedWordEncoder
                 if (!Octets::hasEightBit($token) || ($token[0] !== '"' && str_contains($token, '@'))) {
                     return $token;
                 }
-                // Un nom affiché s'encode en entier, avec ou sans guillemets : les deux formes
-                // désignent le même nom et doivent s'écrire pareil (réécriture stable).
+                // A display name is encoded whole, quoted or not: both forms
+                // denote the same name and must be written the same way (stable rewrite).
                 if (\count($match) === 1) {
                     return self::encode($token);
                 }
-                // Suivi d'un domaine ("x"@d) ou collé à un mot (y"x", "x"y), un mot encodé ne serait
-                // plus un mot entier (RFC 2047 §5) : on laisse tel quel.
+                // Followed by a domain ("x"@d) or glued to a word (y"x", "x"y), an encoded word would no
+                // longer be a whole word (RFC 2047 §5): it is left as is.
                 if ($match[1] !== '' || $match[3] === '' || $match[4] !== '') {
                     return $token;
                 }

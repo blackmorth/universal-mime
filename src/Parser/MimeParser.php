@@ -29,8 +29,8 @@ use UniversalMime\Wire\Message\RawMessage;
 final class MimeParser
 {
     /**
-     * Chaque niveau recopie le corps en mémoire : sans limite, un petit message piégé
-     * coûterait très cher. Au-delà, la partie garde son corps brut et n'a pas d'enfants.
+     * Each level copies the body into memory: without a limit, a small booby-trapped message
+     * would cost a great deal. Beyond it, the part keeps its raw body and has no children.
      */
     private const MAX_DEPTH = 32;
 
@@ -60,7 +60,7 @@ final class MimeParser
     }
 
     /**
-     * Lit une entité MIME seule, headers puis corps, jusqu'à la fin du flux.
+     * Reads a single MIME entity, headers then body, up to the end of the stream.
      */
     public function parseEntity(StreamInterface $stream): Part
     {
@@ -83,7 +83,7 @@ final class MimeParser
             $parts[] = $this->buildPart(
                 $rawPart,
                 $depth,
-                // RFC 2046 §5.1.5 : dans un digest, une partie sans type est un message.
+                // RFC 2046 §5.1.5: in a digest, a part without a type is a message.
                 $contentType->subtype === 'digest' ? 'message/rfc822' : 'text/plain; charset=us-ascii',
                 $contentType->subtype === 'signed' ? $rawPart->bytes() : null,
             );

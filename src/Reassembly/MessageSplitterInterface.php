@@ -7,13 +7,13 @@ namespace UniversalMime\Reassembly;
 use UniversalMime\Model\Message;
 
 /**
- * Découpe un message trop gros pour son transport en messages que le destinataire recolle
- * (message/partial en email, chunks en MSRP).
+ * Splits a message too large for its transport into messages the recipient joins back
+ * (message/partial in email, chunks in MSRP).
  */
 interface MessageSplitterInterface
 {
     /**
-     * @return non-empty-list<Message> le message lui-même s'il n'a pas à être découpé
+     * @return non-empty-list<Message> the message itself if it does not need splitting
      */
     public function split(Message $message): array;
 }

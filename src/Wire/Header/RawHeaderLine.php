@@ -8,8 +8,8 @@ use UniversalMime\Attributes\RFC;
 use UniversalMime\Wire\Line;
 
 /**
- * Représente une ligne brute d'un header MIME/Message selon RFC 5322.
- * Sans parsing, sans unfolding, sans trimming. Contient CRLF si présent.
+ * A raw line of a MIME/Message header according to RFC 5322.
+ * No parsing, no unfolding, no trimming. Holds the CRLF if present.
  */
 #[RFC([
     ['5322', 'Internet Message Format (Header Fields and Line Folding)'],
@@ -22,7 +22,7 @@ final class RawHeaderLine
     }
 
     /**
-     * Détecte si la ligne courante est une continuation (folded line).
+     * Tells whether the current line is a continuation (folded line).
      * RFC 5322 section 2.2.3: lines beginning with WSP = continuation.
      */
     public function isContinuation(): bool
@@ -36,7 +36,7 @@ final class RawHeaderLine
     }
 
     /**
-     * Renvoie la ligne sans CRLF. Utile pour certains codecs rapides.
+     * Returns the line without CRLF. Handy for some fast codecs.
      */
     public function withoutCrlf(): string
     {
@@ -44,8 +44,8 @@ final class RawHeaderLine
     }
 
     /**
-     * La ligne vide qui termine les headers. Le LF seul est accepté : c'est la forme
-     * des messages enregistrés dans un fichier sous Unix.
+     * The empty line ending the headers. A lone LF is accepted: it is the form
+     * of messages saved to a file on Unix.
      */
     public function isBlank(): bool
     {

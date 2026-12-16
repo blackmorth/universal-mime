@@ -12,9 +12,9 @@ use UniversalMime\Attributes\RFC;
 final class HeaderCodec
 {
     /**
-     * Unfolding RFC 5322:
+     * RFC 5322 unfolding:
      *   obs-fold = CRLF *( WSP )
-     * On recolle les lignes continuées en remplaçant le CRLF + WSP par un espace simple.
+     * Continuation lines are joined by replacing CRLF + WSP with a single space.
      *
      * @param RawHeaderLine[] $lines
      */
@@ -24,20 +24,20 @@ final class HeaderCodec
             return '';
         }
 
-        // On prend la première ligne sans CRLF
+        // First line, without CRLF
         $buffer = $lines[0]->withoutCrlf();
 
-        // On traite les lignes suivantes (continuations)
+        // Following lines (continuations)
         $count = \count($lines);
         for ($i = 1; $i < $count; $i++) {
             $line = $lines[$i];
 
             if ($line->isContinuation()) {
-                // CRLF + WSP devient un espace ; WSP = espace et tabulation seulement (un tab vertical reste dans la valeur).
+                // CRLF + WSP becomes a space; WSP = space and tab only (a vertical tab stays in the value).
                 $buffer .= ' ' . ltrim($line->withoutCrlf(), " \t");
             } else {
-                // Si on tombe sur une ligne non continuation => erreur logique
-                // mais on ne jette pas d'exception ici, le parser gère
+                // A non-continuation line here is a logic error,
+                // but no exception is thrown: the parser handles it
                 $buffer .= ' ' . $line->withoutCrlf();
             }
         }
@@ -46,11 +46,11 @@ final class HeaderCodec
     }
 
     /**
-     * Split name:value selon RFC 5322.
+     * Splits name:value according to RFC 5322.
      *
-     * - Le premier ":" sépare le nom et la valeur.
-     * - Tout avant ":" doit être un field-name valide (ASCII, pas d'espace).
-     * - La value peut contenir des ":" validement.
+     * - The first ":" separates the name and the value.
+     * - Everything before ":" must be a valid field-name (ASCII, no space).
+     * - The value may legitimately contain ":".
      *
      * @return array{name:string, value:string}
      */
@@ -59,7 +59,7 @@ final class HeaderCodec
         $pos = strpos($unfolded, ':');
 
         if ($pos === false) {
-            // Pas de ":", ligne invalide mais on la laisse brute
+            // No ":": invalid line, but it is kept raw
             return [
                 'name' => $unfolded,
                 'value' => '',
@@ -69,7 +69,7 @@ final class HeaderCodec
         $name = substr($unfolded, 0, $pos);
         $value = substr($unfolded, $pos + 1);
 
-        // Le WSP (espace, tabulation) qui suit le ":" ne fait pas partie de la valeur.
+        // The WSP (space, tab) following the ":" is not part of the value.
         $value = ltrim($value, " \t");
 
         return [
@@ -79,16 +79,16 @@ final class HeaderCodec
     }
 
     /**
-     * Replie un champ sur plusieurs lignes, sans CRLF final (RFC 5322 §2.2.3).
-     * On ne coupe qu'à un espace isolé, pour que unfold() rende exactement la valeur
-     * d'origine. Un mot plus long que la limite reste entier.
+     * Folds a field over several lines, without a final CRLF (RFC 5322 §2.2.3).
+     * Only cuts at a single space, so that unfold() returns exactly the original
+     * value. A word longer than the limit stays whole.
      */
     public function fold(string $field, int $maxLength = 76): string
     {
         $words = preg_split('/(?<![ \t]) (?![ \t]|$)/D', $field) ?: [$field];
 
-        // Le nom et le premier mot restent ensemble : une ligne "Subject:" seule est
-        // légale mais mal lue par de vieux agents.
+        // The name and the first word stay together: a lone "Subject:" line is
+        // legal but misread by old agents.
         $line = implode(' ', array_splice($words, 0, 2));
         $lines = [];
 

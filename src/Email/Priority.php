@@ -7,8 +7,8 @@ namespace UniversalMime\Email;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Priorité d'un email : X-Priority (1 à 5), que lisent les clients de messagerie, et
- * Importance, le header de la RFC 2156 (§5.3), qui n'a que trois niveaux.
+ * Priority of an email: X-Priority (1 to 5), read by mail clients, and
+ * Importance, the RFC 2156 header (§5.3), which has only three levels.
  */
 #[RFC([['2156', 'MIXER (section 5.3, Importance)']])]
 enum Priority: int

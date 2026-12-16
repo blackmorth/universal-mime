@@ -11,7 +11,7 @@ use UniversalMime\Attributes\RFC;
 ])]
 final class Header
 {
-    /** Demandé à chaque recherche et à chaque copie d'un HeaderBag. */
+    /** Needed by every lookup and every copy of a HeaderBag. */
     private ?string $lowerName = null;
 
     private const ADDRESS_HEADERS = [
@@ -32,7 +32,7 @@ final class Header
     }
 
     /**
-     * RFC 5322 §3.6.8 : tout caractère ASCII imprimable sauf ":" ("imdn.Message-ID", "X_Foo"…).
+     * RFC 5322 §3.6.8: any printable ASCII character except ":" ("imdn.Message-ID", "X_Foo"…).
      */
     public static function isValidName(string $name): bool
     {
@@ -40,8 +40,8 @@ final class Header
     }
 
     /**
-     * Identifiant (msg-id de Message-ID, Content-ID, paramètre "start") sans chevrons ni
-     * espaces : la forme que comparent les URL "cid:" et "mid:" (RFC 2392, RFC 5322 §3.6.4).
+     * Identifier (msg-id of Message-ID, Content-ID, "start" parameter) without angle brackets or
+     * spaces: the form compared by "cid:" and "mid:" URLs (RFC 2392, RFC 5322 §3.6.4).
      */
     public static function bareIdentifier(string $identifier): string
     {
@@ -49,8 +49,8 @@ final class Header
     }
 
     /**
-     * Header d'email dont la valeur est une liste d'adresses : ses noms ne s'encodent pas
-     * comme un texte libre.
+     * Email header whose value is an address list: its names are not encoded
+     * like free text.
      */
     public static function holdsAddresses(string $name): bool
     {

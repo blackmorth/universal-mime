@@ -7,8 +7,8 @@ namespace UniversalMime\Language;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Pour chaque préférence dans l'ordre : correspondance exacte puis raccourcie (lookup,
- * §3.4), à défaut une étiquette plus précise que la plage ("en" trouve "en-GB", §3.3.1).
+ * For each preference in order: exact match then truncated (lookup,
+ * §3.4), failing that a tag more specific than the range ("en" finds "en-GB", §3.3.1).
  */
 #[RFC([['4647', 'Matching of Language Tags']])]
 final class Rfc4647LanguageMatcher implements LanguageMatcherInterface
@@ -32,7 +32,7 @@ final class Rfc4647LanguageMatcher implements LanguageMatcherInterface
         return null;
     }
 
-    /** §3.4 : retire le dernier sous-tag, et un singleton resté seul en fin. */
+    /** §3.4: removes the last subtag, and a singleton left alone at the end. */
     private static function shorter(string $range): string
     {
         $cut = strrpos($range, '-');

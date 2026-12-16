@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace UniversalMime\Exception;
 
 /**
- * Le message reçu viole son propre cadrage (longueur, chunks) : le lire quand même
- * donnerait un corps tronqué ou décalé sans que l'appelant le sache.
+ * The received message breaks its own framing (length, chunks): reading it anyway
+ * would give a truncated or shifted body without the caller knowing.
  */
 final class ParseException extends \RuntimeException
 {

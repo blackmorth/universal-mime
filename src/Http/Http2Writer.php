@@ -10,15 +10,15 @@ use UniversalMime\Model\Message;
 use UniversalMime\Writer\MessageWriter;
 
 /**
- * Écrit un message en trames HTTP/2. Le contrôle de flux reste à l'appelant : ne pas
- * envoyer plus de DATA que la fenêtre de l'autre côté (65535 octets au départ).
+ * Writes a message as HTTP/2 frames. Flow control is left to the caller: do not
+ * send more DATA than the other side's window (65535 octets initially).
  */
 #[RFC([
     ['9113', 'HTTP/2: HTTP Message Framing (section 8.1)'],
 ])]
 final class Http2Writer
 {
-    /** Premiers octets envoyés par un client, suivis d'une trame settings(). */
+    /** First octets sent by a client, followed by a settings() frame. */
     public const PREFACE = "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n";
 
     private readonly HpackEncoder $hpack;
@@ -27,7 +27,7 @@ final class Http2Writer
     private readonly int $maxFrameSize;
 
     /**
-     * @param int $maxFrameSize le SETTINGS_MAX_FRAME_SIZE de l'autre côté
+     * @param int $maxFrameSize the other side's SETTINGS_MAX_FRAME_SIZE
      */
     public function __construct(
         int $maxFrameSize = 16384,
@@ -43,7 +43,7 @@ final class Http2Writer
     public function write(Message $message, int $streamId, string $defaultScheme = 'https'): string
     {
         if ($streamId < 1 || $streamId > 0x7FFFFFFF) {
-            throw new \InvalidArgumentException('Numéro de flux HTTP/2 hors limites.');
+            throw new \InvalidArgumentException('HTTP/2 stream number out of range.');
         }
 
         $outgoing = OutgoingMessage::of($message, $this->writer, $defaultScheme);
@@ -65,9 +65,9 @@ final class Http2Writer
     }
 
     /**
-     * Première trame obligatoire des deux côtés.
+     * First frame, mandatory on both sides.
      *
-     * @param array<int, int> $settings identifiant => valeur
+     * @param array<int, int> $settings identifier => value
      */
     public static function settings(array $settings = []): string
     {

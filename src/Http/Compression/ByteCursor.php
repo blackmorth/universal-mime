@@ -8,7 +8,7 @@ use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\ParseException;
 
 /**
- * Lit les types de base communs à HPACK et QPACK.
+ * Reads the basic types shared by HPACK and QPACK.
  *
  * @internal
  */
@@ -30,7 +30,7 @@ final class ByteCursor
     }
 
     /**
-     * Le prochain octet, sans avancer : ses premiers bits disent quel élément suit.
+     * The next octet, without advancing: its first bits tell which element follows.
      */
     public function peek(): int
     {
@@ -38,7 +38,7 @@ final class ByteCursor
     }
 
     /**
-     * Entier dont les premiers bits occupent la fin de l'octet courant.
+     * Integer whose first bits occupy the end of the current octet.
      */
     public function integer(int $prefixBits): int
     {
@@ -52,7 +52,7 @@ final class ByteCursor
 
         for ($shift = 0; ; $shift += 7) {
             if ($shift > 49) {
-                throw new ParseException('Entier compressé trop grand.');
+                throw new ParseException('Compressed integer too large.');
             }
             $octet = $this->peek();
             $this->position++;
@@ -65,7 +65,7 @@ final class ByteCursor
     }
 
     /**
-     * Chaîne précédée de sa longueur ; le bit avant la longueur annonce le codage Huffman.
+     * String preceded by its length; the bit before the length announces Huffman coding.
      */
     public function string(int $lengthPrefixBits): string
     {

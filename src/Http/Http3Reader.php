@@ -12,8 +12,8 @@ use UniversalMime\Parser\MessageStreamParser;
 use UniversalMime\Parser\ParserFactory;
 
 /**
- * Lit les messages HTTP/3. Le transport QUIC et son chiffrement restent à l'appelant, qui
- * fournit le contenu de chaque flux. Une instance par sens de connexion.
+ * Reads HTTP/3 messages. The QUIC transport and its encryption are left to the caller, who
+ * supplies the content of each stream. One instance per connection direction.
  */
 #[RFC([
     ['9114', 'HTTP/3'],
@@ -23,8 +23,8 @@ final class Http3Reader
     private readonly MessageStreamParser $parser;
 
     /**
-     * @param QpackDecoder $qpack à garder pour lui donner le flux d'encodeur QPACK, si une
-     *                            table dynamique a été annoncée
+     * @param QpackDecoder $qpack keep it to feed it the QPACK encoder stream, if a
+     *                            dynamic table was announced
      */
     public function __construct(
         private readonly QpackDecoder $qpack = new QpackDecoder(),
@@ -35,24 +35,24 @@ final class Http3Reader
     }
 
     /**
-     * @param string $bytes contenu complet d'un sens d'un flux de requête
-     * @return ?Message null si des entrées QPACK manquent encore : rappeler avec les mêmes
-     *                  octets après QpackDecoder::feedEncoderStream()
+     * @param string $bytes complete content of one direction of a request stream
+     * @return ?Message null if QPACK entries are still missing: call again with the same
+     *                  octets after QpackDecoder::feedEncoderStream()
      */
     public function read(int $streamId, string $bytes): ?Message
     {
         $frames = [];
         foreach (Http3Frame::readAll($bytes) as $frame) {
             if (\in_array($frame->type, Http3Frame::FORBIDDEN_ON_REQUEST_STREAM, true)) {
-                throw new ParseException('Trame HTTP/3 interdite sur un flux de requête.');
+                throw new ParseException('HTTP/3 frame forbidden on a request stream.');
             }
-            // Les autres types, PUSH_PROMISE compris, ne portent rien du message.
+            // Other types, PUSH_PROMISE included, carry nothing of the message.
             if ($frame->type === Http3Frame::HEADERS || $frame->type === Http3Frame::DATA) {
                 $frames[] = $frame;
             }
         }
 
-        // Tout vérifier avant de décoder : chaque bloc lu est acquitté une seule fois.
+        // Check everything before decoding: each block read is acknowledged only once.
         foreach ($frames as $frame) {
             if ($frame->type === Http3Frame::HEADERS && $this->qpack->isBlocked($frame->payload)) {
                 return null;

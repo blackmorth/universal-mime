@@ -9,8 +9,8 @@ use UniversalMime\Text\FlowedText;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Une partie MIME. Pour un multipart imbriqué, $children contient ses parties et $body
- * le texte brut dont elles viennent ; à l'écriture, $children l'emporte.
+ * A MIME part. For a nested multipart, $children holds its parts and $body
+ * the raw text they come from; when writing, $children wins.
  */
 #[RFC([
     ['2045', 'MIME Message Format'],
@@ -20,14 +20,14 @@ final class Part implements Entity
 {
     use HasContent;
 
-    /** Longueur maximale d'une ligne "7bit" (RFC 2045 §2.7). */
+    /** Maximum length of a "7bit" line (RFC 2045 §2.7). */
     private const MAX_7BIT_LINE = 998;
 
     /**
      * @param Part[] $children
-     * @param ?string $raw octets exacts reçus, gardés seulement pour les parties d'un
-     *                     multipart/signed : la signature porte sur eux. L'écriture les reprend tels quels.
-     * @param string $defaultType type imposé par le multipart parent quand Content-Type manque
+     * @param ?string $raw exact octets received, kept only for the parts of a
+     *                     multipart/signed: the signature covers them. Writing reuses them as is.
+     * @param string $defaultType type imposed by the parent multipart when Content-Type is missing
      */
     public function __construct(
         public readonly HeaderBag $headers,
@@ -54,10 +54,10 @@ final class Part implements Entity
     }
 
     /**
-     * Texte UTF-8. Les fins de ligne deviennent CRLF, forme canonique du texte MIME.
+     * UTF-8 text. Line endings become CRLF, the canonical form of MIME text.
      *
-     * @param bool $flowed text/plain seulement : coupe les longues lignes en format=flowed
-     *                     (RFC 3676), qu'un lecteur recolle en paragraphes
+     * @param bool $flowed text/plain only: cuts long lines as format=flowed
+     *                     (RFC 3676), which a reader joins back into paragraphs
      */
     public static function text(string $text, string $subtype = 'plain', bool $flowed = false): self
     {
@@ -75,15 +75,15 @@ final class Part implements Entity
     }
 
     /**
-     * @param string|Body $contents un Body lu depuis un flux n'est chargé qu'à l'écriture ;
-     *                              UniversalMime::writeChunks() l'encode alors par morceaux
+     * @param string|Body $contents a Body read from a stream is only loaded when written;
+     *                              UniversalMime::writeChunks() then encodes it in chunks
      */
     public static function attachment(
         string|Body $contents,
         string $filename,
         string $mimeType = 'application/octet-stream'
     ): self {
-        // RFC 2046 §5.2.1 : un message joint ne peut pas être encodé en base64.
+        // RFC 2046 §5.2.1: an attached message cannot be base64-encoded.
         $encoding = str_starts_with(strtolower($mimeType), 'message/')
             ? (Octets::hasEightBit($contents instanceof Body ? $contents->contents() : $contents) ? '8bit' : '7bit')
             : 'base64';
@@ -100,9 +100,9 @@ final class Part implements Entity
     }
 
     /**
-     * Fichier affiché par le HTML qui le désigne en "cid:" (RFC 2392), en base64.
+     * File displayed by the HTML that refers to it with "cid:" (RFC 2392), in base64.
      *
-     * @param string $contentId sans les chevrons
+     * @param string $contentId without angle brackets
      */
     public static function inline(Body $contents, string $filename, string $mimeType, string $contentId): self
     {
@@ -120,7 +120,7 @@ final class Part implements Entity
     }
 
     /**
-     * La boundary est choisie à l'écriture.
+     * The boundary is chosen when writing.
      */
     public static function multipart(string $subtype, self ...$children): self
     {

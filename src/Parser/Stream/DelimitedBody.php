@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace UniversalMime\Parser\Stream;
 
 /**
- * Lit un corps terminé par une ligne spéciale (boundary MIME, end-line MSRP).
+ * Reads a body ended by a special line (MIME boundary, MSRP end-line).
  */
 final class DelimitedBody
 {
     /**
-     * Le délimiteur reste à lire dans le flux. Le saut de ligne qui le précède lui
-     * appartient (RFC 2046 §5.1.1, RFC 4975 §7.1) ; sans délimiteur, il fait partie du corps.
+     * The delimiter is left to read in the stream. The line break before it
+     * belongs to it (RFC 2046 §5.1.1, RFC 4975 §7.1); without a delimiter, it is part of the body.
      *
      * @param \Closure(string): bool $isDelimiter
      */

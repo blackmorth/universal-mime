@@ -7,7 +7,7 @@ namespace UniversalMime\Security\Dkim;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Liste "nom=valeur;" d'une signature ou d'une clé DKIM.
+ * "name=value;" list of a DKIM signature or key.
  *
  * @internal
  */
@@ -24,7 +24,7 @@ final class TagList
     }
 
     /**
-     * @return ?self null si la liste est mal formée ou nomme deux fois la même étiquette
+     * @return ?self null if the list is malformed or names the same tag twice
      */
     public static function parse(string $text): ?self
     {
@@ -50,7 +50,7 @@ final class TagList
     }
 
     /**
-     * Valeur où les espaces et replis ne comptent pas, comme du base64.
+     * Value where spaces and folding do not count, like base64.
      */
     public function compact(string $name): ?string
     {
@@ -58,7 +58,7 @@ final class TagList
     }
 
     /**
-     * @return ?list<string> éléments séparés par ":", en minuscules
+     * @return ?list<string> elements separated by ":", lowercase
      */
     public function items(string $name): ?array
     {

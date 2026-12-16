@@ -7,9 +7,9 @@ namespace UniversalMime\Attributes;
 use Attribute;
 
 /**
- * Déclare que cette classe implémente un Transfer-Encoding MIME (RFC 2045).
+ * Declares that this class implements a MIME Transfer-Encoding (RFC 2045).
  *
- * Exemple:
+ * Example:
  * #[TransferEncoding('base64')]
  * #[TransferEncoding('quoted-printable')]
  */

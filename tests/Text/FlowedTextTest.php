@@ -18,13 +18,13 @@ final class FlowedTextTest extends TestCase
      */
     public static function flowedTexts(): iterable
     {
-        yield 'lignes souples recollées' => ["Un long \r\nparagraphe.\r\nFin.", "Un long paragraphe.\r\nFin.", false];
+        yield 'soft lines joined' => ["Un long \r\nparagraphe.\r\nFin.", "Un long paragraphe.\r\nFin.", false];
         yield 'DelSp=yes (§4.2)' => ["Un mot cou \r\npé  \r\nen deux.", "Un mot coupé en deux.", true];
-        yield 'citations (§4.5)' => [">> deux \r\n>> niveaux\r\n> un", ">> deux niveaux\r\n> un", false];
-        yield 'changement de profondeur : coupure ferme (§4.5)' => ["> cité \r\nnon cité", "> cité \r\nnon cité", false];
-        yield 'séparateur de signature (§4.3)' => ["Merci \r\n-- \r\nJean", "Merci -- \r\nJean", false];
-        yield 'bourrage retiré (§4.4)' => [" From ici\r\n  deux espaces", "From ici\r\n deux espaces", false];
-        yield 'paragraphe vide conservé' => ["a\r\n\r\nb", "a\r\n\r\nb", false];
+        yield 'quotes (§4.5)' => [">> deux \r\n>> niveaux\r\n> un", ">> deux niveaux\r\n> un", false];
+        yield 'depth change: hard break (§4.5)' => ["> cité \r\nnon cité", "> cité \r\nnon cité", false];
+        yield 'signature separator (§4.3)' => ["Merci \r\n-- \r\nJean", "Merci -- \r\nJean", false];
+        yield 'stuffing removed (§4.4)' => [" From ici\r\n  deux espaces", "From ici\r\n deux espaces", false];
+        yield 'empty paragraph kept' => ["a\r\n\r\nb", "a\r\n\r\nb", false];
     }
 
     #[DataProvider('flowedTexts')]

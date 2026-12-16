@@ -12,7 +12,7 @@ use UniversalMime\Model\Part;
 use UniversalMime\Model\StartLine;
 
 /**
- * Visiteur qui ne fait rien : on ne surcharge que ce dont on a besoin.
+ * Visitor that does nothing: override only what you need.
  */
 abstract class AbstractMessageVisitor implements MessageVisitor
 {

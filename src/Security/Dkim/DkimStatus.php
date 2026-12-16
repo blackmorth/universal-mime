@@ -7,7 +7,7 @@ namespace UniversalMime\Security\Dkim;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Résultats de la RFC 8601 ; les valeurs sont celles du header Authentication-Results.
+ * RFC 8601 results; the values are those of the Authentication-Results header.
  */
 #[RFC([
     ['8601', 'Message Header Field for Indicating Message Authentication Status (section 2.7.1)'],
@@ -15,12 +15,12 @@ use UniversalMime\Attributes\RFC;
 enum DkimStatus: string
 {
     case Pass = 'pass';
-    /** Le message a changé depuis la signature, ou la signature est fausse. */
+    /** The message changed since signing, or the signature is wrong. */
     case Fail = 'fail';
-    /** Signature juste, mais qui protège trop mal pour s'y fier. */
+    /** Correct signature, but protecting too poorly to be relied upon. */
     case Policy = 'policy';
-    /** DNS injoignable : réessayer plus tard. */
+    /** DNS unreachable: try again later. */
     case TemporaryError = 'temperror';
-    /** Signature ou clé inutilisable. */
+    /** Unusable signature or key. */
     case PermanentError = 'permerror';
 }

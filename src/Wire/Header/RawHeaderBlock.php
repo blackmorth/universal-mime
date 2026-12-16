@@ -7,8 +7,8 @@ namespace UniversalMime\Wire\Header;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Représente un bloc complet de headers RAW selon RFC 5322.
- * Pas encore décodé en objets Header, seulement regroupé et unfoldé.
+ * A complete block of RAW headers according to RFC 5322.
+ * Not yet decoded into Header objects, only grouped and unfolded.
  */
 #[RFC([
     ['5322', 'Header Section Structure and Unfolding Rules'],
@@ -18,7 +18,7 @@ final class RawHeaderBlock
     /** @var RawHeaderLine[] */
     private array $lines = [];
 
-    /** @var array<int, RawHeaderLine[]> groupe de lines par header-field */
+    /** @var array<int, RawHeaderLine[]> lines grouped by header field */
     private array $groups = [];
 
     private bool $complete = false;
@@ -29,30 +29,30 @@ final class RawHeaderBlock
     }
 
     /**
-     * Ajoute une ligne brute. Détecte fin des headers (ligne vide).
+     * Adds a raw line. Detects the end of the headers (empty line).
      */
     public function addLine(RawHeaderLine $line): void
     {
         if ($this->complete) {
-            return; // headers déjà complets, on ignore
+            return; // headers already complete, ignored
         }
 
         $this->lines[] = $line;
 
-        // Fin des headers : ligne vide
+        // End of headers: empty line
         if ($line->isBlank()) {
             $this->complete = true;
             return;
         }
 
-        // Création ou continuation d'un groupe
+        // New group or continuation
         $isContinuation = $line->isContinuation();
 
         if ($isContinuation && !empty($this->groups)) {
             $index = array_key_last($this->groups);
             $this->groups[$index][] = $line;
         } else {
-            // Nouvelle entrée
+            // New entry
             $this->groups[] = [$line];
         }
     }
@@ -63,7 +63,7 @@ final class RawHeaderBlock
     }
 
     /**
-     * Retourne toutes les lignes RAW.
+     * Returns all the RAW lines.
      * @return RawHeaderLine[]
      */
     public function rawLines(): array
@@ -72,9 +72,9 @@ final class RawHeaderBlock
     }
 
     /**
-     * Retourne les champs unfoldés, prêts pour splitField().
+     * Returns the unfolded fields, ready for splitField().
      *
-     * @return string[] liste des champs unfolded ("Subject: hello world")
+     * @return string[] list of unfolded fields ("Subject: hello world")
      */
     public function unfoldedFields(): array
     {

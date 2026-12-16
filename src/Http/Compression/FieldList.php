@@ -8,8 +8,8 @@ use UniversalMime\Exception\ParseException;
 use UniversalMime\Model\Header;
 
 /**
- * Champs décompressés, dont la taille totale est bornée : quelques octets qui répètent
- * une entrée de la table dynamique peuvent en produire des millions.
+ * Decompressed fields, whose total size is bounded: a few octets repeating
+ * a dynamic table entry can produce millions of them.
  *
  * @internal
  */
@@ -28,7 +28,7 @@ final class FieldList
     {
         $this->size += DynamicTable::sizeOf($field);
         if ($this->size > $this->maxSize) {
-            throw new ParseException("Headers de plus de {$this->maxSize} octets.");
+            throw new ParseException("Headers larger than {$this->maxSize} octets.");
         }
         $this->fields[] = $field;
     }

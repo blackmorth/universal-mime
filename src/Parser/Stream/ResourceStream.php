@@ -44,7 +44,7 @@ final class ResourceStream implements StreamInterface
         $this->pushback = substr($this->pushback, \strlen($start));
         $missing = $length - \strlen($start);
 
-        // Compléter depuis une socket pourrait bloquer alors qu'on a déjà de quoi répondre.
+        // Refilling from a socket could block while there is already enough to answer.
         if ($missing < 1 || ($start !== '' && !stream_get_meta_data($this->handle)['seekable'])) {
             return $start;
         }
@@ -66,7 +66,7 @@ final class ResourceStream implements StreamInterface
     }
 
     /**
-     * Permet d’écrire dans le flux (pratique pour les tests).
+     * Allows writing to the stream (handy for tests).
      */
     public function write(string $data): void
     {
@@ -84,13 +84,13 @@ final class ResourceStream implements StreamInterface
     }
 
     /**
-     * Un délai dépassé ressemble à une fin de données : sans ce contrôle, le message
-     * serait tronqué en silence ou la lecture tournerait en boucle.
+     * An exceeded timeout looks like the end of data: without this check, the message
+     * would be silently truncated or reading would loop.
      */
     private function checked(string|false $data): string
     {
         if (($data === false || $data === '') && stream_get_meta_data($this->handle)['timed_out']) {
-            throw new \RuntimeException('Délai de lecture du flux dépassé.');
+            throw new \RuntimeException('Stream read timeout exceeded.');
         }
 
         return $data === false ? '' : $data;

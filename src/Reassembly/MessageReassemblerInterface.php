@@ -7,13 +7,13 @@ namespace UniversalMime\Reassembly;
 use UniversalMime\Model\Message;
 
 /**
- * Recolle les morceaux d'un message reçus un à un, dans n'importe quel ordre.
+ * Joins back the pieces of a message received one by one, in any order.
  */
 interface MessageReassemblerInterface
 {
     /**
-     * Rend le message complet, ou null s'il manque encore des morceaux. Un message qui
-     * n'est pas un morceau est rendu tel quel.
+     * Returns the complete message, or null if pieces are still missing. A message that
+     * is not a piece is returned as is.
      */
     public function add(Message $message): ?Message;
 }

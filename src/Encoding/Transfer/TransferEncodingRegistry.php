@@ -12,7 +12,7 @@ final class TransferEncodingRegistry implements TransferDecoderProvider
     private array $decoders = [];
 
     /**
-     * @param class-string<TransferDecoderInterface>[] $classList Liste des classes à analyser
+     * @param class-string<TransferDecoderInterface>[] $classList classes to scan
      */
     public function __construct(array $classList)
     {
@@ -42,7 +42,7 @@ final class TransferEncodingRegistry implements TransferDecoderProvider
     }
 
     /**
-     * Tous les encodages que la bibliothèque sait décoder, plus ceux de l'application.
+     * Every encoding the library can decode, plus the application's own.
      *
      * @param class-string<TransferDecoderInterface> ...$additionalDecoders
      */

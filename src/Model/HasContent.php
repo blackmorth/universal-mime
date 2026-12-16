@@ -9,7 +9,7 @@ use UniversalMime\Text\XmlText;
 use UniversalMime\Wire\Header\Charset;
 
 /**
- * Ce que Message et Part ont en commun : un contenu décrit par des headers.
+ * What Message and Part have in common: content described by headers.
  */
 trait HasContent
 {
@@ -24,7 +24,7 @@ trait HasContent
     }
 
     /**
-     * Le type annoncé, ou celui que la RFC impose quand il manque (RFC 2045 §5.2).
+     * The announced type, or the one the RFC imposes when it is missing (RFC 2045 §5.2).
      */
     public function contentType(): ContentType
     {
@@ -32,8 +32,8 @@ trait HasContent
     }
 
     /**
-     * Le corps converti en UTF-8 d'après son charset. À réserver aux contenus texte. Pour du XML,
-     * la BOM et la déclaration d'encodage comptent aussi (RFC 7303 §3.2).
+     * The body converted to UTF-8 from its charset. For text content only. For XML,
+     * the BOM and the encoding declaration count too (RFC 7303 §3.2).
      */
     public function textContents(): string
     {
@@ -45,8 +45,8 @@ trait HasContent
     }
 
     /**
-     * Le texte tel qu'un lecteur l'affiche : un text/plain en format=flowed a ses paragraphes
-     * recollés (RFC 3676) ; les autres contenus sont rendus comme textContents().
+     * The text as a reader displays it: a format=flowed text/plain has its paragraphs
+     * joined back (RFC 3676); other content is returned like textContents().
      */
     public function readableText(): string
     {

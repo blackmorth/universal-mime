@@ -28,7 +28,7 @@ final class SmimeReaderTest extends TestCase
 
     public static function setUpBeforeClass(): void
     {
-        [self::$authority, $authorityKey] = self::certificate('Autorité', null, null);
+        [self::$authority, $authorityKey] = self::certificate('Authority', null, null);
         [self::$certificate, self::$privateKey] = self::certificate('Alice', self::$authority, $authorityKey);
     }
 
@@ -182,7 +182,7 @@ final class SmimeReaderTest extends TestCase
     }
 
     /**
-     * @return array{string, string} certificat et clé privée, en PEM
+     * @return array{string, string} certificate and private key, in PEM
      */
     private static function certificate(string $name, ?string $issuer, ?string $issuerKey): array
     {

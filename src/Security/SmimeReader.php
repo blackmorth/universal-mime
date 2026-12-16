@@ -13,8 +13,8 @@ use UniversalMime\Parser\Stream\MemoryStream;
 use UniversalMime\UniversalMime;
 
 /**
- * Ouvre les contenus S/MIME avec l'extension openssl. Un contenu signé puis chiffré
- * s'ouvre en deux appels : decrypt(), puis verify() sur le résultat.
+ * Opens S/MIME content with the openssl extension. Content signed then encrypted
+ * opens in two calls: decrypt(), then verify() on the result.
  */
 #[RFC([
     ['8551', 'S/MIME Version 4.0 Message Specification'],
@@ -35,12 +35,12 @@ final class SmimeReader
     }
 
     /**
-     * Le chiffrement seul ne dit rien de l'auteur, et l'ancien mode CBC ne protège pas
-     * contre une modification : ne pas charger les ressources distantes d'un HTML déchiffré.
+     * Encryption alone says nothing about the author, and the old CBC mode does not protect
+     * against modification: do not load the remote resources of a decrypted HTML.
      *
-     * @param string $certificate certificat du destinataire, en PEM
-     * @param string $privateKey clé privée du destinataire, en PEM
-     * @param ?string $passphrase mot de passe de la clé privée
+     * @param string $certificate the recipient's certificate, in PEM
+     * @param string $privateKey the recipient's private key, in PEM
+     * @param ?string $passphrase password of the private key
      */
     public function decrypt(
         Entity $container,
@@ -55,21 +55,21 @@ final class SmimeReader
 
         $key = openssl_pkey_get_private($privateKey, $passphrase);
         if ($key === false) {
-            throw OpensslFailure::because('Clé privée illisible');
+            throw OpensslFailure::because('Unreadable private key');
         }
 
         if (!@openssl_cms_decrypt($encrypted->path, $decrypted->path, $certificate, $key, OPENSSL_ENCODING_DER)) {
-            throw OpensslFailure::because('Déchiffrement S/MIME impossible');
+            throw OpensslFailure::because('S/MIME decryption failed');
         }
 
         return new OpenedContent($this->mimeParser->parseEntity(new MemoryStream($decrypted->contents())));
     }
 
     /**
-     * Vérifie un multipart/signed ou un application/pkcs7-mime signé.
+     * Verifies a multipart/signed or a signed application/pkcs7-mime.
      *
-     * @param string[] $trustedAuthorities fichiers ou dossiers de certificats d'autorités ;
-     *                                     vide pour celles du système
+     * @param string[] $trustedAuthorities files or folders of authority certificates;
+     *                                     empty for the system's
      */
     public function verify(Entity $container, array $trustedAuthorities = []): OpenedContent
     {
@@ -105,7 +105,7 @@ final class SmimeReader
         }
 
         if (!$isValid) {
-            throw OpensslFailure::because('Signature S/MIME refusée');
+            throw OpensslFailure::because('S/MIME signature rejected');
         }
 
         preg_match_all('/-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----/s', $certificates->contents(), $signers);
@@ -117,7 +117,7 @@ final class SmimeReader
     {
         $contents = $container->body()?->contents() ?? '';
         if ($contents === '' || !\in_array($container->contentType()->mime(), self::ENVELOPE_TYPES, true)) {
-            throw new SecurityException('Le contenu n\'est pas un application/pkcs7-mime.');
+            throw new SecurityException('The content is not an application/pkcs7-mime.');
         }
 
         return $contents;

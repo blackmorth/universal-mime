@@ -12,7 +12,7 @@ use UniversalMime\Model\Parameter;
 use UniversalMime\UniversalMime;
 
 /**
- * RFC 2231 §3 : une valeur de paramètre trop longue pour être pliée part en segments.
+ * RFC 2231 §3: a parameter value too long to fold is split into segments.
  */
 final class ParameterContinuationTest extends TestCase
 {
@@ -23,7 +23,7 @@ final class ParameterContinuationTest extends TestCase
     {
         yield 'ASCII' => [str_repeat('rapport-trimestriel-', 6) . 'final.pdf'];
         yield 'UTF-8' => [str_repeat('Été à Noël — résumé ', 5) . '.txt'];
-        yield 'guillemets et barre oblique inverse' => [str_repeat('a"b\\c', 20) . '.txt'];
+        yield 'quotes and backslash' => [str_repeat('a"b\\c', 20) . '.txt'];
     }
 
     #[DataProvider('longFilenames')]
@@ -44,7 +44,7 @@ final class ParameterContinuationTest extends TestCase
         $this->assertSame('name=court', (new Parameter('name', 'court'))->toHeaderString(true));
     }
 
-    /** RFC 2231 §4 : seul le premier segment porte le charset et la langue. */
+    /** RFC 2231 §4: only the first segment carries the charset and language. */
     public function testOnlyFirstExtendedSegmentCarriesCharset(): void
     {
         $header = (new Parameter('title', str_repeat('é', 40), language: 'fr'))->toHeaderString(true);
@@ -59,7 +59,7 @@ final class ParameterContinuationTest extends TestCase
         $this->assertSame("boundary={$boundary}", (new Parameter('boundary', $boundary))->toHeaderString(true));
     }
 
-    /** RFC 8187 §3.2 : pas de continuation dans un header HTTP. */
+    /** RFC 8187 §3.2: no continuation in an HTTP header. */
     public function testHttpKeepsOneParameter(): void
     {
         $filename = str_repeat('long-', 30) . 'nom.bin';

@@ -15,8 +15,8 @@ use UniversalMime\Model\Body;
 use UniversalMime\Writer\MessageWriter;
 
 /**
- * Contenu d'un message, figé dans la forme qui sera signée. Il ne contient que de l'ASCII en
- * lignes courtes : un relais qui convertirait le 8bit en chemin casserait la signature.
+ * Content of a message, frozen in the form that will be signed. It holds only ASCII in
+ * short lines: a relay converting 8bit on the way would break the signature.
  *
  * @internal
  */
@@ -37,7 +37,7 @@ final class SignableContent
     }
 
     /**
-     * Message en multipart/signed : le contenu, puis sa signature.
+     * Message as multipart/signed: the content, then its signature.
      */
     public function signedBy(Part $signature, string $digestName): Message
     {
@@ -56,7 +56,7 @@ final class SignableContent
     private static function toSevenBit(Part $part): Part
     {
         if ($part->raw !== null) {
-            return $part; // déjà signée : y toucher casserait sa propre signature
+            return $part; // already signed: touching it would break its own signature
         }
         if ($part->children !== []) {
             return new Part(
@@ -78,13 +78,13 @@ final class SignableContent
 
         if (str_starts_with($mime, 'message/')) {
             if (!$isSevenBit) {
-                throw new WriteException("Un {$mime} en 8bit ne peut pas être signé : le joindre en application/octet-stream.");
+                throw new WriteException("An 8bit {$mime} cannot be signed: attach it as application/octet-stream.");
             }
 
             return $part;
         }
 
-        // Des relais retirent les espaces en fin de ligne : ils doivent être encodés.
+        // Some relays strip trailing spaces: they must be encoded.
         if ($isSevenBit && !preg_match('/[ \t](?:\r\n|$)/D', $contents)) {
             return $part;
         }

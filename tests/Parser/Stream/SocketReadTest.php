@@ -9,7 +9,7 @@ use UniversalMime\Parser\Stream\ResourceStream;
 use UniversalMime\UniversalMime;
 
 /**
- * Une connexion persistante reste ouverte après le message : lire un octet de trop bloque.
+ * A persistent connection stays open after the message: reading one octet too many blocks.
  */
 final class SocketReadTest extends TestCase
 {
@@ -39,7 +39,7 @@ final class SocketReadTest extends TestCase
         fwrite($client, "POST / HTTP/1.1\r\nContent-Length: 5\r\n\r\nhe");
         $message = UniversalMime::parse(new ResourceStream($server));
 
-        $this->expectExceptionMessage('Délai de lecture du flux dépassé.');
+        $this->expectExceptionMessage('Stream read timeout exceeded.');
         $message->body?->contents();
     }
 

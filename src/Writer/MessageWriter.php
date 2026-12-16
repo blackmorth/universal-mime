@@ -16,9 +16,9 @@ use UniversalMime\Model\StartLine;
 use UniversalMime\Reassembly\MsrpByteRange;
 
 /**
- * Opération inverse de MessageStreamParser : les corps du modèle sont décodés, et les
- * headers disent comment les encoder (Content-Encoding, Content-Transfer-Encoding,
- * Transfer-Encoding). Content-Length est toujours recalculé.
+ * Inverse of MessageStreamParser: the model's bodies are decoded, and the
+ * headers say how to encode them (Content-Encoding, Content-Transfer-Encoding,
+ * Transfer-Encoding). Content-Length is always recomputed.
  */
 #[RFC([
     ['5322', 'Internet Message Format'],
@@ -64,12 +64,12 @@ final class MessageWriter
     }
 
     /**
-     * Le corps encodé et ses headers, avant le cadrage propre au protocole.
+     * The encoded body and its headers, before the protocol's own framing.
      */
     public function assemble(Message $message): WrittenEntity
     {
         if ($message->msrpFlag !== null && MsrpByteRange::isFragment($message->headers, $message->msrpFlag)) {
-            // Un morceau est déjà encodé : ses headers décrivent le message entier.
+            // A piece is already encoded: its headers describe the whole message.
             return new WrittenEntity($message->headers, $message->body?->contents() ?? '');
         }
 
@@ -84,11 +84,11 @@ final class MessageWriter
     }
 
     /**
-     * Une partie d'email seule, avec ses headers : c'est la forme que l'on signe ou chiffre.
+     * A lone email part, with its headers: the form that gets signed or encrypted.
      */
     /**
-     * Le message morceau par morceau : une pièce jointe lue depuis un fichier n'est jamais
-     * chargée en entier (voir StreamingWriter).
+     * The message piece by piece: an attachment read from a file is never
+     * loaded whole (see StreamingWriter).
      *
      * @return iterable<string>
      */
@@ -110,8 +110,8 @@ final class MessageWriter
     }
 
     /**
-     * Un message/sipfrag (RFC 3420 §2) : start-line et headers seulement s'ils sont là,
-     * sans MIME-Version. Ligne vide et Content-Length seulement avec un corps (§2, RFC 3261 §7.4).
+     * A message/sipfrag (RFC 3420 §2): start-line and headers only if present,
+     * without MIME-Version. Empty line and Content-Length only with a body (§2, RFC 3261 §7.4).
      */
     public function writeSipFragment(Message $fragment): string
     {
@@ -127,7 +127,7 @@ final class MessageWriter
     private function startLine(StartLine $startLine): string
     {
         if ($startLine->raw === '' || preg_match('/[\r\n\x00]/', $startLine->raw)) {
-            throw new WriteException('Start-line vide ou contenant un retour à la ligne.');
+            throw new WriteException('Empty start-line or one containing a line break.');
         }
 
         return $startLine->raw . "\r\n";
@@ -144,7 +144,7 @@ final class MessageWriter
             );
         }
 
-        // Ces réponses n'ont jamais de corps ; leur Content-Length éventuel décrit autre chose.
+        // These responses never have a body; any Content-Length they carry describes something else.
         $status = $startLine->statusCode;
         $neverHasBody = $startLine->protocol === 'HTTP'
             && $status !== null
@@ -153,7 +153,7 @@ final class MessageWriter
             return new WrittenEntity($headers, '');
         }
 
-        // SIP : obligatoire sur TCP, même à 0 (RFC 3261 §20.14).
+        // SIP: mandatory over TCP, even at 0 (RFC 3261 §20.14).
         if ($body !== '' || $startLine->protocol === 'SIP' || $headers->has('Content-Length')) {
             $headers = $headers->with('Content-Length', (string) \strlen($body));
         }
@@ -167,10 +167,10 @@ final class MessageWriter
             throw new WriteException('Drapeau de fin MSRP invalide.');
         }
 
-        // Changer d'identifiant romprait le lien avec la réponse : c'est à l'appelant de le faire.
+        // Changing the identifier would break the link with the response: that is up to the caller.
         $endLine = "-------{$transactionId}";
         if (str_contains($body, $endLine)) {
-            throw new WriteException("Le corps contient l'identifiant de transaction MSRP ; en choisir un autre.");
+            throw new WriteException('The body contains the MSRP transaction identifier; choose another one.');
         }
 
         return ($body === '' ? '' : "\r\n{$body}\r\n") . "{$endLine}{$flag}\r\n";
@@ -183,7 +183,7 @@ final class MessageWriter
         return $chunks . "0\r\n\r\n";
     }
 
-    /** RFC 2045 §4 : un email qui a des headers MIME déclare sa version. */
+    /** RFC 2045 §4: an email with MIME headers declares its version. */
     public function withMimeVersion(HeaderBag $headers): HeaderBag
     {
         $isMime = $headers->has('Content-Type') || $headers->has('Content-Transfer-Encoding');

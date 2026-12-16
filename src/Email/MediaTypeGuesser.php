@@ -7,18 +7,18 @@ namespace UniversalMime\Email;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Devine le type d'un fichier. L'extension passe avant le contenu : un .docx est un zip
- * et un .csv du texte, que l'examen des octets ne distingue pas.
+ * Guesses a file's type. The extension wins over the content: a .docx is a zip
+ * and a .csv is text, which looking at the octets cannot tell apart.
  */
 #[RFC([
     ['6838', 'Media Type Specifications and Registration Procedures'],
 ])]
 final class MediaTypeGuesser
 {
-    /** Assez pour que fileinfo reconnaisse le format. */
+    /** Enough for fileinfo to recognise the format. */
     private const SNIFFED_BYTES = 65536;
 
-    /** Types enregistrés plus récents que ceux du mime.types d'Apache, ou plus usuels. */
+    /** Registered types more recent than those in Apache's mime.types, or more usual. */
     private const PREFERRED = [
         '7z' => 'application/x-7z-compressed',
         'aac' => 'audio/aac',
@@ -94,7 +94,7 @@ final class MediaTypeGuesser
     ];
 
     /**
-     * @return string valeur de Content-Type, avec le charset d'un texte en UTF-8
+     * @return string Content-Type value, with the charset of a UTF-8 text
      */
     public static function guess(string $filename, string $contents): string
     {
@@ -108,19 +108,19 @@ final class MediaTypeGuesser
         return self::PREFERRED[$extension] ?? MediaTypes::BY_EXTENSION[$extension] ?? null;
     }
 
-    /** Sans charset, un texte est réputé être en us-ascii (RFC 2046 §4.1.2). */
+    /** Without a charset, text is deemed us-ascii (RFC 2046 §4.1.2). */
     private static function typed(string $type, string $text): string
     {
         return str_starts_with($type, 'text/') && preg_match('//u', $text) ? "{$type}; charset=utf-8" : $type;
     }
 
     /**
-     * Comme guess(), d'après le nom et les premiers octets du fichier seulement.
+     * Like guess(), from the name and the first octets of the file only.
      */
     public static function guessFile(string $path, string $filename): string
     {
         $head = @file_get_contents($path, false, null, 0, self::SNIFFED_BYTES) ?: '';
-        // Le dernier caractère a pu être coupé : il ne doit pas faire croire à un texte non UTF-8.
+        // The last character may have been cut: it must not suggest a non-UTF-8 text.
         $complete = preg_replace('/[\xC0-\xF7][\x80-\xBF]{0,2}$/D', '', $head) ?? $head;
 
         return self::typed(self::byExtension($filename) ?? self::fromContents($head), $complete);
@@ -134,7 +134,7 @@ final class MediaTypeGuesser
 
         $type = (new \finfo(FILEINFO_MIME_TYPE))->buffer($contents);
 
-        // Un type composé mal deviné rendrait le message illisible.
+        // A wrongly guessed composite type would make the message unreadable.
         return $type === false || preg_match('/^(?:message|multipart)\//', $type) ? 'application/octet-stream' : $type;
     }
 }

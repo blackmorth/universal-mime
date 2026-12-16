@@ -8,9 +8,9 @@ use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\ParseException;
 
 /**
- * Décode un corps "Transfer-Encoding: chunked" au fil de la lecture.
- * Les extensions de chunk et les trailers sont lus puis ignorés ; le flux
- * sous-jacent est laissé juste après le message.
+ * Decodes a "Transfer-Encoding: chunked" body as it is read.
+ * Chunk extensions and trailers are read then ignored; the underlying
+ * stream is left right after the message.
  */
 #[RFC([
     ['9112', 'HTTP/1.1: Chunked Transfer Coding (section 7.1)'],
@@ -19,7 +19,7 @@ final class ChunkedStream implements StreamInterface
 {
     use BuffersReads;
 
-    /** Au-delà, hexdec() rendrait un float et la taille serait fausse. */
+    /** Beyond this, hexdec() would return a float and the size would be wrong. */
     private const MAX_SIZE_DIGITS = 15;
 
     private int $remainingInChunk = 0;
@@ -41,7 +41,7 @@ final class ChunkedStream implements StreamInterface
 
         $data = $this->stream->read(min($length, $this->remainingInChunk));
         if ($data === null || ($data === '' && $this->stream->eof())) {
-            throw new ParseException('Corps chunked tronqué.');
+            throw new ParseException('Truncated chunked body.');
         }
 
         $this->remainingInChunk -= \strlen($data);
@@ -64,19 +64,19 @@ final class ChunkedStream implements StreamInterface
 
     public function rewind(): void
     {
-        throw new \LogicException('Un flux chunked ne peut pas être relu ; utiliser Body::contents().');
+        throw new \LogicException('A chunked stream cannot be reread; use Body::contents().');
     }
 
     public function write(string $data): void
     {
-        throw new \LogicException('Un flux chunked est en lecture seule.');
+        throw new \LogicException('A chunked stream is read-only.');
     }
 
     private function openNextChunk(): void
     {
         $line = $this->stream->readLine();
         if ($line === null) {
-            throw new ParseException('Corps chunked tronqué : dernier chunk absent.');
+            throw new ParseException('Truncated chunked body: last chunk missing.');
         }
 
         $size = trim(explode(';', $line, 2)[0]);
@@ -95,7 +95,7 @@ final class ChunkedStream implements StreamInterface
     {
         $line = $this->stream->readLine();
         if ($line !== "\r\n" && $line !== "\n") {
-            throw new ParseException('Chunk plus long que la taille annoncée, ou tronqué.');
+            throw new ParseException('Chunk longer than its announced size, or truncated.');
         }
     }
 

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace UniversalMime\Http\Compression;
 
 /**
- * Il manque des octets. Normal au milieu d'un flux, erreur dans un bloc complet : c'est
- * à l'appelant de trancher.
+ * Octets are missing. Normal mid-stream, an error in a complete block: it is
+ * up to the caller to decide.
  *
  * @internal
  */

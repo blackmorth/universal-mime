@@ -9,10 +9,10 @@ use UniversalMime\Exception\ParseException;
 use UniversalMime\Model\Header;
 
 /**
- * Décompresse les headers HTTP/3. Une instance par sens de connexion.
+ * Decompresses HTTP/3 headers. One instance per connection direction.
  *
- * La table dynamique arrive sur un flux à part (feedEncoderStream), dans un ordre
- * quelconque par rapport aux messages : un bloc peut donc devoir attendre (isBlocked).
+ * The dynamic table arrives on a separate stream (feedEncoderStream), in any order
+ * relative to the messages: a block may therefore have to wait (isBlocked).
  */
 #[RFC([
     ['9204', 'QPACK: Field Compression for HTTP/3'],
@@ -25,18 +25,18 @@ final class QpackDecoder
     private int $acknowledgedInserts = 0;
 
     /**
-     * @param int $maxTableCapacity le SETTINGS_QPACK_MAX_TABLE_CAPACITY annoncé à l'autre côté
+     * @param int $maxTableCapacity the SETTINGS_QPACK_MAX_TABLE_CAPACITY announced to the other side
      */
     public function __construct(
         private readonly int $maxTableCapacity = 0,
         private readonly int $maxHeaderListSize = 262144,
     ) {
-        // L'émetteur choisit la taille réelle avant d'insérer quoi que ce soit.
+        // The sender picks the real size before inserting anything.
         $this->dynamicTable = new DynamicTable(0);
     }
 
     /**
-     * Octets reçus sur le flux d'encodeur QPACK, sans son type de flux (0x02).
+     * Octets received on the QPACK encoder stream, without its stream type (0x02).
      */
     public function feedEncoderStream(string $bytes): void
     {
@@ -49,26 +49,26 @@ final class QpackDecoder
                 $complete = $cursor->position;
             }
         } catch (TruncatedDataException) {
-            // L'instruction sera relue en entier avec les octets suivants.
+            // The instruction will be read again whole with the next octets.
         }
 
         $this->pendingInstructions = substr($this->pendingInstructions . $bytes, $complete);
 
-        // Aucune instruction valable ne dépasse la table : sinon, la mémoire grandirait sans fin.
+        // No valid instruction exceeds the table: otherwise memory would grow without end.
         if (\strlen($this->pendingInstructions) > $this->maxTableCapacity + 64) {
             throw new ParseException('Instruction QPACK trop longue.');
         }
     }
 
     /**
-     * Vrai s'il manque des instructions du flux d'encodeur pour lire ce bloc.
+     * True if encoder stream instructions are missing to read this block.
      */
     public function isBlocked(string $block): bool
     {
         try {
             return $this->requiredInsertCount((new ByteCursor($block))->integer(8)) > $this->dynamicTable->insertedCount();
         } catch (TruncatedDataException) {
-            throw new ParseException('Bloc QPACK tronqué.');
+            throw new ParseException('Truncated QPACK block.');
         }
     }
 
@@ -78,7 +78,7 @@ final class QpackDecoder
     public function decode(int $streamId, string $block): array
     {
         if ($this->isBlocked($block)) {
-            throw new ParseException('Bloc QPACK lu avant les entrées de table dont il dépend.');
+            throw new ParseException('QPACK block read before the table entries it depends on.');
         }
 
         $cursor = new ByteCursor($block);
@@ -90,14 +90,14 @@ final class QpackDecoder
             $delta = $cursor->integer(7);
             $base = $isNegative ? $required - $delta - 1 : $required + $delta;
             if ($base < 0) {
-                throw new ParseException('Base QPACK négative.');
+                throw new ParseException('Negative QPACK base.');
             }
 
             while (!$cursor->isAtEnd()) {
                 $fields->add($this->field($cursor, $base, $required));
             }
         } catch (TruncatedDataException) {
-            throw new ParseException('Bloc QPACK tronqué.');
+            throw new ParseException('Truncated QPACK block.');
         }
 
         if ($required > 0) {
@@ -109,8 +109,8 @@ final class QpackDecoder
     }
 
     /**
-     * Octets à envoyer sur le flux de décodeur QPACK. Sans eux, l'autre côté finit par ne
-     * plus pouvoir utiliser sa table.
+     * Octets to send on the QPACK decoder stream. Without them, the other side ends up
+     * unable to use its table.
      */
     public function takeDecoderStream(): string
     {
@@ -127,7 +127,7 @@ final class QpackDecoder
     }
 
     /**
-     * À appeler quand un flux est abandonné sans que ses headers aient été lus.
+     * Call when a stream is abandoned without its headers having been read.
      */
     public function cancelStream(int $streamId): void
     {
@@ -150,7 +150,7 @@ final class QpackDecoder
         } elseif ($first & 0x20) {
             $capacity = $cursor->integer(5);
             if ($capacity > $this->maxTableCapacity) {
-                throw new ParseException('Table QPACK plus grande que la limite annoncée.');
+                throw new ParseException('QPACK table larger than the announced limit.');
             }
             $this->dynamicTable->resize($capacity);
         } else {
@@ -190,7 +190,7 @@ final class QpackDecoder
     private function insert(Header $field): void
     {
         if (DynamicTable::sizeOf($field) > $this->dynamicTable->capacity()) {
-            throw new ParseException('Entrée QPACK plus grande que la table.');
+            throw new ParseException('QPACK entry larger than the table.');
         }
         $this->dynamicTable->insert($field);
     }
@@ -208,19 +208,19 @@ final class QpackDecoder
     }
 
     /**
-     * Une référence au-delà du nombre annoncé marcherait parfois, selon l'ordre d'arrivée.
+     * A reference beyond the announced count would sometimes work, depending on arrival order.
      */
     private function dynamicEntry(int $absoluteIndex, int $required): Header
     {
         if ($absoluteIndex >= $required) {
-            throw new ParseException('Référence QPACK au-delà des entrées annoncées.');
+            throw new ParseException('QPACK reference beyond the announced entries.');
         }
 
         return $this->dynamicTable->get($absoluteIndex);
     }
 
     /**
-     * Le nombre est transmis modulo deux fois la table ; la RFC donne ce calcul (§4.5.1.1).
+     * The count is sent modulo twice the table; the RFC gives this computation (§4.5.1.1).
      */
     private function requiredInsertCount(int $encoded): int
     {
@@ -231,7 +231,7 @@ final class QpackDecoder
         $maxEntries = intdiv($this->maxTableCapacity, 32);
         $fullRange = 2 * $maxEntries;
         if ($encoded > $fullRange) {
-            throw new ParseException('Nombre d\'entrées QPACK invalide.');
+            throw new ParseException('Invalid QPACK entry count.');
         }
 
         $maxValue = $this->dynamicTable->insertedCount() + $maxEntries;
@@ -239,11 +239,11 @@ final class QpackDecoder
 
         if ($required > $maxValue) {
             if ($required <= $fullRange) {
-                throw new ParseException('Nombre d\'entrées QPACK invalide.');
+                throw new ParseException('Invalid QPACK entry count.');
             }
             $required -= $fullRange;
         }
 
-        return $required === 0 ? throw new ParseException('Nombre d\'entrées QPACK invalide.') : $required;
+        return $required === 0 ? throw new ParseException('Invalid QPACK entry count.') : $required;
     }
 }

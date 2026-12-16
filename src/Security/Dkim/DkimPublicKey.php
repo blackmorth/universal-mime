@@ -7,7 +7,7 @@ namespace UniversalMime\Security\Dkim;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Clé publiée dans le DNS par le domaine signataire.
+ * Key published in DNS by the signing domain.
  *
  * @internal
  */
@@ -18,14 +18,14 @@ use UniversalMime\Attributes\RFC;
 ])]
 final class DkimPublicKey
 {
-    /** Lue une fois : lire la clé coûte plus que vérifier une signature. */
+    /** Read once: reading the key costs more than verifying a signature. */
     private ?\OpenSSLAsymmetricKey $rsa = null;
 
     private function __construct(
         private readonly string $type,
         private readonly string $bytes,
         public readonly bool $isTest,
-        /** Le signataire ne peut pas agir pour un sous-domaine. */
+        /** The signer cannot act for a subdomain. */
         public readonly bool $isStrict,
     ) {
     }
@@ -37,21 +37,21 @@ final class DkimPublicKey
     {
         $tags = TagList::parse($record);
         if ($tags === null || ($tags->get('v') ?? 'DKIM1') !== 'DKIM1' || $tags->get('p') === null) {
-            throw new DkimRejection(DkimStatus::PermanentError, 'Clé publiée mal formée.');
+            throw new DkimRejection(DkimStatus::PermanentError, 'Malformed published key.');
         }
         if ($tags->compact('p') === '') {
-            throw new DkimRejection(DkimStatus::PermanentError, 'Clé révoquée.');
+            throw new DkimRejection(DkimStatus::PermanentError, 'Revoked key.');
         }
 
         $hashes = $tags->items('h') ?? ['sha256'];
         $services = $tags->items('s') ?? ['*'];
         if (!\in_array('sha256', $hashes, true) || array_intersect($services, ['*', 'email']) === []) {
-            throw new DkimRejection(DkimStatus::PermanentError, 'Clé publiée pour un autre usage.');
+            throw new DkimRejection(DkimStatus::PermanentError, 'Key published for another purpose.');
         }
 
         $bytes = base64_decode($tags->compact('p') ?? '', true);
         if ($bytes === false) {
-            throw new DkimRejection(DkimStatus::PermanentError, 'Clé publiée mal formée.');
+            throw new DkimRejection(DkimStatus::PermanentError, 'Malformed published key.');
         }
         $flags = $tags->items('t') ?? [];
 
@@ -64,13 +64,13 @@ final class DkimPublicKey
     }
 
     /**
-     * @param string $type "rsa" ou "ed25519"
+     * @param string $type "rsa" or "ed25519"
      * @throws DkimRejection
      */
     public function verifies(string $type, string $text, string $signature): bool
     {
         if ($type !== $this->type) {
-            throw new DkimRejection(DkimStatus::PermanentError, 'La clé publiée n\'est pas du type annoncé.');
+            throw new DkimRejection(DkimStatus::PermanentError, 'The published key is not of the announced type.');
         }
 
         return $type === 'rsa' ? $this->verifiesRsa($text, $signature) : $this->verifiesEd25519($text, $signature);
@@ -84,14 +84,14 @@ final class DkimPublicKey
     /** @throws DkimRejection */
     private function readRsaKey(): \OpenSSLAsymmetricKey
     {
-        // La RFC décrit un RSAPublicKey, mais tout le monde publie un SubjectPublicKeyInfo.
+        // The RFC describes an RSAPublicKey, but everyone publishes a SubjectPublicKeyInfo.
         $key = $this->rsaKey('PUBLIC KEY') ?? $this->rsaKey('RSA PUBLIC KEY');
         $details = $key === null ? false : openssl_pkey_get_details($key);
         if ($key === null || $details === false || $details['type'] !== OPENSSL_KEYTYPE_RSA) {
-            throw new DkimRejection(DkimStatus::PermanentError, 'Clé RSA publiée illisible.');
+            throw new DkimRejection(DkimStatus::PermanentError, 'Unreadable published RSA key.');
         }
         if ($details['bits'] < 1024) {
-            throw new DkimRejection(DkimStatus::Policy, 'Clé RSA de moins de 1024 bits.');
+            throw new DkimRejection(DkimStatus::Policy, 'RSA key under 1024 bits.');
         }
 
         return $key;
@@ -107,13 +107,13 @@ final class DkimPublicKey
     private function verifiesEd25519(string $text, string $signature): bool
     {
         if (!\extension_loaded('sodium')) {
-            throw new DkimRejection(DkimStatus::PermanentError, 'Une signature Ed25519 demande l\'extension sodium.');
+            throw new DkimRejection(DkimStatus::PermanentError, 'An Ed25519 signature requires the sodium extension.');
         }
         if (\strlen($this->bytes) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
-            throw new DkimRejection(DkimStatus::PermanentError, 'Clé Ed25519 publiée illisible.');
+            throw new DkimRejection(DkimStatus::PermanentError, 'Unreadable published Ed25519 key.');
         }
 
-        // RFC 8463 §3 : c'est l'empreinte SHA-256 du texte qui est signée.
+        // RFC 8463 §3: it is the SHA-256 hash of the text that is signed.
         return \strlen($signature) === SODIUM_CRYPTO_SIGN_BYTES
             && sodium_crypto_sign_verify_detached($signature, hash('sha256', $text, true), $this->bytes);
     }

@@ -7,15 +7,15 @@ namespace UniversalMime\Security\AuthenticationResults;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Le résultat d'une méthode (dkim, spf, dmarc…) : un "resinfo" du header Authentication-Results.
+ * The result of one method (dkim, spf, dmarc…): a "resinfo" of the Authentication-Results header.
  */
 #[RFC([['8601', 'Message Header Field for Indicating Message Authentication Status (section 2.2)']])]
 final class AuthenticationResult
 {
     /**
-     * @param string $method mot-clé enregistré à l'IANA : "dkim", "spf", "dmarc"…
-     * @param string $result mot-clé du résultat : "pass", "fail", "none"… (§2.7)
-     * @param array<string, string> $properties "ptype.property" => valeur, ex. ["header.d" => "example.com"]
+     * @param string $method IANA-registered keyword: "dkim", "spf", "dmarc"…
+     * @param string $result result keyword: "pass", "fail", "none"… (§2.7)
+     * @param array<string, string> $properties "ptype.property" => value, e.g. ["header.d" => "example.com"]
      */
     public function __construct(
         public readonly string $method,

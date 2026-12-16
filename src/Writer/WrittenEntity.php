@@ -7,8 +7,8 @@ namespace UniversalMime\Writer;
 use UniversalMime\Model\HeaderBag;
 
 /**
- * Corps assemblé et headers qui le décrivent : l'écriture d'un multipart peut changer
- * la boundary annoncée, les deux doivent donc circuler ensemble.
+ * Assembled body and the headers describing it: writing a multipart may change
+ * the announced boundary, so both must travel together.
  */
 final class WrittenEntity
 {

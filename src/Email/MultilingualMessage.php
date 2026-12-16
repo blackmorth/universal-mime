@@ -19,17 +19,17 @@ use UniversalMime\UniversalMime;
 use UniversalMime\Wire\Octets;
 
 /**
- * Email en plusieurs langues (multipart/multilingual) : une préface, puis la même
- * lettre traduite, chaque traduction étant un message joint avec sa Content-Language.
+ * Email in several languages (multipart/multilingual): a preface, then the same
+ * letter translated, each translation being an attached message with its Content-Language.
  */
 #[RFC([['8255', 'Multiple Language Content Type']])]
 final class MultilingualMessage
 {
-    /** RFC 8255 §3.3 et BCP 47 : contenu sans langue. */
+    /** RFC 8255 §3.3 and BCP 47: content with no language. */
     private const LANGUAGE_INDEPENDENT = 'zxx';
 
     /**
-     * @param non-empty-array<string, Part> $translations par étiquette de langue, dans l'ordre du message
+     * @param non-empty-array<string, Part> $translations by language tag, in message order
      */
     private function __construct(
         public readonly Part $preface,
@@ -42,46 +42,46 @@ final class MultilingualMessage
     {
         $part = $entity->content();
         if ($part->contentType()->mime() !== 'multipart/multilingual') {
-            throw new ParseException('Un message multilingue est un multipart/multilingual.');
+            throw new ParseException('A multilingual message is a multipart/multilingual.');
         }
         $translations = [];
         foreach (\array_slice($part->children, 1) as $translation) {
             $language = self::token($translation, 'Content-Language')
-                ?? throw new ParseException('Partie de langue sans Content-Language (RFC 8255 §3.2).');
+                ?? throw new ParseException('Language part without Content-Language (RFC 8255 §3.2).');
             $translations[$language] ??= $translation;
         }
         if ($translations === []) {
-            throw new ParseException('Un message multilingue a une préface et au moins une traduction (RFC 8255 §3).');
+            throw new ParseException('A multilingual message has a preface and at least one translation (RFC 8255 §3).');
         }
 
         return new self($part->children[0], $translations, $matcher);
     }
 
     /**
-     * Compose le contenu d'un email multilingue, à placer avec Message::withReplacedContent().
-     * Ordre imposé par la RFC 8255 §3 : préface, traductions (la plus probable d'abord),
-     * puis la partie sans langue ("zxx") s'il y en a une.
+     * Composes the content of a multilingual email, to set with Message::withReplacedContent().
+     * Order required by RFC 8255 §3: preface, translations (most likely first),
+     * then the part with no language ("zxx") if there is one.
      *
-     * @param string $preface explication pour les clients qui ne connaissent pas ce type,
-     *                        de préférence dans chacune des langues (§3.1)
-     * @throws WriteException sans traduction, ou avec une partie "zxx" qui n'est pas la dernière
+     * @param string $preface explanation for clients that do not know this type,
+     *                        preferably in each of the languages (§3.1)
+     * @throws WriteException without a translation, or with a "zxx" part that is not the last
      */
     public static function build(string $preface, Translation ...$translations): Part
     {
         $languages = array_map(static fn (Translation $translation): string => strtolower($translation->language), $translations);
         $independent = array_keys($languages, self::LANGUAGE_INDEPENDENT, true);
         if (\count($independent) === \count($languages) || array_diff($independent, [\count($languages) - 1]) !== []) {
-            throw new WriteException('Au moins une traduction, et une seule partie "zxx", en dernier (RFC 8255 §3, §3.3).');
+            throw new WriteException('At least one translation, and a single "zxx" part, last (RFC 8255 §3, §3.3).');
         }
 
         return Part::multipart('multilingual', Part::text($preface), ...array_map(self::languagePart(...), $translations));
     }
 
-    /** §3.2 : un message joint, avec sa langue et son sujet. */
+    /** §3.2: an attached message, with its language and subject. */
     private static function languagePart(Translation $translation): Part
     {
         $letter = UniversalMime::write(Message::withContent(null, new HeaderBag([new Header('Subject', $translation->subject)]), $translation->content));
-        // §3.2 : message/global seulement si le message joint n'est pas en ASCII.
+        // §3.2: message/global only if the attached message is not ASCII.
         $headers = [
             new Header('Content-Type', Octets::isSevenBit($letter) ? 'message/rfc822' : 'message/global'),
             new Header('Content-Language', $translation->language),
@@ -93,19 +93,19 @@ final class MultilingualMessage
         return new Part(new HeaderBag($headers), Body::fromString($letter));
     }
 
-    /** @return list<string> les langues proposées, dans l'ordre du message */
+    /** @return list<string> the offered languages, in message order */
     public function languages(): array
     {
         return array_values(array_diff(self::tags($this->translations), [self::LANGUAGE_INDEPENDENT]));
     }
 
     /**
-     * La lettre à montrer (RFC 8255 §4) : la meilleure langue d'après les préférences,
-     * sinon la partie sans langue, sinon la première traduction.
+     * The letter to show (RFC 8255 §4): the best language for the preferences,
+     * else the part with no language, else the first translation.
      *
-     * @param list<string> $preferredLanguages ex. ["fr-BE", "en"], par ordre de préférence
-     * @param bool $avoidMachineTranslation préférer un original ou une traduction humaine dans
-     *                                      une langue moins aimée à une traduction automatique
+     * @param list<string> $preferredLanguages e.g. ["fr-BE", "en"], in order of preference
+     * @param bool $avoidMachineTranslation prefer an original or a human translation in
+     *                                      a less preferred language over a machine translation
      */
     public function bestFor(array $preferredLanguages, bool $avoidMachineTranslation = false): Message
     {
@@ -116,14 +116,14 @@ final class MultilingualMessage
 
         $message = UniversalMime::open($this->translations[$language]);
         if (!$message instanceof Message) {
-            throw new ParseException('Une partie de langue doit être un message/rfc822 ou message/global (RFC 8255 §3.2).');
+            throw new ParseException('A language part must be a message/rfc822 or message/global (RFC 8255 §3.2).');
         }
 
         return $message;
     }
 
     /**
-     * PHP change une clé numérique ("123") en entier : on rend les étiquettes en chaînes.
+     * PHP turns a numeric key ("123") into an integer: tags are returned as strings.
      *
      * @param array<array-key, Part> $translations
      * @return list<string>
@@ -133,7 +133,7 @@ final class MultilingualMessage
         return array_map(strval(...), array_keys($translations));
     }
 
-    /** Étiquettes de langue et types de traduction se comparent sans tenir compte de la casse. */
+    /** Language tags and translation types compare case-insensitively. */
     private static function token(Part $part, string $header): ?string
     {
         $value = $part->headers->get($header)?->value;

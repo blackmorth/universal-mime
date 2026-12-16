@@ -52,7 +52,7 @@ final class MessageWalkerTest extends TestCase
         $this->assertSame(['text/html', 'image/gif'], self::column($json, 'content_type'));
         $this->assertSame(['base64'], self::at($json, 'parts', 1, 'body', 'encodings'));
         $this->assertStringContainsString('Content-ID: <foo3@foo1@bar.net>', $this->dot($message));
-        $this->assertStringContainsString("  partie image/gif\n", $this->debug($message));
+        $this->assertStringContainsString("  part image/gif\n", $this->debug($message));
     }
 
     public function testDeliveryStatusNotificationOpensReturnedMessage(): void
@@ -62,7 +62,7 @@ final class MessageWalkerTest extends TestCase
 
         $this->assertSame(['text/plain', 'message/delivery-status', 'message/rfc822'], self::column($json, 'content_type'));
         $this->assertSame('message', self::at($json, 'parts', 2, 'message', 'type'));
-        $this->assertStringContainsString('[label="message joint"]', $this->dot($message));
+        $this->assertStringContainsString('[label="attached message"]', $this->dot($message));
     }
 
     public function testHttp2Trailers(): void
@@ -131,7 +131,7 @@ final class MessageWalkerTest extends TestCase
         $this->assertSame(1, $counter->messages);
     }
 
-    /** Valeur au bout d'un chemin de clés dans la sortie JSON, null si le chemin n'existe pas. */
+    /** Value at the end of a key path in the JSON output, null if the path does not exist. */
     private static function at(mixed $node, string|int ...$path): mixed
     {
         foreach ($path as $key) {

@@ -12,8 +12,8 @@ use UniversalMime\Wire\Header\HeaderCodec;
 use UniversalMime\Wire\Header\EncodedWordDecoder;
 
 /**
- * Transforme un RawHeaderBlock unfoldé en HeaderBag immuable.
- * Conforme RFC 5322 : field-name ":" unstructured
+ * Turns an unfolded RawHeaderBlock into an immutable HeaderBag.
+ * RFC 5322 compliant: field-name ":" unstructured
  */
 #[RFC([
     ['5322', 'Header Field Parsing'],
@@ -47,8 +47,8 @@ final class HeaderParser implements HeaderParserInterface
                 continue;
             }
 
-            // Rogné après décodage : un mot encodé qui finit par "_" ne doit pas laisser une
-            // espace de fin, qu'une relecture retirerait (valeur différente à chaque passage).
+            // Trimmed after decoding: an encoded word ending with "_" must not leave a
+            // trailing space, which a reread would remove (a different value on each pass).
             $headers[] = new Header($name, trim(Header::holdsAddresses($name)
                 ? EncodedWordDecoder::decodeAddresses($value)
                 : EncodedWordDecoder::decode($value), " \t"));

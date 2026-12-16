@@ -112,7 +112,7 @@ final class UniversalMimeTest extends TestCase
 
     public function testSignedPartsAreRewrittenByteForByte(): void
     {
-        // Casse, repli et espaces inhabituels : toute normalisation casserait la signature.
+        // Unusual case, folding and spaces: any normalisation would break the signature.
         $signed = "content-TYPE:  multipart/mixed;\r\n\tboundary=\"in\"\r\n\r\npreamble\r\n--in  \r\n\r\na =20\r\n--in--\r\nepilogue";
         $raw = "Content-Type: multipart/signed; boundary=out\r\nMIME-Version: 1.0\r\n\r\n"
             . "--out\r\n{$signed}\r\n--out\r\nContent-Type: application/pgp-signature\r\n\r\nSIG\r\n--out--\r\n";

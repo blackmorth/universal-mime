@@ -12,7 +12,7 @@ use UniversalMime\Parser\Stream\MemoryStream;
 use UniversalMime\UniversalMime;
 
 /**
- * Ouvre les contenus PGP/MIME. Le PGP "en ligne", collé dans un texte, n'est pas traité.
+ * Opens PGP/MIME content. "Inline" PGP, pasted into a text, is not handled.
  */
 #[RFC([
     ['3156', 'MIME Security with OpenPGP'],
@@ -27,7 +27,7 @@ final class PgpReader
     }
 
     /**
-     * Si le contenu est aussi signé, la signature doit être valide.
+     * If the content is also signed, the signature must be valid.
      */
     public function decrypt(
         Entity $container,
@@ -40,17 +40,17 @@ final class PgpReader
             || \count($parts) !== 2
             || $parts[0]->contentType()->mime() !== 'application/pgp-encrypted'
         ) {
-            throw new SecurityException('Le contenu n\'est pas un multipart/encrypted PGP.');
+            throw new SecurityException('The content is not a PGP multipart/encrypted.');
         }
 
         $result = $this->gpg->run(['--decrypt'], $parts[1]->body->contents(), $passphrase);
         if (!$result->isDecrypted()) {
-            throw new SecurityException('Déchiffrement PGP impossible.');
+            throw new SecurityException('PGP decryption failed.');
         }
 
         $signers = $result->validSigners();
         if ($result->isSigned() && $signers === []) {
-            throw new SecurityException('Contenu PGP déchiffré, mais sa signature est refusée.');
+            throw new SecurityException('PGP content decrypted, but its signature is rejected.');
         }
 
         return new OpenedContent($this->mimeParser->parseEntity(new MemoryStream($result->output)), $signers);
@@ -63,7 +63,7 @@ final class PgpReader
 
         $signers = $this->gpg->run(['--verify', $signature->path, '-'], $parts->signedBytes)->validSigners();
         if ($signers === []) {
-            throw new SecurityException('Signature PGP refusée.');
+            throw new SecurityException('PGP signature rejected.');
         }
 
         return new OpenedContent($parts->content, $signers);

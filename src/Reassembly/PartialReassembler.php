@@ -14,7 +14,7 @@ use UniversalMime\Parser\ParserFactory;
 use UniversalMime\Parser\Stream\MemoryStream;
 
 /**
- * Recolle un email envoyé en plusieurs messages "message/partial".
+ * Joins back an email sent as several "message/partial" messages.
  */
 #[RFC([
     ['2046', 'Partial Subtype (section 5.2.2)'],
@@ -23,13 +23,13 @@ final class PartialReassembler implements MessageReassemblerInterface
 {
     private readonly MessageStreamParser $parser;
 
-    /** @var array<string, array<int, Message>> fragments par identifiant puis numéro */
+    /** @var array<string, array<int, Message>> fragments by identifier then number */
     private array $pending = [];
 
     /** @var array<string, int> */
     private array $totals = [];
 
-    /** @var array<string, int> octets reçus par identifiant */
+    /** @var array<string, int> octets received by identifier */
     private array $lengths = [];
 
     public function __construct(
@@ -51,17 +51,17 @@ final class PartialReassembler implements MessageReassemblerInterface
         $id = $type->getParam('id')->value ?? '';
         $number = $this->positive($type->getParam('number')?->value);
         if ($id === '' || $number === null) {
-            throw new ParseException('Fragment message/partial sans "id" ou "number" valide.');
+            throw new ParseException('message/partial fragment without a valid "id" or "number".');
         }
 
-        // Préfixe : PHP convertirait en entier une clé numérique.
+        // Prefix: PHP would turn a numeric key into an integer.
         $key = '$' . $id;
 
         if (!isset($this->pending[$key]) && \count($this->pending) >= $this->maxPendingMessages) {
             throw new ParseException('Trop de messages message/partial incomplets.');
         }
 
-        // Facultatif, sauf sur le dernier fragment.
+        // Optional, except on the last fragment.
         $total = $this->positive($type->getParam('total')?->value);
         if ($total !== null) {
             if (($this->totals[$key] ?? $total) !== $total) {
@@ -70,16 +70,16 @@ final class PartialReassembler implements MessageReassemblerInterface
             $this->totals[$key] = $total;
         }
         if ($number > ($this->totals[$key] ?? $this->maxFragments)) {
-            throw new ParseException('Numéro de fragment au-delà du total.');
+            throw new ParseException('Fragment number beyond the total.');
         }
 
-        // Un fragment reçu deux fois ne compte qu'une fois.
+        // A fragment received twice counts once.
         if (!isset($this->pending[$key][$number])) {
             $this->lengths[$key] = ($this->lengths[$key] ?? 0) + \strlen($message->body?->contents() ?? '');
             if ($this->lengths[$key] > $this->maxMessageLength) {
                 $this->forget($key);
 
-                throw new ParseException("Message de plus de {$this->maxMessageLength} octets.");
+                throw new ParseException("Message larger than {$this->maxMessageLength} octets.");
             }
             $this->pending[$key][$number] = $message;
         }
@@ -96,8 +96,8 @@ final class PartialReassembler implements MessageReassemblerInterface
     }
 
     /**
-     * Les headers du premier fragment sont ceux du message, sauf ceux qui décrivent le
-     * contenu : ceux-là viennent du message enfermé (RFC 2046 §5.2.2.1).
+     * The headers of the first fragment are the message's, except those describing the
+     * content: those come from the enclosed message (RFC 2046 §5.2.2.1).
      *
      * @param Message[] $fragments
      */

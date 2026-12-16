@@ -12,7 +12,7 @@ use UniversalMime\Model\StartLine;
 use UniversalMime\Writer\MessageWriter;
 
 /**
- * Découpe un message MSRP en plusieurs requêtes SEND.
+ * Splits an MSRP message into several SEND requests.
  */
 #[RFC([
     ['4975', 'Message Session Relay Protocol: Chunking (section 5.1)'],
@@ -24,19 +24,19 @@ final class MsrpChunker implements MessageSplitterInterface
     }
 
     /**
-     * @param int $maxBodyLength 2048 : au-delà, un chunk doit pouvoir être interrompu
+     * @param int $maxBodyLength 2048: beyond that, a chunk must be interruptible
      * @return non-empty-list<Message>
      */
     public function split(Message $message, int $maxBodyLength = 2048): array
     {
         if ($message->startLine?->method !== 'SEND' || !$message->headers->has('Message-ID')) {
-            throw new WriteException('Seule une requête MSRP SEND avec un Message-ID peut être découpée.');
+            throw new WriteException('Only an MSRP SEND request with a Message-ID can be split.');
         }
         if ($maxBodyLength < 1) {
-            throw new \InvalidArgumentException('La taille des chunks doit être positive.');
+            throw new \InvalidArgumentException('The chunk size must be positive.');
         }
 
-        // Encodé avant découpage : Content-Type et Content-Encoding décrivent le message entier.
+        // Encoded before splitting: Content-Type and Content-Encoding describe the whole message.
         $entity = $this->writer->assemble($message);
         $total = \strlen($entity->body);
         $chunks = [];
@@ -46,7 +46,7 @@ final class MsrpChunker implements MessageSplitterInterface
             $end = $offset + \strlen($bytes);
             $isLast = $end === $total;
 
-            // Le corps est complet : il n'y a qu'un chunk, à relire comme un message ordinaire.
+            // The body is complete: there is only one chunk, to read back as an ordinary message.
             if ($offset === 0 && $isLast) {
                 return [new Message(
                     $message->startLine,
@@ -58,7 +58,7 @@ final class MsrpChunker implements MessageSplitterInterface
             }
 
             $chunks[] = new Message(
-                // Chaque requête est une transaction distincte.
+                // Each request is a separate transaction.
                 StartLine::msrpRequest(bin2hex(random_bytes(8)), 'SEND'),
                 $entity->headers->with('Byte-Range', ($offset + 1) . "-{$end}/{$total}"),
                 Body::fromString($bytes),

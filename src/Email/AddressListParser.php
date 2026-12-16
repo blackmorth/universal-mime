@@ -8,8 +8,8 @@ use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\InvalidAddressException;
 
 /**
- * Accepte aussi les formes anciennes de la RFC 5322 §4.4 : entrées vides ("a@b,,c@d") et
- * route avant l'adresse ("<@relais:a@b>").
+ * Also accepts the obsolete forms of RFC 5322 §4.4: empty entries ("a@b,,c@d") and
+ * a route before the address ("<@relay:a@b>").
  *
  * @internal
  */
@@ -37,7 +37,7 @@ final class AddressListParser
             if (!preg_match(self::TOKEN, $headerValue, $match, 0, $offset)) {
                 throw $this->invalid();
             }
-            // Un commentaire sépare les mots comme un espace.
+            // A comment separates words like a space.
             $this->tokens[] = trim($match[0]) === '' || $match[0][0] === '(' ? ' ' : $match[0];
         }
     }
@@ -89,7 +89,7 @@ final class AddressListParser
     }
 
     /**
-     * @param list<string> $words ce qui précède un éventuel "<"
+     * @param list<string> $words what precedes a possible "<"
      */
     private function mailbox(array $words): ?Address
     {
@@ -101,7 +101,7 @@ final class AddressListParser
 
         $email = $this->email($this->words());
         if (str_starts_with($email, '@')) {
-            // Route obsolète, à ignorer : "@relais1,@relais2:"
+            // Obsolete route, to ignore: "@relay1,@relay2:"
             while ($this->accept(',')) {
                 $this->words();
             }
@@ -156,7 +156,7 @@ final class AddressListParser
     }
 
     /**
-     * Les espaces sont permis autour des "." et du "@", mais deux mots ne font pas une adresse.
+     * Spaces are allowed around "." and "@", but two words do not make an address.
      *
      * @param list<string> $words
      */

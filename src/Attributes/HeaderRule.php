@@ -7,8 +7,8 @@ namespace UniversalMime\Attributes;
 use Attribute;
 
 /**
- * Définit une règle pour un header selon une RFC.
- * Exemples :
+ * Defines a rule for a header according to an RFC.
+ * Examples:
  *   #[HeaderRule('Content-Type', required: true)]
  *   #[HeaderRule('Date')]
  */

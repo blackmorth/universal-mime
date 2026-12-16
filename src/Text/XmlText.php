@@ -9,8 +9,8 @@ use UniversalMime\Model\ContentType;
 use UniversalMime\Wire\Header\Charset;
 
 /**
- * Un document XML en UTF-8, d'après l'ordre de priorité de la RFC 7303 §3.2 : la BOM,
- * puis le paramètre charset, puis la déclaration d'encodage, sinon UTF-8 (XML §4.3.3).
+ * An XML document in UTF-8, following the priority order of RFC 7303 §3.2: the BOM,
+ * then the charset parameter, then the encoding declaration, otherwise UTF-8 (XML §4.3.3).
  */
 #[RFC([['7303', 'XML Media Types (section 3)'], ['6839', 'Media type suffixes (+xml)']])]
 final class XmlText
@@ -27,7 +27,7 @@ final class XmlText
     {
         foreach (self::BOMS as $bom => $bomCharset) {
             if (str_starts_with($bytes, $bom)) {
-                // §3.3 : la BOM est une signature, pas un caractère du document.
+                // §3.3: the BOM is a signature, not a character of the document.
                 return self::declaredUtf8(Charset::toUtf8(substr($bytes, \strlen($bom)), $bomCharset));
             }
         }
@@ -37,8 +37,8 @@ final class XmlText
     }
 
     /**
-     * §3.1 : le texte rendu est en UTF-8 ; une déclaration qui dit autre chose est corrigée,
-     * pour qu'un analyseur XML ne le relise pas dans le mauvais encodage.
+     * §3.1: the returned text is UTF-8; a declaration saying otherwise is corrected,
+     * so that an XML parser does not read it again in the wrong encoding.
      */
     private static function declaredUtf8(string $xml): string
     {

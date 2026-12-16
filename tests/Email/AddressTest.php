@@ -20,11 +20,11 @@ final class AddressTest extends TestCase
      */
     public static function headerValues(): iterable
     {
-        yield 'adresse seule' => ['bob@example.com', 'bob@example.com'];
+        yield 'address only' => ['bob@example.com', 'bob@example.com'];
         yield 'nom' => ['Bob Martin <bob@example.com>', 'Bob Martin <bob@example.com>'];
-        yield 'virgule dans le nom' => ['"Martin, Bob" <bob@example.com>', '"Martin, Bob" <bob@example.com>'];
-        yield 'guillemets échappés' => ['"Bob \"le\" Grand" <b@c.d>', '"Bob \"le\" Grand" <b@c.d>'];
-        yield 'point non protégé (§4.1)' => ['Joe Q. Public <j@e.com>', '"Joe Q. Public" <j@e.com>'];
+        yield 'comma in the name' => ['"Martin, Bob" <bob@example.com>', '"Martin, Bob" <bob@example.com>'];
+        yield 'escaped quotes' => ['"Bob \"le\" Grand" <b@c.d>', '"Bob \"le\" Grand" <b@c.d>'];
+        yield 'unprotected dot (§4.1)' => ['Joe Q. Public <j@e.com>', '"Joe Q. Public" <j@e.com>'];
         yield 'RFC 5322 A.5 : commentaires' => [
             "Pete(A nice \\) chap) <pete(his account)@silly.test(his host)>",
             'Pete <pete@silly.test>',
@@ -33,15 +33,15 @@ final class AddressTest extends TestCase
             'A Group:Ed Jones <joe@where.test>,john@one.test, John <jdoe@one.test>;',
             'A Group: Ed Jones <joe@where.test>, john@one.test, John <jdoe@one.test>;',
         ];
-        yield 'groupe vide, puis une adresse' => ['Undisclosed recipients:;, a@b.c', 'Undisclosed recipients:;, a@b.c'];
-        yield 'RFC 5322 A.6.1 : route et entrées vides' => [
+        yield 'empty group, then an address' => ['Undisclosed recipients:;, a@b.c', 'Undisclosed recipients:;, a@b.c'];
+        yield 'RFC 5322 A.6.1: route and empty entries' => [
             'Mary Smith <@node.test,@n2.test:mary@example.net>, , jdoe@test . example',
             'Mary Smith <mary@example.net>, jdoe@test.example',
         ];
-        yield 'partie locale entre guillemets' => ['"a . b"@example.com', '"a . b"@example.com'];
-        yield 'domaine littéral' => ['a@[192.0.2.1]', 'a@[192.0.2.1]'];
-        yield 'nom imitant un encoded-word' => ['"=?UTF-8?Q?x?=" <a@b.c>', '"=?UTF-8?Q?x?=" <a@b.c>'];
-        yield 'liste vide' => [' ', ''];
+        yield 'quoted local part' => ['"a . b"@example.com', '"a . b"@example.com'];
+        yield 'domain literal' => ['a@[192.0.2.1]', 'a@[192.0.2.1]'];
+        yield 'name imitating an encoded-word' => ['"=?UTF-8?Q?x?=" <a@b.c>', '"=?UTF-8?Q?x?=" <a@b.c>'];
+        yield 'empty list' => [' ', ''];
     }
 
     #[DataProvider('headerValues')]

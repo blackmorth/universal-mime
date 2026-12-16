@@ -7,7 +7,7 @@ namespace UniversalMime\Encoding\Transfer;
 use UniversalMime\Attributes\TransferEncoding;
 
 /**
- * Associe un nom d'encodage à son encodeur, d'après l'attribut #[TransferEncoding].
+ * Maps an encoding name to its encoder, from the #[TransferEncoding] attribute.
  */
 final class TransferEncoderRegistry
 {
@@ -24,7 +24,7 @@ final class TransferEncoderRegistry
     }
 
     /**
-     * Tous les encodages que la bibliothèque sait produire, plus ceux de l'application.
+     * Every encoding the library can produce, plus the application's own.
      */
     public static function withDefaults(TransferEncoderInterface ...$additionalEncoders): self
     {

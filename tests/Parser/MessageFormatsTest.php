@@ -136,7 +136,7 @@ final class MessageFormatsTest extends TestCase
         return [
             'contradictoires' => ["Content-Length: 3\r\nContent-Length: 4"],
             'liste contradictoire' => ['Content-Length: 3, 4'],
-            'négative' => ['Content-Length: -1'],
+            'negative' => ['Content-Length: -1'],
             'texte' => ['Content-Length: abc'],
         ];
     }

@@ -8,7 +8,7 @@ final class SystemTxtRecordResolver implements TxtRecordResolver
 {
     public function txtRecords(string $name): ?array
     {
-        // Le point final évite que le système n'essaie aussi ses domaines de recherche.
+        // The trailing dot stops the system from also trying its search domains.
         $records = @dns_get_record($name . '.', DNS_TXT);
         if ($records === false) {
             return null;
