@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace UniversalMime\Tests\Encoding\Transfer;
+
 use PHPUnit\Framework\TestCase;
 use UniversalMime\Encoding\Transfer\QPStreamDecoder;
 use UniversalMime\Parser\Stream\MemoryStream;
