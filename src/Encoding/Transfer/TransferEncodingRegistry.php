@@ -26,19 +26,27 @@ final class TransferEncodingRegistry implements TransferDecoderProvider
      */
     private function registerClass(string $class): void
     {
-        $ref = new \ReflectionClass($class);
+        $this->register(new $class());
+    }
 
-        foreach ($ref->getAttributes(TransferEncoding::class) as $attr) {
-            /** @var TransferEncoding $annotation */
-            $annotation = $attr->newInstance();
-
-            $encoding = strtolower($annotation->encoding);
-
-            /** @var TransferDecoderInterface $instance */
-            $instance = $ref->newInstance();
-
-            $this->decoders[$encoding] = $instance;
+    /** Under every encoding named by the decoder's #[TransferEncoding] attributes. */
+    private function register(TransferDecoderInterface $decoder): void
+    {
+        foreach ((new \ReflectionClass($decoder))->getAttributes(TransferEncoding::class) as $attribute) {
+            $this->decoders[strtolower($attribute->newInstance()->encoding)] = $decoder;
         }
+    }
+
+    /**
+     * The same registry, with this decoder in place of the one for its encodings: a decoder
+     * configured otherwise, such as `new GzipStreamDecoder(maxInflatedSize: 10_000_000)`.
+     */
+    public function withDecoder(TransferDecoderInterface $decoder): self
+    {
+        $registry = clone $this;
+        $registry->register($decoder);
+
+        return $registry;
     }
 
     /**

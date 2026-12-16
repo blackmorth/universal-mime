@@ -310,8 +310,10 @@ Every point where an application can plug in its own code has a contract:
 - The parts of a `multipart/signed` that was read are rewritten octet for octet, and `$part->raw` gives the
   verified octets.
 - Protocol-specific headers (`Via`, `Contact`, `Transport`…) are returned as text.
-- The decoded body is held in memory, with no ceiling: limit the size upstream for untrusted data, especially
-  compressed data.
+- The decoded body is held in memory: limit the size upstream for untrusted data. A gzip or deflate body
+  stops at 64 MiB once decompressed, with a `SecurityException`; set another ceiling with
+  `TransferEncodingRegistry::withDefaults()->withDecoder(new GzipStreamDecoder(maxInflatedSize: …))`,
+  passed to `ParserFactory::message()`.
 - A body shorter than its `Content-Length` is accepted. A truncated chunked body throws a `ParseException`.
 - Without `Content-Length` or `chunked`, an HTTP request and an RTSP message have no body; an HTTP response
   runs to the end of the stream, a SIP message to the end of the datagram. HTTP 1xx, 204 and 304 responses
