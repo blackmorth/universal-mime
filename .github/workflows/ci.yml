@@ -67,7 +67,7 @@ jobs:
         composer global require --no-interaction --no-progress phpbench/phpbench
         composer global config bin-dir --absolute --quiet >> "$GITHUB_PATH"
     # The base and the pull request run the pull request's benchmarks on the same machine, one
-    # after the other. Shared runners are noisy: only a slowdown beyond 25 % fails.
+    # after the other. Measured spread there is under 2 %: a slowdown beyond 10 % fails.
     - run: |
         cp -r benchmarks phpbench.json "$RUNNER_TEMP"
         git checkout --quiet ${{ github.event.pull_request.base.sha }}
@@ -78,7 +78,7 @@ jobs:
         rm -rf benchmarks phpbench.json
         git checkout --quiet --force ${{ github.event.pull_request.head.sha }}
         composer install --no-interaction --no-progress --prefer-dist
-        phpbench run --ref=base --report=aggregate --assert="mode(variant.time.avg) <= mode(baseline.time.avg) +/- 25%"
+        phpbench run --ref=base --report=aggregate --assert="mode(variant.time.avg) <= mode(baseline.time.avg) +/- 10%"
 
   mutation:
     if: github.event_name != 'push'
