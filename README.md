@@ -235,6 +235,26 @@ $bytes = (new Http3Writer())->write($request);
 The library handles messages, not the connection: TLS, QUIC, flow control, SETTINGS and PING are left to the
 client or server using it.
 
+### PSR-7
+
+With `psr/http-message` and any PSR-17 factories (here `nyholm/psr7`), an HTTP message goes to and from
+PSR-7, for a PSR-18 client or a framework:
+
+```php
+use Nyholm\Psr7\Factory\Psr17Factory;
+use UniversalMime\Psr7\Psr7Converter;
+
+$factory = new Psr17Factory();
+$converter = new Psr7Converter($factory, $factory, $factory);
+
+$request = $converter->toPsrRequest($message);    // origin-form target: https://<Host><target> by default
+$response = $converter->toPsrResponse($message);
+$message = $converter->fromPsr($psrResponse);     // body decoded, parts split
+```
+
+A PSR-7 body is the content as sent: compressed when the message says so (`Content-Encoding`), but without
+`chunked` framing, which the client adds.
+
 ## Email
 
 ```php
