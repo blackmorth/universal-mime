@@ -72,12 +72,20 @@ final class ReadingBench
         UniversalMime::write($this->parsedEmail);
     }
 
-    /** @Revs(2000) */
+    /**
+     * One call is too short to time: a thousand lookups per revolution.
+     *
+     * @Revs(200)
+     */
     public function benchHeaderLookups(): int
     {
         $headers = $this->parsedEmail->headers;
+        $found = 0;
+        for ($lookup = 0; $lookup < 250; $lookup++) {
+            $found += \count([$headers->get('Content-Type'), $headers->get('Subject'), ...$headers->all('Received')])
+                + ($headers->has('X-Missing') ? 1 : 0);
+        }
 
-        return \count([$headers->get('Content-Type'), $headers->get('Subject'), ...$headers->all('Received')])
-            + ($headers->has('X-Missing') ? 1 : 0);
+        return $found;
     }
 }
