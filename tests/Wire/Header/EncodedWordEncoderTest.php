@@ -82,6 +82,7 @@ final class EncodedWordEncoderTest extends TestCase
             'unclosed quote after a name' => ["Reply-To: k \"\xE6Mary Smith"],
             'encoded word ending with a space' => ['Subject: =?UTF-8?Q?Ejemplo_pr=C3=A1ctico_de_mensaje_?='],
             'quote glued to a word' => ["From: Pete <p@x>, 19=1\"\r\n s\xF0rc"],
+            'vertical tab in a long name' => ["From: Abhishek Agarwal Ramanathan\x82 Kumar\x82\v0"],
         ];
     }
 

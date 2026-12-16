@@ -318,6 +318,7 @@ Every point where an application can plug in its own code has a contract:
   never have a body.
 - Invalid gzip or deflate data gives an empty body.
 - Beyond 32 nested multiparts, a part is kept as is, without being split: the limit protects the call stack.
+- Lines read where headers are expected, but holding no valid header, stay at the start of the body.
 - A message with no valid header is written as an empty line followed by the body. If that body starts with a
   request or status line, reading it back sees a SIP, RTSP or HTTP request: a leading empty line is tolerated
   (RFC 9112 §2.2, RFC 3261 §7.5).
