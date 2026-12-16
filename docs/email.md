@@ -83,6 +83,18 @@ argument de `verify()`.
 La clé publique est lue dans le DNS. Pour un cache ou un autre résolveur, donner son propre
 `TxtRecordResolver` à `DkimVerifier`.
 
+Un serveur de réception transmet le verdict en aval avec le header `Authentication-Results` (RFC 8601), après
+avoir retiré ceux qui portent déjà son nom :
+
+```php
+use UniversalMime\Security\AuthenticationResults\AuthenticationResults;
+
+$header = AuthenticationResults::ofDkim('mx.example.org', ...$results)->toHeader();
+// mx.example.org; dkim=pass header.d=example.com header.s=sel1
+```
+
+D'autres méthodes (`spf`, `dmarc`…) s'ajoutent avec `new AuthenticationResult($methode, $resultat, $raison, $proprietes)`.
+
 ## Déchiffrer et vérifier (S/MIME et PGP)
 
 ```php
@@ -147,6 +159,22 @@ $letter = MultilingualMessage::from($message)->bestFor(['fr-BE', 'en'], avoidMac
 ```
 
 Un `LanguageMatcherInterface` passé à `from()` remplace la correspondance RFC 4647 par celle de l'application.
+
+Pour en écrire un : une préface pour les clients qui ne connaissent pas ce type, puis une `Translation` par
+langue, la plus probable d'abord, et en dernier une partie sans langue (`zxx`) s'il y en a une :
+
+```php
+use UniversalMime\Email\{MultilingualMessage, Translation, TranslationType};
+use UniversalMime\Model\Part;
+
+$content = MultilingualMessage::build(
+    "Ce message est en plusieurs langues.\nThis message is in several languages.",
+    new Translation('fr', 'Réunion décalée', Part::text('La réunion passe à 15 h.'), TranslationType::Original),
+    new Translation('en', 'Meeting moved', Part::text('The meeting moves to 3 pm.'), TranslationType::Automated),
+);
+$message = (new Email())->from('a@example.com')->to('b@example.com')->subject('Réunion / Meeting')
+    ->toMessage()->withReplacedContent($content);
+```
 
 ## Pages web archivées (MHTML)
 

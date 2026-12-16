@@ -6,11 +6,16 @@ namespace UniversalMime\Email;
 
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\ParseException;
+use UniversalMime\Exception\WriteException;
 use UniversalMime\Language\LanguageMatcherInterface;
 use UniversalMime\Language\Rfc4647LanguageMatcher;
+use UniversalMime\Model\Body;
+use UniversalMime\Model\Header;
+use UniversalMime\Model\HeaderBag;
 use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
 use UniversalMime\UniversalMime;
+use UniversalMime\Wire\Octets;
 
 /**
  * Email en plusieurs langues (multipart/multilingual) : une préface, puis la même
@@ -51,6 +56,42 @@ final class MultilingualMessage
         return new self($part->children[0], $translations, $matcher);
     }
 
+    /**
+     * Compose le contenu d'un email multilingue, à placer avec Message::withReplacedContent().
+     * Ordre imposé par la RFC 8255 §3 : préface, traductions (la plus probable d'abord),
+     * puis la partie sans langue ("zxx") s'il y en a une.
+     *
+     * @param string $preface explication pour les clients qui ne connaissent pas ce type,
+     *                        de préférence dans chacune des langues (§3.1)
+     * @throws WriteException sans traduction, ou avec une partie "zxx" qui n'est pas la dernière
+     */
+    public static function build(string $preface, Translation ...$translations): Part
+    {
+        $languages = array_map(static fn (Translation $translation): string => strtolower($translation->language), $translations);
+        $independent = array_keys($languages, self::LANGUAGE_INDEPENDENT, true);
+        if (\count($independent) === \count($languages) || array_diff($independent, [\count($languages) - 1]) !== []) {
+            throw new WriteException('Au moins une traduction, et une seule partie "zxx", en dernier (RFC 8255 §3, §3.3).');
+        }
+
+        return Part::multipart('multilingual', Part::text($preface), ...array_map(self::languagePart(...), $translations));
+    }
+
+    /** §3.2 : un message joint, avec sa langue et son sujet. */
+    private static function languagePart(Translation $translation): Part
+    {
+        $letter = UniversalMime::write(Message::withContent(null, new HeaderBag([new Header('Subject', $translation->subject)]), $translation->content));
+        // §3.2 : message/global seulement si le message joint n'est pas en ASCII.
+        $headers = [
+            new Header('Content-Type', Octets::isSevenBit($letter) ? 'message/rfc822' : 'message/global'),
+            new Header('Content-Language', $translation->language),
+        ];
+        if ($translation->type !== null) {
+            $headers[] = new Header('Content-Translation-Type', $translation->type->value);
+        }
+
+        return new Part(new HeaderBag($headers), Body::fromString($letter));
+    }
+
     /** @return list<string> les langues proposées, dans l'ordre du message */
     public function languages(): array
     {
@@ -67,7 +108,7 @@ final class MultilingualMessage
      */
     public function bestFor(array $preferredLanguages, bool $avoidMachineTranslation = false): Message
     {
-        $human = array_filter($this->translations, static fn (Part $p): bool => self::token($p, 'Content-Translation-Type') !== 'automated');
+        $human = array_filter($this->translations, static fn (Part $p): bool => self::token($p, 'Content-Translation-Type') !== TranslationType::Automated->value);
         $language = ($avoidMachineTranslation ? $this->matcher->match($preferredLanguages, self::tags($human)) : null)
             ?? $this->matcher->match($preferredLanguages, self::tags($this->translations))
             ?? (isset($this->translations[self::LANGUAGE_INDEPENDENT]) ? self::LANGUAGE_INDEPENDENT : array_key_first($this->translations));

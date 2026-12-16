@@ -19,6 +19,8 @@ En cas de désaccord entre le code et une RFC, c'est la RFC qui a raison, sauf �
 | 2387, 2392 | `multipart/related`, `cid:` | oui | oui |
 | 2231 §3 | Paramètres découpés (`nom*0`) | oui | dans le courrier, pour une valeur trop longue pour le repli ; jamais `boundary` |
 | 6838, 6839 | Types et suffixes (`+json`) | oui | oui |
+| 2046 §4.1.2, 6657 | Charset du texte : `us-ascii` par défaut pour `text/plain`, aucun défaut ailleurs | octets gardés sans charset | `utf-8` toujours déclaré |
+| 7303 | Charset du XML : BOM, puis `charset`, puis déclaration, sinon UTF-8 | oui, déclaration corrigée en UTF-8 | – |
 | 1847 | `multipart/signed` | octets exacts gardés | à l'octet près |
 | 3464, 6522 | Avis de remise, `multipart/report` | oui | oui |
 | 8098 | Avis de lecture | oui | oui |
@@ -26,12 +28,12 @@ En cas de désaccord entre le code et une RFC, c'est la RFC qui a raison, sauf �
 | 6532 §3.5 | `message/global`, base64 permis | oui | oui |
 | 3676 | `format=flowed`, `DelSp` | oui (`readableText()`) | oui, `DelSp=no` |
 | 2557 | MHTML, `Content-Location` | oui, résolution RFC 3986 §5.2 | oui |
-| 8255 | `multipart/multilingual` | choix de la traduction (RFC 4647) | non |
+| 8255 | `multipart/multilingual` | choix de la traduction (RFC 4647) | oui (`MultilingualMessage::build()`) |
 | 8551 | S/MIME | déchiffrement et vérification (openssl) | signature détachée et chiffrement |
 | 3156 | PGP/MIME | déchiffrement et vérification (gpg) | signature et chiffrement |
 | 6376, 8301 | DKIM, `rsa-sha256` | oui ; SHA-1 et corps signé en partie refusés | oui, en `relaxed/relaxed` |
 | 8463 | DKIM, `ed25519-sha256` | oui | oui |
-| 8601 | Résultats d'authentification | noms des résultats DKIM | pas de header `Authentication-Results` |
+| 8601 | Résultats d'authentification | noms des résultats DKIM | header `Authentication-Results` (`AuthenticationResults`) |
 
 ## HTTP
 
@@ -53,7 +55,7 @@ En cas de désaccord entre le code et une RFC, c'est la RFC qui a raison, sauf �
 | RFC | Sujet | Lecture | Écriture |
 |---|---|---|---|
 | 3261 | Messages SIP, formes abrégées | oui | oui, formes longues |
-| 3420 | `message/sipfrag` | oui | non |
+| 3420 | `message/sipfrag` | oui | oui (`UniversalMime::writeSipFragment()`) |
 | 3862 | CPIM | oui | oui |
 | 4975 | MSRP : cadrage et chunks | oui | oui |
 | 7826 | RTSP (sans Content-Length : pas de corps, §18.17) | start-line, headers, corps | oui |
@@ -78,7 +80,6 @@ Les tests rejouent les messages d'exemple des RFC, tels que publiés (`tests/fix
 | Protection des headers dans un message chiffré ou signé (RFC 9788) | demanderait de recomposer les headers visibles d'après la partie protégée ; la partie protégée se lit déjà comme un message |
 | PEM (RFC 1421 à 1424) | historique, remplacé par S/MIME et PGP |
 | TNEF (`winmail.dat`) | format propriétaire, hors RFC |
-| Écriture de `multipart/multilingual` | rare à l'émission ; se compose avec `Part::multipart('multilingual', …)` |
 
 ## Écarts volontaires
 

@@ -476,6 +476,13 @@ final class RfcExamplesTest extends TestCase
         $this->assertInstanceOf(Message::class, $opened);
         $this->assertSame($method, $opened->startLine?->method);
         $this->assertCount($headerCount, $opened->headers);
+
+        // Réécrit sans rien ajouter (ni MIME-Version ni Content-Length sans corps), au repli près.
+        $unfolded = static fn (string $text): string => preg_replace('/\r\n[ \t]+/', ' ', $text) ?? $text;
+        $this->assertSame(
+            $unfolded(str_ends_with($fragment, "\r\n") ? $fragment : "{$fragment}\r\n"),
+            $unfolded(UniversalMime::writeSipFragment($opened))
+        );
     }
 
     private function fixture(string $name): string
