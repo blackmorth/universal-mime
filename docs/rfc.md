@@ -58,7 +58,7 @@ When the code and an RFC disagree, the RFC is right, except for the deviations l
 | 3420 | `message/sipfrag` | yes | yes (`UniversalMime::writeSipFragment()`) |
 | 3862 | CPIM | yes | yes |
 | 4975 | MSRP: framing and chunks | yes | yes |
-| 7826 | RTSP (without Content-Length: no body, §18.17) | start-line, headers, body | yes |
+| 7826 | RTSP (without Content-Length: no body, §18.17), interleaved binary data (§14) | start-line, headers, body, `$` frames | yes |
 
 Protocol-specific headers (`Via`, `Contact`, `Byte-Range`…) are returned as text, without a dedicated model.
 
