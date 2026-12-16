@@ -41,13 +41,29 @@ final class InflaterTest extends TestCase
         (new GzipStreamDecoder(maxInflatedSize: 1 << 16))->decode(new MemoryStream($bomb));
     }
 
+    public function testCeilingIsInclusive(): void
+    {
+        $this->assertSame('12345', Inflater::inflate(gzencode('12345') ?: '', [ZLIB_ENCODING_GZIP], 5));
+
+        $this->expectException(SecurityException::class);
+        Inflater::inflate(gzencode('123456') ?: '', [ZLIB_ENCODING_GZIP], 5);
+    }
+
+    public function testWithDecoderLeavesTheRegistryAsItWas(): void
+    {
+        $defaults = TransferEncodingRegistry::withDefaults();
+        $custom = new GzipStreamDecoder(maxInflatedSize: 10);
+
+        $this->assertSame($custom, $defaults->withDecoder($custom)->get('X-GZIP'));
+        $this->assertNotSame($custom, $defaults->get('gzip'));
+    }
+
     public function testCeilingIsSetThroughTheRegistry(): void
     {
         $registry = TransferEncodingRegistry::withDefaults()->withDecoder(new DeflateStreamDecoder(maxInflatedSize: 10));
         $message = "HTTP/1.1 200 OK\r\nContent-Encoding: deflate\r\nContent-Length: %d\r\n\r\n%s";
         $body = gzcompress(str_repeat('a', 100)) ?: '';
 
-        $this->assertNotSame($registry, TransferEncodingRegistry::withDefaults());
         $this->assertSame(
             str_repeat('a', 100),
             ParserFactory::message()->parse(new MemoryStream(\sprintf($message, \strlen($body), $body)))->body?->contents(),
