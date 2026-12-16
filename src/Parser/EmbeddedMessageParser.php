@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Parser;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Model\Body;
 use UniversalMime\Model\CpimMessage;
@@ -53,10 +54,10 @@ final class EmbeddedMessageParser
     /**
      * Null si le contenu n'est pas un message.
      */
-    public function open(Part|Message $container): Message|CpimMessage|null
+    public function open(Entity $container): Message|CpimMessage|null
     {
         $type = $container->contentType()->mime();
-        $contents = $container->body?->contents();
+        $contents = $container->body()?->contents();
 
         return match (true) {
             $contents === null => null,

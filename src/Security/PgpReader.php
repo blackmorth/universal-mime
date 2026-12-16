@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace UniversalMime\Security;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\SecurityException;
-use UniversalMime\Model\Message;
-use UniversalMime\Model\Part;
 use UniversalMime\Parser\MimeParser;
 use UniversalMime\Parser\Stream\MemoryStream;
 use UniversalMime\UniversalMime;
@@ -31,11 +30,11 @@ final class PgpReader
      * Si le contenu est aussi signé, la signature doit être valide.
      */
     public function decrypt(
-        Part|Message $container,
+        Entity $container,
         #[\SensitiveParameter]
         string $passphrase = '',
     ): OpenedContent {
-        $parts = $container instanceof Message ? $container->parts : $container->children;
+        $parts = $container->bodyParts();
         if (
             $container->contentType()->mime() !== 'multipart/encrypted'
             || \count($parts) !== 2
@@ -57,7 +56,7 @@ final class PgpReader
         return new OpenedContent($this->mimeParser->parseEntity(new MemoryStream($result->output)), $signers);
     }
 
-    public function verify(Part|Message $container): OpenedContent
+    public function verify(Entity $container): OpenedContent
     {
         $parts = SignedParts::of($container, ['application/pgp-signature']);
         $signature = new TemporaryFile($parts->signature);

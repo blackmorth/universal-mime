@@ -14,7 +14,7 @@ use UniversalMime\Attributes\RFC;
     ['5322', 'Internet Message Format'],
     ['2045', 'MIME Message'],
 ])]
-final class Message
+final class Message implements Entity
 {
     use HasContent;
 
@@ -49,6 +49,11 @@ final class Message
             $content->children === [] ? $content->body : null,
             $content->children
         );
+    }
+
+    public function bodyParts(): array
+    {
+        return $this->parts;
     }
 
     /**

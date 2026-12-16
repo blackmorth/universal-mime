@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace UniversalMime\Email;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\ParseException;
 use UniversalMime\Exception\WriteException;
@@ -37,9 +38,9 @@ final class MultilingualMessage
     ) {
     }
 
-    public static function from(Message|Part $entity, LanguageMatcherInterface $matcher = new Rfc4647LanguageMatcher()): self
+    public static function from(Entity $entity, LanguageMatcherInterface $matcher = new Rfc4647LanguageMatcher()): self
     {
-        $part = $entity instanceof Message ? $entity->content() : $entity;
+        $part = $entity->content();
         if ($part->contentType()->mime() !== 'multipart/multilingual') {
             throw new ParseException('Un message multilingue est un multipart/multilingual.');
         }

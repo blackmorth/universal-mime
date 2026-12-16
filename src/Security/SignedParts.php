@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace UniversalMime\Security;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\SecurityException;
-use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
 
 /**
@@ -29,9 +29,9 @@ final class SignedParts
     /**
      * @param string[] $signatureTypes
      */
-    public static function of(Part|Message $container, array $signatureTypes): self
+    public static function of(Entity $container, array $signatureTypes): self
     {
-        $parts = $container instanceof Message ? $container->parts : $container->children;
+        $parts = $container->bodyParts();
 
         if ($container->contentType()->mime() !== 'multipart/signed' || \count($parts) !== 2) {
             throw new SecurityException('Le contenu n\'est pas un multipart/signed à deux parties.');

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace UniversalMime\Security;
 
+use UniversalMime\Model\Entity;
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\SecurityException;
-use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
 use UniversalMime\Parser\MimeParser;
 use UniversalMime\Parser\Stream\MemoryStream;
@@ -43,7 +43,7 @@ final class SmimeReader
      * @param ?string $passphrase mot de passe de la clé privée
      */
     public function decrypt(
-        Part|Message $container,
+        Entity $container,
         string $certificate,
         #[\SensitiveParameter]
         string $privateKey,
@@ -71,7 +71,7 @@ final class SmimeReader
      * @param string[] $trustedAuthorities fichiers ou dossiers de certificats d'autorités ;
      *                                     vide pour celles du système
      */
-    public function verify(Part|Message $container, array $trustedAuthorities = []): OpenedContent
+    public function verify(Entity $container, array $trustedAuthorities = []): OpenedContent
     {
         $certificates = new TemporaryFile();
 
@@ -113,9 +113,9 @@ final class SmimeReader
         return new OpenedContent($readContent(), $signers[0]);
     }
 
-    private function envelope(Part|Message $container): string
+    private function envelope(Entity $container): string
     {
-        $contents = $container->body?->contents() ?? '';
+        $contents = $container->body()?->contents() ?? '';
         if ($contents === '' || !\in_array($container->contentType()->mime(), self::ENVELOPE_TYPES, true)) {
             throw new SecurityException('Le contenu n\'est pas un application/pkcs7-mime.');
         }

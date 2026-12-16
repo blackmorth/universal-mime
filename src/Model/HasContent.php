@@ -13,6 +13,16 @@ use UniversalMime\Wire\Header\Charset;
  */
 trait HasContent
 {
+    public function headers(): HeaderBag
+    {
+        return $this->headers;
+    }
+
+    public function body(): ?Body
+    {
+        return $this->body;
+    }
+
     /**
      * Le type annoncé, ou celui que la RFC impose quand il manque (RFC 2045 §5.2).
      */
