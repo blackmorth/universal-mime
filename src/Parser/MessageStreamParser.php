@@ -128,7 +128,7 @@ final class MessageStreamParser implements MessageParserInterface
         $block = new RawHeaderBlock();
 
         while (!$block->isComplete() && ($line = $stream->readLine()) !== null) {
-            $block->addLine(new RawHeaderLine($line));
+            $block->addRawLine($line);
         }
 
         return $block;

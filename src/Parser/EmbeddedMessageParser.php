@@ -14,7 +14,6 @@ use UniversalMime\Model\Part;
 use UniversalMime\Parser\Stream\MemoryStream;
 use UniversalMime\Parser\Stream\StreamInterface;
 use UniversalMime\Wire\Header\RawHeaderBlock;
-use UniversalMime\Wire\Header\RawHeaderLine;
 
 /**
  * Opens a message held in another one. On demand rather than while reading, to
@@ -99,7 +98,7 @@ final class EmbeddedMessageParser
     {
         $block = new RawHeaderBlock();
         while (!$block->isComplete() && ($line = $stream->readLine()) !== null) {
-            $block->addLine(new RawHeaderLine($line));
+            $block->addRawLine($line);
         }
 
         return $this->headerParser->parse($block);

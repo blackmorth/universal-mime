@@ -6,7 +6,6 @@ namespace UniversalMime\Parser\Stream;
 
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Wire\Header\RawHeaderBlock;
-use UniversalMime\Wire\Header\RawHeaderLine;
 use UniversalMime\Wire\Message\RawMessage;
 
 /**
@@ -58,7 +57,7 @@ final class MultipartStream implements \IteratorAggregate
                 $this->stream->unshift($line);
                 break;
             }
-            $headers->addLine(new RawHeaderLine($line));
+            $headers->addRawLine($line);
         }
 
         return $headers;

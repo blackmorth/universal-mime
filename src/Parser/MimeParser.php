@@ -16,7 +16,6 @@ use UniversalMime\Parser\Stream\MultipartStream;
 use UniversalMime\Parser\Stream\StreamInterface;
 use UniversalMime\Parser\Stream\StreamReader;
 use UniversalMime\Wire\Header\RawHeaderBlock;
-use UniversalMime\Wire\Header\RawHeaderLine;
 use UniversalMime\Wire\Message\RawMessage;
 
 /**
@@ -66,7 +65,7 @@ final class MimeParser
     {
         $headers = new RawHeaderBlock();
         while (!$headers->isComplete() && ($line = $stream->readLine()) !== null) {
-            $headers->addLine(new RawHeaderLine($line));
+            $headers->addRawLine($line);
         }
         $body = new MemoryStream(StreamReader::readAll($stream));
 

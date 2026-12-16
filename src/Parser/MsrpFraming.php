@@ -10,7 +10,6 @@ use UniversalMime\Parser\Stream\DelimitedBody;
 use UniversalMime\Parser\Stream\MemoryStream;
 use UniversalMime\Parser\Stream\StreamInterface;
 use UniversalMime\Wire\Header\RawHeaderBlock;
-use UniversalMime\Wire\Header\RawHeaderLine;
 
 /**
  * MSRP has no length: the message ends with "-------" + transaction identifier
@@ -37,7 +36,7 @@ final class MsrpFraming
                 $stream->unshift($line);
                 break;
             }
-            $this->headers->addLine(new RawHeaderLine($line));
+            $this->headers->addRawLine($line);
         }
 
         $this->body = DelimitedBody::read($stream, $isEndLine);
