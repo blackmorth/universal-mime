@@ -257,6 +257,22 @@ transféré (`message/rfc822`, `message/global`), avis de remise (`message/deliv
 (`message/disposition-notification`), `message/cpim`, `message/sip`,
 `message/sipfrag`, `message/http`. Il rend `null` si le contenu n'est pas un message.
 
+## Parcourir un message
+
+`MessageWalker` descend dans un message, ses parties et les messages qu'elles contiennent, et appelle
+un `MessageVisitor` à chaque étape. La récursion n'est donc écrite qu'une fois, et elle s'arrête à
+64 niveaux. Trois visiteurs sont fournis : `JsonVisitor` (structure, tailles et encodages des corps ;
+contenu des corps avec `withContents: true`), `DotGraphVisitor` (arbre pour Graphviz) et
+`DebugVisitor` (texte indenté).
+
+```php
+$visitor = new DotGraphVisitor();
+(new MessageWalker())->walk(UniversalMime::parse($mhtml), $visitor);
+file_put_contents('arbre.dot', $visitor->toDot()); // dot -Tsvg arbre.dot > arbre.svg
+```
+
+Pour un besoin propre, étendre `AbstractMessageVisitor` et ne surcharger que les étapes utiles.
+
 ## Encodages
 
 `7bit`, `8bit`, `binary`, `base64`, `quoted-printable`, `uuencode`, `gzip`, `deflate`, `chunked`.
@@ -284,6 +300,7 @@ Chaque point où une application peut brancher son propre code a un contrat :
 | `LanguageMatcherInterface` | choix de langue d'un email multilingue | RFC 4647 |
 | `MultipartReport` (classe abstraite) | autres rapports `multipart/report` | avis de remise et de lecture |
 | `AttachmentSource` | fichier joint ou intégré | `AttachedFile` (en mémoire), `StreamedFile` (lu à l'écriture) |
+| `MessageVisitor` | parcours d'un message et de ses parties | `JsonVisitor`, `DotGraphVisitor`, `DebugVisitor` |
 
 ## Limites
 
