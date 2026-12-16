@@ -17,7 +17,12 @@ final class HeaderBag implements \IteratorAggregate, \Countable
     /** @var Header[] */
     private readonly array $headers;
 
-    /** @var array<string, Header[]> lowercase index */
+    /**
+     * By lowercase name: the header itself, or the list of its occurrences when it repeats. A list per
+     * name cost about 180 octets each, more than the headers of a short SIP message themselves.
+     *
+     * @var array<string, Header|non-empty-list<Header>>
+     */
     private readonly array $index;
 
     private ?ContentType $contentType = null;
@@ -29,17 +34,26 @@ final class HeaderBag implements \IteratorAggregate, \Countable
     {
         $this->headers = $headers;
 
-        $idx = [];
-        foreach ($headers as $h) {
-            $idx[$h->lowerName()][] = $h;
+        $index = [];
+        foreach ($headers as $header) {
+            $name = $header->lowerName();
+            if (!isset($index[$name])) {
+                $index[$name] = $header;
+            } elseif ($index[$name] instanceof Header) {
+                $index[$name] = [$index[$name], $header];
+            } else {
+                $index[$name][] = $header; // in place: a header repeated many times stays linear
+            }
         }
-        $this->index = $idx;
+        $this->index = $index;
     }
 
     public function get(string $name): ?Header
     {
         $key = strtolower($name);
-        return $this->index[$key][0] ?? null;
+        $found = $this->index[$key] ?? null;
+
+        return $found instanceof Header ? $found : $found[0] ?? null;
     }
 
     /**
@@ -47,7 +61,9 @@ final class HeaderBag implements \IteratorAggregate, \Countable
      */
     public function all(string $name): array
     {
-        return $this->index[strtolower($name)] ?? [];
+        $found = $this->index[strtolower($name)] ?? [];
+
+        return $found instanceof Header ? [$found] : $found;
     }
 
     /**
