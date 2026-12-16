@@ -38,4 +38,20 @@ final class ResourceStreamTest extends TestCase
         $this->assertSame('cdef', $stream->read(10));
         $stream->close();
     }
+
+    /**
+     * Without it, reading messages until eof() parsed one empty message after the last one.
+     */
+    public function testEndIsSeenRightAfterTheLastOctet(): void
+    {
+        $handle = fopen('php://memory', 'r+');
+        self::assertIsResource($handle);
+        fwrite($handle, "ab");
+        rewind($handle);
+        $stream = new ResourceStream($handle);
+
+        $this->assertFalse($stream->eof());
+        $this->assertSame('ab', $stream->read(2));
+        $this->assertTrue($stream->eof());
+    }
 }

@@ -8,6 +8,8 @@ final class ResourceStream implements StreamInterface
 {
     private string $pushback = '';
 
+    private ?bool $seekable = null;
+
     /**
      * @param resource $handle
      */
@@ -62,7 +64,23 @@ final class ResourceStream implements StreamInterface
 
     public function eof(): bool
     {
-        return $this->pushback === '' && feof($this->handle);
+        if ($this->pushback !== '') {
+            return false;
+        }
+        if (feof($this->handle)) {
+            return true;
+        }
+
+        // feof() only sees the end after a read that met it: a loop "until eof()" would then
+        // parse one empty message more. On a seekable stream (file, memory) a one-octet read
+        // cannot block: the octet is kept for the next read. A socket keeps the plain answer.
+        $this->seekable ??= stream_get_meta_data($this->handle)['seekable'];
+        if (!$this->seekable) {
+            return false;
+        }
+        $this->pushback = $this->checked(fread($this->handle, 1));
+
+        return $this->pushback === '';
     }
 
     /**
