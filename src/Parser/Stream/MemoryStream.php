@@ -10,7 +10,7 @@ final class MemoryStream implements StreamInterface
     private int $position = 0;
     private bool $closed = false;
 
-    // Ajout important
+    // An empty buffer gives one empty read before the end: see read().
     private bool $emptyConsumed = false;
 
     public function __construct(string $initial = '')
