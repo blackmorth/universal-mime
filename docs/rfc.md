@@ -40,7 +40,7 @@ When the code and an RFC disagree, the RFC is right, except for the deviations l
 | RFC | Subject | Reading | Writing |
 |---|---|---|---|
 | 9110 | Content-Encoding `gzip`, `deflate` | yes | yes |
-| 9112 | HTTP/1.1 messages, `chunked`, Content-Length, §6.3 framing | yes, trailers ignored | yes, without trailers |
+| 9112 | HTTP/1.1 messages, `chunked`, Content-Length, §6.3 framing | yes, trailers when announced by `Trailer` | yes |
 | 6266 | Extended file name | yes | yes |
 | 7578 | `multipart/form-data` | yes | yes |
 | 9113 | HTTP/2: messages, trailers, PUSH_PROMISE | yes, without connection management | yes, without PUSH_PROMISE |

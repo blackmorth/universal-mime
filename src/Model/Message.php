@@ -21,7 +21,7 @@ final class Message implements Entity
     /**
      * @param Part[] $parts
      * @param ?string $msrpFlag MSRP only: "$" complete message, "+" more to come, "#" aborted
-     * @param ?HeaderBag $trailers HTTP/2 and HTTP/3 only: fields sent after the body
+     * @param ?HeaderBag $trailers fields sent after the body: HTTP/2, HTTP/3, and HTTP/1.1 chunked when announced by Trailer
      */
     public function __construct(
         public readonly ?StartLine $startLine,

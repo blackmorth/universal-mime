@@ -13,6 +13,7 @@ use UniversalMime\Model\HeaderBag;
 use UniversalMime\Model\Message;
 use UniversalMime\Model\StartLine;
 use UniversalMime\Parser\Stream\ChunkedStream;
+use UniversalMime\Parser\Stream\MemoryStream;
 use UniversalMime\Parser\Stream\LengthLimitedStream;
 use UniversalMime\Parser\Stream\StreamInterface;
 use UniversalMime\Parser\Stream\StreamReader;
@@ -67,8 +68,17 @@ final class MessageStreamParser implements MessageParserInterface
             $headers = SipCompactForms::expand($headers);
         }
 
+        $chunked = null;
         // An email may carry a Content-Length (mbox), but it delimits nothing there.
-        $framed = $startLine === null ? $stream : $this->delimitBody($startLine, $headers, $stream);
+        $framed = $startLine === null ? $stream : $this->delimitBody($startLine, $headers, $stream, $chunked);
+        if ($chunked !== null && $headers->has('Trailer')) {
+            // The trailers follow the body: a message announcing them (RFC 9110 §6.6.2)
+            // is read whole so that they can be part of it.
+            $body = new MemoryStream(StreamReader::readAll($framed));
+            $trailerBlock = $chunked->trailerBlock();
+
+            return $this->build($startLine, $headers, $body, null, $trailerBlock === null ? null : $this->headerParser->parse($trailerBlock));
+        }
         $message = $this->build($startLine, $headers, $framed);
 
         if ($framed !== $stream && $message->body === null) {
@@ -141,7 +151,10 @@ final class MessageStreamParser implements MessageParserInterface
         return $block;
     }
 
-    private function delimitBody(StartLine $startLine, HeaderBag $headers, StreamInterface $stream): StreamInterface
+    /**
+     * @param-out ?ChunkedStream $chunked the chunked framing, when there is one
+     */
+    private function delimitBody(StartLine $startLine, HeaderBag $headers, StreamInterface $stream, ?ChunkedStream &$chunked): StreamInterface
     {
         // RFC 9112 §6.3 (1): these responses never have a body, whatever their headers.
         $status = $startLine->statusCode;
@@ -151,7 +164,8 @@ final class MessageStreamParser implements MessageParserInterface
 
         // RFC 9112 §6.3: Transfer-Encoding wins over Content-Length.
         if ($headers->has('Transfer-Encoding')) {
-            $framed = EncodingLayers::isChunked($headers) ? new ChunkedStream($stream) : $stream;
+            $chunked = EncodingLayers::isChunked($headers) ? new ChunkedStream($stream) : null;
+            $framed = $chunked ?? $stream;
 
             return EncodingLayers::ofTransfer($headers)->decode($framed, $this->decoderProvider);
         }

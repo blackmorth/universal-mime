@@ -323,8 +323,10 @@ Every point where an application can plug in its own code has a contract:
   request or status line, reading it back sees a SIP, RTSP or HTTP request: a leading empty line is tolerated
   (RFC 9112 §2.2, RFC 3261 §7.5).
 - RTSP: binary data interleaved in the connection (`$`, RFC 7826 §14) is not handled.
-- Trailers are read and written in HTTP/2 and HTTP/3, but ignored in HTTP/1.1. HTTP/2 and HTTP/3 interim
-  responses (103…) are not returned.
+- HTTP/1.1 trailers are read only when the message announces them with a `Trailer` header (RFC 9110
+  §6.6.2): its body is then read whole, since the trailers come after it; unannounced ones are skipped.
+  They are written after the last chunk of a `chunked` message. HTTP/2 and HTTP/3 interim responses
+  (103…) are not returned.
 - The response to an HTTP `HEAD` request cannot be recognised without the request.
 
 ## Development
