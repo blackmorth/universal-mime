@@ -12,12 +12,15 @@ use UniversalMime\Attributes\RFC;
 final class Header
 {
     /**
-     * Lowercase form of the names already met, shared by every header and every HeaderBag
-     * index: a stream of messages repeats the same few names. Bounded, since names come
-     * from the network.
+     * Names already met, with their lowercase form: headers read from a stream share these
+     * strings instead of each keeping a copy (a million "Via" or "Call-ID" for 140 000 SIP
+     * messages). Bounded, since names come from the network.
      *
      * @var array<string, string>
      */
+    private static array $sharedNames = [];
+
+    /** @var array<string, string> */
     private static array $lowerNames = [];
 
     private const MAX_REMEMBERED_NAMES = 1024;
@@ -39,13 +42,30 @@ final class Header
         return self::$lowerNames[$this->name] ?? self::lowercase($this->name);
     }
 
+    /**
+     * @internal used by the header parser
+     */
+    public static function sharedName(string $name): string
+    {
+        return self::$sharedNames[$name] ?? self::remember($name)[0];
+    }
+
     private static function lowercase(string $name): string
     {
-        if (\count(self::$lowerNames) >= self::MAX_REMEMBERED_NAMES) {
+        return self::remember($name)[1];
+    }
+
+    /**
+     * @return array{string, string} the shared name and its lowercase form
+     */
+    private static function remember(string $name): array
+    {
+        if (\count(self::$sharedNames) >= self::MAX_REMEMBERED_NAMES) {
+            self::$sharedNames = [];
             self::$lowerNames = [];
         }
 
-        return self::$lowerNames[$name] = strtolower($name);
+        return [self::$sharedNames[$name] = $name, self::$lowerNames[$name] = strtolower($name)];
     }
 
     /**
