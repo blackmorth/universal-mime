@@ -12,8 +12,8 @@ use UniversalMime\Parser\ParserFactory;
 use UniversalMime\Parser\Stream\MemoryStream;
 
 /**
- * Recolle les requêtes SEND d'un même message. Les morceaux peuvent arriver dans le
- * désordre ou se recouvrir. Une instance par session MSRP.
+ * Joins back the SEND requests of a single message. Pieces may arrive out of
+ * order or overlap. One instance per MSRP session.
  */
 #[RFC([
     ['4975', 'Message Session Relay Protocol: Receiving Requests (section 7.3)'],
@@ -26,7 +26,7 @@ final class MsrpReassembler implements MessageReassemblerInterface
     private array $pending = [];
 
     /**
-     * Les deux bornes protègent la mémoire : c'est l'émetteur qui choisit les tailles.
+     * Both limits protect memory: the sender chooses the sizes.
      */
     public function __construct(
         private readonly int $maxMessageLength = 64 * 1024 * 1024,
@@ -36,7 +36,7 @@ final class MsrpReassembler implements MessageReassemblerInterface
         $this->parser = $parser ?? ParserFactory::message();
     }
 
-    /** Les réponses et les méthodes autres que SEND sont aussi rendues telles quelles. */
+    /** Responses and methods other than SEND are also returned as is. */
     public function add(Message $message): ?Message
     {
         $flag = $message->msrpFlag ?? '$';
@@ -46,10 +46,10 @@ final class MsrpReassembler implements MessageReassemblerInterface
 
         $messageId = $message->headers->get('Message-ID')?->value;
         if ($messageId === null) {
-            throw new ParseException('Chunk MSRP sans Message-ID.');
+            throw new ParseException('MSRP chunk without a Message-ID.');
         }
 
-        // Préfixe : PHP convertirait en entier une clé numérique.
+        // Prefix: PHP would turn a numeric key into an integer.
         $key = '$' . $messageId;
 
         if ($flag === '#') {

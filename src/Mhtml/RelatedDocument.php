@@ -15,8 +15,8 @@ use UniversalMime\Model\HeaderBag;
 use UniversalMime\Model\Part;
 
 /**
- * Document composé (MHTML, multipart/related) : une page HTML et les ressources qu'elle
- * désigne par "cid:" ou par Content-Location, comme une page web archivée (.mht).
+ * Compound document (MHTML, multipart/related): an HTML page and the resources it
+ * refers to by "cid:" or by Content-Location, like an archived web page (.mht).
  */
 #[RFC([
     ['2557', 'MIME Encapsulation of Aggregate Documents, such as HTML (MHTML)'],
@@ -25,13 +25,13 @@ use UniversalMime\Model\Part;
 ])]
 final class RelatedDocument
 {
-    /** RFC 2557 §5 (e) : base fictive quand rien ne donne d'URI absolue. */
+    /** RFC 2557 §5 (e): placeholder base when nothing gives an absolute URI. */
     public const FALLBACK_BASE = 'thismessage:/';
 
     private readonly string $base;
 
     /**
-     * @param ?string $retrievalUri URI d'où le document a été obtenu (RFC 2557 §5 (d))
+     * @param ?string $retrievalUri URI the document was retrieved from (RFC 2557 §5 (d))
      */
     private function __construct(private readonly Part $related, ?string $retrievalUri)
     {
@@ -42,21 +42,21 @@ final class RelatedDocument
     {
         $part = $entity->content();
         if ($part->contentType()->mime() !== 'multipart/related') {
-            throw new ParseException('Un document MHTML est un multipart/related.');
+            throw new ParseException('An MHTML document is a multipart/related.');
         }
 
         return new self($part, $retrievalUri);
     }
 
     /**
-     * Construit le document : la page, puis chaque ressource sous l'URI qui la désigne
-     * dans la page (relative à $location, ou absolue).
+     * Builds the document: the page, then each resource under the URI that refers to it
+     * in the page (relative to $location, or absolute).
      *
      * @param array<string, AttachmentSource> $resources URI => fichier
-     * @param ?string $location URI de la page ; les URI relatives se résolvent contre elle.
-     *                          Chaque partie reçoit alors une URI absolue (RFC 2557 §9.2) : les
-     *                          navigateurs n'ouvrent un .mht que sous cette forme. Sans elle, les
-     *                          URI restent relatives à "thismessage:/" (§9.4).
+     * @param ?string $location URI of the page; relative URIs are resolved against it.
+     *                          Each part then gets an absolute URI (RFC 2557 §9.2): browsers
+     *                          only open a .mht in that form. Without it, the
+     *                          URIs stay relative to "thismessage:/" (§9.4).
      */
     public static function build(string $html, array $resources, ?string $location = null): Part
     {
@@ -67,14 +67,14 @@ final class RelatedDocument
             $children[] = self::located($file->asAttachment(), $uri, inline: true);
         }
 
-        // RFC 2387 §3.1 : le type de la partie principale est obligatoire.
+        // RFC 2387 §3.1: the type of the root part is mandatory.
         $type = (new ContentType('multipart', 'related'))->withParam('type', 'text/html');
 
         return new Part(new HeaderBag([new Header('Content-Type', $type->toHeaderValue())]), Body::fromString(''), $children);
     }
 
     /**
-     * RFC 2387 §3.2 : la partie désignée par "start", sinon la première.
+     * RFC 2387 §3.2: the part named by "start", otherwise the first.
      */
     public function root(): Part
     {
@@ -87,18 +87,18 @@ final class RelatedDocument
             }
         }
 
-        return $this->related->children[0] ?? throw new ParseException('multipart/related vide.');
+        return $this->related->children[0] ?? throw new ParseException('Empty multipart/related.');
     }
 
     /**
-     * La partie qu'une URI de la page désigne, ou null (RFC 2557 §8.2 (e) : à chercher alors
-     * sur le réseau). Une URI relative se résout contre la base de $from, la page par défaut ;
-     * une base posée par la page elle-même (élément HTML <base>) se passe dans $documentBase.
+     * The part a URI of the page refers to, or null (RFC 2557 §8.2 (e): then look for it
+     * on the network). A relative URI is resolved against the base of $from, the page by default;
+     * a base set by the page itself (HTML <base> element) goes in $documentBase.
      */
     public function resolve(string $reference, ?Part $from = null, ?string $documentBase = null): ?Part
     {
         $reference = self::unfolded($reference);
-        // RFC 2557 §8.3 : un "cid:" ne se compare qu'aux Content-ID.
+        // RFC 2557 §8.3: a "cid:" is compared to Content-IDs only.
         if (preg_match('/^cid:(.+)$/Dis', $reference, $m)) {
             $wanted = rawurldecode($m[1]);
             foreach ($this->parts() as $part) {
@@ -122,11 +122,11 @@ final class RelatedDocument
     }
 
     /**
-     * Les parties du même multipart/related, en descendant dans les multipart/alternative
-     * et autres conteneurs qui n'ouvrent pas un autre document (RFC 2557 §9.6).
+     * The parts of the same multipart/related, descending into multipart/alternative
+     * and other containers that do not open another document (RFC 2557 §9.6).
      *
-     * @param ?array<Part> $within null pour partir du multipart/related ; un conteneur vide
-     *                              donne [] et ne doit pas faire repartir de la racine
+     * @param ?array<Part> $within null to start from the multipart/related; an empty container
+     *                              gives [] and must not restart from the root
      * @return list<Part>
      */
     private function parts(?array $within = null): array
@@ -142,7 +142,7 @@ final class RelatedDocument
         return $found;
     }
 
-    /** RFC 2557 §5 (b) et (c) : la Content-Location absolue la plus proche sert de base. */
+    /** RFC 2557 §5 (b) and (c): the nearest absolute Content-Location serves as base. */
     private static function baseOf(Part $part, string $surroundingBase): string
     {
         $location = self::location($part);
@@ -157,7 +157,7 @@ final class RelatedDocument
         return $value === null ? null : self::unfolded($value);
     }
 
-    /** RFC 2557 §4.4.2 : une URI longue est pliée ; ses espaces ne lui appartiennent pas. */
+    /** RFC 2557 §4.4.2: a long URI is folded; its spaces do not belong to it. */
     private static function unfolded(string $uri): string
     {
         return preg_replace('/\s+/', '', $uri) ?? $uri;

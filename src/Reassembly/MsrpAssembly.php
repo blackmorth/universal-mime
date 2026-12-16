@@ -8,23 +8,23 @@ use UniversalMime\Exception\ParseException;
 use UniversalMime\Model\Message;
 
 /**
- * Un message MSRP en cours de réception.
+ * An MSRP message being received.
  *
  * @internal
  */
 final class MsrpAssembly
 {
-    /** @var resource écriture à une position donnée sans recopier ce qui est déjà reçu */
+    /** @var resource writes at a given position without copying what was already received */
     private $buffer;
 
     private int $bufferLength = 0;
 
-    /** Nombre d'octets reçus sans trou depuis le début. */
+    /** Number of octets received without a gap from the start. */
     private int $contiguousLength = 0;
 
     private ?int $totalLength = null;
 
-    /** @var \SplMinHeap<array{int, int}> morceaux reçus après un trou : [début, fin] */
+    /** @var \SplMinHeap<array{int, int}> pieces received after a gap: [start, end] */
     private \SplMinHeap $afterGap;
 
     public function __construct(
@@ -33,21 +33,21 @@ final class MsrpAssembly
     ) {
         $buffer = fopen('php://memory', 'w+');
         if ($buffer === false) {
-            throw new \RuntimeException('Mémoire tampon indisponible.');
+            throw new \RuntimeException('Buffer memory unavailable.');
         }
         $this->buffer = $buffer;
         $this->afterGap = new \SplMinHeap();
     }
 
     /**
-     * Quand des morceaux se recouvrent, le dernier reçu l'emporte (RFC 4975 §7.1).
+     * When pieces overlap, the last one received wins (RFC 4975 §7.1).
      */
     public function write(int $start, string $bytes, bool $isLast): void
     {
         $from = $start - 1;
         $to = $from + \strlen($bytes);
         if ($to > $this->maxLength) {
-            throw new ParseException("Message MSRP de plus de {$this->maxLength} octets.");
+            throw new ParseException("MSRP message larger than {$this->maxLength} octets.");
         }
 
         if ($from > $this->bufferLength) {

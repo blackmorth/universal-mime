@@ -16,16 +16,16 @@ use UniversalMime\Writer\HeaderWriter;
 use UniversalMime\Writer\MessageWriter;
 
 /**
- * Patron des avis multipart/report (RFC 6522) : un texte lisible, des champs pour les
- * machines et, en option, le message d'origine. Chaque avis ne fournit que son type et
- * ses champs ; l'assemblage est commun (méthode patron).
+ * Template for multipart/report notifications (RFC 6522): a readable text, fields for
+ * machines and, optionally, the original message. Each report only provides its type and
+ * its fields; the assembly is shared (template method).
  */
 #[RFC([['6522', 'The Multipart/Report Media Type']])]
 abstract class MultipartReport
 {
     /**
-     * @param ?Message $original message concerné, joint à l'avis
-     * @param bool $headersOnly ne joindre que ses headers : renvoyer un gros message n'apprend rien de plus
+     * @param ?Message $original message concerned, attached to the report
+     * @param bool $headersOnly attach only its headers: sending back a large message tells nothing more
      */
     protected function __construct(
         public readonly string $humanText,
@@ -34,17 +34,17 @@ abstract class MultipartReport
     ) {
     }
 
-    /** "delivery-status" ou "disposition-notification" */
+    /** "delivery-status" or "disposition-notification" */
     abstract protected function reportType(): string;
 
     /**
-     * Blocs de champs séparés par une ligne vide (RFC 3464 §2.1, RFC 8098 §3.1).
+     * Blocks of fields separated by an empty line (RFC 3464 §2.1, RFC 8098 §3.1).
      *
      * @return non-empty-list<list<Header>>
      */
     abstract protected function fieldBlocks(): array;
 
-    /** À poser comme contenu d'un email : $message->withReplacedContent($report->toPart()). */
+    /** To set as the content of an email: $message->withReplacedContent($report->toPart()). */
     final public function toPart(): Part
     {
         $children = [Part::text($this->humanText), $this->machineReadable()];
@@ -60,8 +60,8 @@ abstract class MultipartReport
     }
 
     /**
-     * Un champ en UTF-8 fait passer au type "global" (RFC 6533 §6), où l'UTF-8 s'écrit tel
-     * quel au lieu d'être encodé.
+     * A UTF-8 field switches to the "global" type (RFC 6533 §6), where UTF-8 is written as
+     * is instead of being encoded.
      */
     private function machineReadable(): Part
     {
@@ -76,11 +76,11 @@ abstract class MultipartReport
         return self::part($global ? "message/global-{$this->reportType()}" : "message/{$this->reportType()}", $body);
     }
 
-    /** RFC 6522 §4, RFC 6533 §6.3 et RFC 6532 §3.7 : entier ou réduit à ses headers, "global" s'ils sont en UTF-8. */
+    /** RFC 6522 §4, RFC 6533 §6.3 and RFC 6532 §3.7: whole or headers only, "global" if they are UTF-8. */
     private function originalPart(Message $original): Part
     {
         if ($original->startLine !== null) {
-            throw new WriteException('Un avis de remise ou de lecture porte sur un email.');
+            throw new WriteException('A delivery or read report is about an email.');
         }
         $written = (new MessageWriter())->write($original);
         $headerBlock = substr($written, 0, (int) strpos($written, "\r\n\r\n") + 2);

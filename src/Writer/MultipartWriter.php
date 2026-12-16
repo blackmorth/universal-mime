@@ -24,8 +24,8 @@ final class MultipartWriter
     }
 
     /**
-     * Assemble les parties en un corps multipart. La boundary des headers est gardée,
-     * sauf si elle manque ou apparaît dans une partie.
+     * Assembles the parts into a multipart body. The boundary from the headers is kept,
+     * unless it is missing or appears in a part.
      *
      * @param Part[] $parts
      */
@@ -45,7 +45,7 @@ final class MultipartWriter
             $headers = $headers->with('Content-Type', $contentType->withParam('boundary', $boundary)->toHeaderValue());
         }
 
-        // Un seul assemblage : chaque recopie d'une grosse partie coûte une allocation entière.
+        // A single assembly: each copy of a large part costs a whole allocation.
         $body = [];
         foreach ($written as $pieces) {
             array_push($body, "--{$boundary}\r\n", ...$pieces);
@@ -62,7 +62,7 @@ final class MultipartWriter
     }
 
     /**
-     * La partie écrite en morceaux (headers, puis corps encodé), à assembler une seule fois.
+     * The part written in pieces (headers, then encoded body), to assemble only once.
      *
      * @return list<string>
      */
@@ -83,20 +83,20 @@ final class MultipartWriter
     }
 
     /**
-     * Refuse aussi une ligne qui ne fait que commencer par la boundary : certains
-     * lecteurs s'en contentent pour reconnaître un délimiteur.
+     * Also rejects a line that merely starts with the boundary: some
+     * readers settle for that to recognise a delimiter.
      *
      * @param string[] $writtenParts
      */
     public function isUsable(string $boundary, array $writtenParts): bool
     {
-        // RFC 2046 §5.1.1 : 1 à 70 caractères, sans espace final.
+        // RFC 2046 §5.1.1: 1 to 70 characters, without a trailing space.
         if (!preg_match('/^[0-9A-Za-z\'()+_,.\/:=? -]{0,69}[0-9A-Za-z\'()+_,.\/:=?-]$/D', $boundary)) {
             return false;
         }
 
         foreach ($writtenParts as $part) {
-            // Sans recopier la partie pour y ajouter un "\n" de tête.
+            // Without copying the part to add a leading "\n".
             if (str_starts_with($part, "--{$boundary}") || str_contains($part, "\n--{$boundary}")) {
                 return false;
             }

@@ -7,8 +7,8 @@ namespace UniversalMime\Model;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Un message a soit un corps ($body), soit des parties ($parts) s'il est multipart.
- * Sans start-line, c'est un message internet (email).
+ * A message has either a body ($body), or parts ($parts) if it is multipart.
+ * Without a start-line, it is an internet message (email).
  */
 #[RFC([
     ['5322', 'Internet Message Format'],
@@ -20,8 +20,8 @@ final class Message implements Entity
 
     /**
      * @param Part[] $parts
-     * @param ?string $msrpFlag MSRP seulement : "$" message complet, "+" suite à venir, "#" abandonné
-     * @param ?HeaderBag $trailers HTTP/2 et HTTP/3 seulement : champs envoyés après le corps
+     * @param ?string $msrpFlag MSRP only: "$" complete message, "+" more to come, "#" aborted
+     * @param ?HeaderBag $trailers HTTP/2 and HTTP/3 only: fields sent after the body
      */
     public function __construct(
         public readonly ?StartLine $startLine,
@@ -39,7 +39,7 @@ final class Message implements Entity
     }
 
     /**
-     * Message dont le contenu est une partie : ses headers s'ajoutent à ceux du message.
+     * Message whose content is a part: its headers are added to the message's.
      */
     public static function withContent(?StartLine $startLine, HeaderBag $headers, Part $content): self
     {
@@ -57,7 +57,7 @@ final class Message implements Entity
     }
 
     /**
-     * Contenu du message vu comme une partie, sans les headers du message lui-même.
+     * The message content seen as a part, without the message's own headers.
      */
     public function content(): Part
     {
@@ -69,7 +69,7 @@ final class Message implements Entity
     }
 
     /**
-     * Remplace le contenu et garde les headers du message.
+     * Replaces the content and keeps the message's headers.
      */
     public function withReplacedContent(Part $content): self
     {
@@ -79,7 +79,7 @@ final class Message implements Entity
     }
 
     /**
-     * Content-Length appartient au message : il donne la taille de ce qui circule.
+     * Content-Length belongs to the message: it gives the size of what travels.
      */
     private static function describesContent(Header $header): bool
     {

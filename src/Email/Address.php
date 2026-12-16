@@ -9,7 +9,7 @@ use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\InvalidAddressException;
 
 /**
- * Adresse d'une personne, avec son nom affiché. Les valeurs sont en UTF-8, non encodées.
+ * A person's address, with their display name. Values are UTF-8, not encoded.
  */
 #[RFC([
     ['5322', 'Internet Message Format (Address Specification, section 3.4)'],
@@ -32,13 +32,13 @@ final class Address
     }
 
     /**
-     * @param string $address "alice@example.com" ou "Alice <alice@example.com>"
+     * @param string $address "alice@example.com" or "Alice <alice@example.com>"
      */
     public static function parse(string $address): self
     {
         $entries = AddressList::parse($address)->entries;
         if (\count($entries) !== 1 || !$entries[0] instanceof self) {
-            throw new InvalidAddressException('Une seule adresse est attendue.');
+            throw new InvalidAddressException('A single address is expected.');
         }
 
         return $entries[0];
@@ -55,8 +55,8 @@ final class Address
     }
 
     /**
-     * Adresse à donner au serveur SMTP : le domaine y est en ASCII (xn--…). Si la partie
-     * locale n'est pas ASCII, elle reste en UTF-8 et le serveur doit accepter SMTPUTF8.
+     * Address to give the SMTP server: its domain is ASCII (xn--…). If the local
+     * part is not ASCII, it stays UTF-8 and the server must accept SMTPUTF8.
      */
     public function toWire(): string
     {
@@ -69,7 +69,7 @@ final class Address
     }
 
     /**
-     * Nom affiché, entre guillemets si besoin. L'encodage RFC 2047 est fait à l'écriture.
+     * Display name, quoted if needed. RFC 2047 encoding is done when writing.
      *
      * @internal
      */
@@ -77,7 +77,7 @@ final class Address
     {
         $atom = self::ATOM_CHARACTER . '+';
 
-        // "=?" annoncerait un encoded-word que personne n'a voulu.
+        // "=?" would announce an encoded-word nobody meant.
         return preg_match("/^{$atom}(?: {$atom})*\$/Du", $name) && !str_contains($name, '=?')
             ? $name
             : '"' . addcslashes($name, '"\\') . '"';
@@ -89,7 +89,7 @@ final class Address
     public static function assertDisplayable(string $name): void
     {
         if (!preg_match('/^[^\x00-\x1F\x7F]*$/Du', $name)) {
-            throw new InvalidAddressException('Le nom affiché contient un caractère de contrôle ou n\'est pas en UTF-8.');
+            throw new InvalidAddressException('The display name contains a control character or is not UTF-8.');
         }
     }
 
@@ -100,7 +100,7 @@ final class Address
             return $domain;
         }
         if (!\function_exists('idn_to_ascii')) {
-            throw new InvalidAddressException("Le domaine {$domain} demande l'extension intl.");
+            throw new InvalidAddressException("The domain {$domain} requires the intl extension.");
         }
 
         $ascii = idn_to_ascii($domain, IDNA_NONTRANSITIONAL_TO_ASCII, INTL_IDNA_VARIANT_UTS46);

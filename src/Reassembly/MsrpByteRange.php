@@ -9,8 +9,8 @@ use UniversalMime\Exception\ParseException;
 use UniversalMime\Model\HeaderBag;
 
 /**
- * Position d'un chunk MSRP dans son message. Seul le début est fiable : un envoi peut
- * être interrompu avant la fin annoncée, la longueur reçue fait donc foi.
+ * Position of an MSRP chunk in its message. Only the start is reliable: a send may
+ * be interrupted before the announced end, so the received length is authoritative.
  */
 #[RFC([
     ['4975', 'Message Session Relay Protocol: Chunking (section 5.1)'],
@@ -36,8 +36,8 @@ final class MsrpByteRange
     }
 
     /**
-     * Vrai si le message n'est qu'un morceau : son corps ne peut être ni décodé ni découpé
-     * en parties avant réassemblage.
+     * True if the message is only a piece: its body can be neither decoded nor split
+     * into parts before reassembly.
      */
     public static function isFragment(HeaderBag $headers, string $flag): bool
     {

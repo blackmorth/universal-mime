@@ -17,7 +17,7 @@ use UniversalMime\Attributes\RFC;
 final class PrimitiveEncoder
 {
     /**
-     * @param int $firstBits bits à placer devant l'entier dans le premier octet
+     * @param int $firstBits bits to place before the integer in the first octet
      */
     public static function integer(int $value, int $prefixBits, int $firstBits = 0): string
     {

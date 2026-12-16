@@ -35,11 +35,11 @@ final class EncodersTest extends TestCase
     public static function encodingsAndContents(): iterable
     {
         $contents = [
-            'vide' => '',
-            'tous les octets' => implode('', array_map(chr(...), range(0, 255))),
-            'espaces en fin de ligne' => "a  \r\nb\t\r\nc  ",
-            'ligne longue finissant par un espace' => str_repeat('a', 75) . ' ',
-            'LF et CR isolés' => "a\nb\rc\r\n",
+            'empty' => '',
+            'every octet' => implode('', array_map(chr(...), range(0, 255))),
+            'trailing spaces' => "a  \r\nb\t\r\nc  ",
+            'long line ending with a space' => str_repeat('a', 75) . ' ',
+            'lone LF and CR' => "a\nb\rc\r\n",
             'accents' => str_repeat('é=', 100),
         ];
         foreach (['7bit', 'base64', 'quoted-printable', 'gzip', 'deflate', 'x-uuencode'] as $encoding) {
@@ -61,8 +61,8 @@ final class EncodersTest extends TestCase
     public static function damagedBase64(): array
     {
         return [
-            'blocs concaténés' => ['YQ==Yg==', 'ab'],
-            'caractère en trop' => ['SGVsbG8hA', 'Hello!'],
+            'concatenated blocks' => ['YQ==Yg==', 'ab'],
+            'extra character' => ['SGVsbG8hA', 'Hello!'],
         ];
     }
 

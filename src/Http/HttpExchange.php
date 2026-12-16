@@ -12,7 +12,7 @@ use UniversalMime\Parser\MessageStreamParser;
 use UniversalMime\Parser\Stream\MemoryStream;
 
 /**
- * Accumule les headers, le corps et les trailers d'un message HTTP/2 ou HTTP/3.
+ * Accumulates the headers, body and trailers of an HTTP/2 or HTTP/3 message.
  *
  * @internal
  */
@@ -34,12 +34,12 @@ final class HttpExchange
     public function addFields(array $fields, bool $isLast): void
     {
         if ($this->trailers !== null) {
-            throw new ParseException('Headers reçus après les trailers.');
+            throw new ParseException('Headers received after the trailers.');
         }
 
         if ($this->fields !== null) {
             if (!$isLast) {
-                throw new ParseException('Trailers reçus avant la fin du message.');
+                throw new ParseException('Trailers received before the end of the message.');
             }
             $this->trailers = HttpFields::readTrailers($fields);
 
@@ -49,10 +49,10 @@ final class HttpExchange
         $read = HttpFields::read($fields, $this->version);
         $status = $read->startLine->statusCode;
 
-        // Une réponse provisoire (103 Early Hints…) précède la vraie ; elle n'est pas rendue.
+        // An interim response (103 Early Hints…) precedes the real one; it is not returned.
         if ($status !== null && $status < 200) {
             if ($isLast) {
-                throw new ParseException('Réponse provisoire sans réponse finale.');
+                throw new ParseException('Interim response without a final response.');
             }
 
             return;
@@ -64,10 +64,10 @@ final class HttpExchange
     public function addData(string $data): void
     {
         if ($this->fields === null || $this->trailers !== null) {
-            throw new ParseException('Corps reçu hors de sa place.');
+            throw new ParseException('Body received out of place.');
         }
         if (\strlen($this->body) + \strlen($data) > $this->maxBodyLength) {
-            throw new ParseException("Corps de plus de {$this->maxBodyLength} octets.");
+            throw new ParseException("Body larger than {$this->maxBodyLength} octets.");
         }
         $this->body .= $data;
     }
@@ -75,7 +75,7 @@ final class HttpExchange
     public function finish(MessageStreamParser $parser): Message
     {
         if ($this->fields === null) {
-            throw new ParseException('Message HTTP sans headers.');
+            throw new ParseException('HTTP message without headers.');
         }
 
         $this->checkContentLength($this->fields);
@@ -90,8 +90,8 @@ final class HttpExchange
     }
 
     /**
-     * La longueur annoncée doit être exacte (RFC 9113 §8.1.1). Une réponse à HEAD ou 304
-     * l'annonce sans envoyer de corps.
+     * The announced length must be exact (RFC 9113 §8.1.1). A response to HEAD or 304
+     * announces it without sending a body.
      */
     private function checkContentLength(HttpFields $fields): void
     {
@@ -102,7 +102,7 @@ final class HttpExchange
 
         foreach ($fields->headers->all('content-length') as $header) {
             if ($header->value !== (string) $length) {
-                throw new ParseException('Content-Length ne correspond pas au corps reçu.');
+                throw new ParseException('Content-Length does not match the received body.');
             }
         }
     }

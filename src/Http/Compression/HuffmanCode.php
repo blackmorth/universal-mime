@@ -12,7 +12,7 @@ use UniversalMime\Exception\ParseException;
 ])]
 final class HuffmanCode
 {
-    /** Extrait du texte de la RFC : octet => [code, nombre de bits]. */
+    /** Taken from the RFC text: octet => [code, number of bits]. */
     private const CODES = [
         [0x1ff8, 13], [0x7fffd8, 23], [0xfffffe2, 28], [0xfffffe3, 28], [0xfffffe4, 28], [0xfffffe5, 28], [0xfffffe6, 28], [0xfffffe7, 28],
         [0xfffffe8, 28], [0xffffea, 24], [0x3ffffffc, 30], [0xfffffe9, 28], [0xfffffea, 28], [0x3ffffffd, 30], [0xfffffeb, 28], [0xfffffec, 28],
@@ -72,7 +72,7 @@ final class HuffmanCode
             $bits &= (1 << $bitCount) - 1;
         }
 
-        // Le dernier octet est complété par des 1.
+        // The last octet is padded with 1s.
         return $bitCount === 0 ? $encoded : $encoded . \chr((($bits << (8 - $bitCount)) | (0xFF >> $bitCount)) & 0xFF);
     }
 
@@ -105,7 +105,7 @@ final class HuffmanCode
                     $code = 0;
                     $length = 0;
                 } elseif ($length >= self::LONGEST_CODE) {
-                    // Le seul code de cette longueur absent de la table est EOS, interdit ici.
+                    // The only code of this length missing from the table is EOS, forbidden here.
                     throw new ParseException('Code Huffman invalide.');
                 }
             }

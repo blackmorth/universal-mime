@@ -46,8 +46,8 @@ final class ContentDisposition
     }
 
     /**
-     * Le nom de fichier proposé par l'expéditeur. Donnée non fiable : elle peut
-     * contenir un chemin, à nettoyer avant d'écrire sur le disque.
+     * The file name suggested by the sender. Untrusted data: it may
+     * contain a path, to clean before writing to disk.
      */
     public function filename(): ?string
     {
@@ -55,7 +55,7 @@ final class ContentDisposition
     }
 
     /**
-     * @param bool $continuations voir Parameter::toHeaderString()
+     * @param bool $continuations see Parameter::toHeaderString()
      */
     public function toHeaderValue(bool $continuations = false): string
     {

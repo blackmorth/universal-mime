@@ -14,23 +14,23 @@ use UniversalMime\Model\Part;
 use UniversalMime\UniversalMime;
 
 /**
- * RFC 2557 : les exemples du §9 (tests/fixtures/rfc/rfc2557-*.eml). Les lignes « ; Note »
- * glissées par la RFC entre les headers du §9.3 sont des commentaires du texte, retirés.
+ * RFC 2557: the examples of §9 (tests/fixtures/rfc/rfc2557-*.eml). The "; Note" lines
+ * slipped by the RFC between the headers of §9.3 are comments of the text, removed.
  */
 final class RelatedDocumentTest extends TestCase
 {
-    /** Trouvé par le stress test : un conteneur sans partie faisait repartir la recherche de la racine, sans fin. */
+    /** Found by the stress test: a container without parts restarted the search from the root, endlessly. */
     public function testEmptyContainerIsSearchedOnce(): void
     {
         $document = RelatedDocument::from(UniversalMime::parse(
-            "Content-Type: multipart/related; boundary=r\r\n\r\n--r\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\nsans partie\r\n"
+            "Content-Type: multipart/related; boundary=r\r\n\r\n--r\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\nno part\r\n"
             . "--r\r\nContent-Location: http://example.com/logo.gif\r\nContent-Type: image/gif\r\n\r\nGIF\r\n--r--\r\n"
         ));
 
         $this->assertSame('image/gif', $document->resolve('http://example.com/logo.gif')?->contentType()->mime());
     }
 
-    /** §9.2 : URI absolue, page désignée par "start". */
+    /** §9.2: absolute URI, page named by "start". */
     public function testAbsoluteUri(): void
     {
         $document = $this->document('9.2');
@@ -40,7 +40,7 @@ final class RelatedDocumentTest extends TestCase
         $this->assertNull($document->resolve('http://www.ietf.cnri.reston.va.us/images/autre.gif'));
     }
 
-    /** §9.3 : la Content-Location du multipart sert de base aux URI relatives. */
+    /** §9.3: the multipart's Content-Location serves as base for relative URIs. */
     public function testBaseFromOuterContentLocation(): void
     {
         $message = UniversalMime::parse($this->fixture('9.3'));
@@ -52,7 +52,7 @@ final class RelatedDocumentTest extends TestCase
         $this->assertSame($message->parts[2], $document->resolve('http://www.ietf.cnri.reston.va.us/images/ietflogo2.gif'));
     }
 
-    /** §9.4 : sans base, les deux côtés se résolvent contre "thismessage:/". */
+    /** §9.4: without a base, both sides resolve against "thismessage:/". */
     public function testFallbackBase(): void
     {
         $message = UniversalMime::parse($this->fixture('9.4'));
@@ -63,7 +63,7 @@ final class RelatedDocumentTest extends TestCase
         $this->assertNull($document->resolve('http://ailleurs.example/ietflogo.gif'));
     }
 
-    /** §9.4 et §5 (d) : un document obtenu par HTTP prend l'URI de la requête comme base. */
+    /** §9.4 and §5 (d): a document obtained over HTTP takes the request URI as base. */
     public function testRetrievalUriAsBase(): void
     {
         $document = RelatedDocument::from(UniversalMime::parse($this->fixture('9.4')), 'http://example.com/pages/index.mht');
@@ -72,7 +72,7 @@ final class RelatedDocumentTest extends TestCase
         $this->assertNull($document->resolve('thismessage:/ietflogo.gif'));
     }
 
-    /** §8.3 et §9.5 : "cid:" ne se compare qu'aux Content-ID. */
+    /** §8.3 and §9.5: "cid:" is compared to Content-IDs only. */
     public function testCidReference(): void
     {
         $document = $this->document('9.5');
@@ -97,7 +97,7 @@ final class RelatedDocumentTest extends TestCase
         $this->assertSame("\x89PNG", $document->resolve('img/logo.png')?->body->contents());
         $this->assertSame("\x89PNG", $document->resolve('https://site.example/page/img/logo.png')?->body->contents());
         $this->assertSame('body{}', $document->resolve('https://cdn.example/x.css')?->body->contents());
-        // URI absolues sur chaque partie : la forme que les navigateurs savent ouvrir.
+        // Absolute URIs on each part: the form browsers can open.
         $this->assertSame('https://site.example/page/img/logo.png', $received->parts[1]->headers->get('Content-Location')?->value);
         $this->assertSame('https://site.example/page/', $received->parts[0]->headers->get('Content-Location')?->value);
     }
@@ -109,7 +109,7 @@ final class RelatedDocumentTest extends TestCase
     }
 
     /**
-     * RFC 3986 §5.4.1 et §5.4.2 : exemples normaux et anormaux.
+     * RFC 3986 §5.4.1 and §5.4.2: normal and abnormal examples.
      *
      * @return iterable<string, array{string, string}>
      */

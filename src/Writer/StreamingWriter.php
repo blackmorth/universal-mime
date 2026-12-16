@@ -15,13 +15,13 @@ use UniversalMime\Parser\Stream\ResourceStream;
 use UniversalMime\Parser\Stream\StreamInterface;
 
 /**
- * Écrit un email morceau par morceau : une partie lue depuis un fichier (StreamedFile) est
- * encodée en base64 par blocs, sans être chargée en entier. Le reste s'écrit comme MessageWriter.
+ * Writes an email piece by piece: a part read from a file (StreamedFile) is
+ * base64-encoded in blocks, without being loaded whole. The rest is written like MessageWriter.
  */
 #[RFC([['2045', 'Base64 (section 6.8)'], ['2046', 'Multipart (section 5.1.1)']])]
 final class StreamingWriter
 {
-    /** Multiple de 57 octets : chaque bloc donne des lignes base64 complètes de 76 caractères. */
+    /** Multiple of 57 octets: each block gives complete 76-character base64 lines. */
     private const BLOCK = 57 * 1140;
 
     private readonly Base64Encoder $base64;
@@ -35,12 +35,12 @@ final class StreamingWriter
     }
 
     /**
-     * @return iterable<string> mis bout à bout, le même message que MessageWriter::write(),
-     *                          à la boundary près
+     * @return iterable<string> joined end to end, the same message as MessageWriter::write(),
+     *                          up to the boundary
      */
     public function write(Message $message): iterable
     {
-        // Un message SIP ou HTTP annonce sa longueur avant le corps : il s'écrit d'un bloc.
+        // A SIP or HTTP message announces its length before the body: it is written in one block.
         if ($message->startLine !== null || !$this->streams($message->content())) {
             yield $this->messageWriter->write($message);
 
@@ -64,7 +64,7 @@ final class StreamingWriter
             $written[] = $this->streams($part) ? $part : $this->multipartWriter->writePart($part, true);
         }
         $texts = array_filter($written, is_string(...));
-        // Une ligne base64 ne commence jamais par "-" : seules les parties écrites en texte comptent.
+        // A base64 line never starts with "-": only the parts written as text count.
         do {
             $boundary = BoundaryGenerator::generate();
         } while (!$this->multipartWriter->isUsable($boundary, $texts));
@@ -93,7 +93,7 @@ final class StreamingWriter
         yield "--{$boundary}--\r\n";
     }
 
-    /** Une partie lue depuis un fichier et encodée en base64, ou un multipart qui en contient. */
+    /** A part read from a file and base64-encoded, or a multipart that holds one. */
     private function streams(Part $part): bool
     {
         if ($part->raw !== null) {
@@ -108,7 +108,7 @@ final class StreamingWriter
     }
 
     /**
-     * Base64Encoder appliqué bloc par bloc : même résultat qu'en une fois.
+     * Base64Encoder applied block by block: same result as in one go.
      *
      * @return iterable<string>
      */

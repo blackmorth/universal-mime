@@ -13,7 +13,7 @@ use UniversalMime\Reassembly\PartialReassembler;
 use UniversalMime\Reassembly\PartialSplitter;
 use UniversalMime\UniversalMime;
 
-/** RFC 2046 §5.2.2 : découpage d'un gros email en message/partial. */
+/** RFC 2046 §5.2.2: splitting a large email into message/partial. */
 final class PartialSplitterTest extends TestCase
 {
     public function testFragmentsReassembleIntoTheOriginal(): void

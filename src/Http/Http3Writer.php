@@ -10,7 +10,7 @@ use UniversalMime\Model\Message;
 use UniversalMime\Writer\MessageWriter;
 
 /**
- * Écrit le contenu d'un flux de requête HTTP/3, à envoyer sur un flux QUIC puis à fermer.
+ * Writes the content of an HTTP/3 request stream, to send on a QUIC stream then close.
  */
 #[RFC([
     ['9114', 'HTTP/3: HTTP Message Framing (section 4.1)'],

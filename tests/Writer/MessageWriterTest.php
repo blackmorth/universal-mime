@@ -41,7 +41,7 @@ final class MessageWriterTest extends TestCase
         $this->assertSame("\0\xFF\r\n", $message->parts[1]->body->contents());
         $this->assertSame('résumé "1".pdf', $message->parts[1]->headers->contentDisposition()?->filename());
 
-        $this->assertSame($written, UniversalMime::write($message), 'Relire puis réécrire ne change rien.');
+        $this->assertSame($written, UniversalMime::write($message), 'Reading then rewriting changes nothing.');
     }
 
     public function testSipMessageAlwaysHasContentLength(): void
@@ -78,7 +78,7 @@ final class MessageWriterTest extends TestCase
     #[DataProvider('encodingHeaders')]
     public function testEncodingsAreReapplied(string $headers, string $body): void
     {
-        // Sans longueur annoncée, une requête n'a pas de corps (RFC 9112 §6.3).
+        // Without an announced length, a request has no body (RFC 9112 §6.3).
         $length = str_contains($headers, 'Transfer-Encoding') ? '' : "\r\nContent-Length: " . \strlen($body);
         $raw = "POST / HTTP/1.1\r\n{$headers}{$length}\r\n\r\n{$body}";
         $message = UniversalMime::parse($raw);

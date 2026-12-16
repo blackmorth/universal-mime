@@ -19,18 +19,18 @@ use UniversalMime\Parser\Stream\StreamInterface;
 use UniversalMime\Writer\MessageWriter;
 
 /**
- * Point d'entrée de la bibliothèque.
+ * Library entry point.
  */
 final class UniversalMime
 {
-    /** Sans état : le même parseur sert à tous les messages. */
+    /** Stateless: the same parser serves every message. */
     private static ?MessageStreamParser $messageParser = null;
 
     /**
-     * Lit un message email, HTTP, SIP, RTSP ou MSRP.
+     * Reads an email, HTTP, SIP, RTSP or MSRP message.
      *
-     * @throws ParseException si le cadrage du message est invalide ; avec un corps
-     *                        chunked lu à la demande, l'erreur peut survenir à la lecture du corps
+     * @throws ParseException if the message framing is invalid; with a chunked body
+     *                        read on demand, the error may surface while reading the body
      */
     public static function parse(string|StreamInterface $message): Message
     {
@@ -42,9 +42,9 @@ final class UniversalMime
     }
 
     /**
-     * Une partie s'écrit avec ses seuls headers de contenu : document MHTML, avis à joindre…
+     * A part is written with its content headers only: MHTML document, report to attach…
      *
-     * @throws WriteException si un header ne peut pas être écrit sans danger
+     * @throws WriteException if a header cannot be written safely
      */
     public static function write(Entity $entity): string
     {
@@ -52,8 +52,8 @@ final class UniversalMime
     }
 
     /**
-     * Comme write(), par morceaux à envoyer au fur et à mesure (socket, fichier, Symfony
-     * RawMessage) : une pièce jointe StreamedFile n'est jamais chargée en entier.
+     * Like write(), in chunks to send as they come (socket, file, Symfony
+     * RawMessage): a StreamedFile attachment is never loaded whole.
      *
      * @return iterable<string>
      * @throws WriteException
@@ -64,8 +64,8 @@ final class UniversalMime
     }
 
     /**
-     * Ouvre le message contenu dans une partie ou un autre message : email transféré,
-     * message/cpim, message/sip, avis de remise… Null si le contenu n'est pas un message.
+     * Opens the message held in a part or another message: forwarded email,
+     * message/cpim, message/sip, delivery report… Null if the content is not a message.
      *
      * @throws ParseException
      */
@@ -75,7 +75,7 @@ final class UniversalMime
     }
 
     /**
-     * Écrit un message/sipfrag (RFC 3420) : un sous-ensemble de message SIP, sans rien d'ajouté.
+     * Writes a message/sipfrag (RFC 3420): a subset of a SIP message, with nothing added.
      *
      * @throws WriteException
      */

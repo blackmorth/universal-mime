@@ -8,15 +8,15 @@ use UniversalMime\Attributes\RFC;
 use UniversalMime\Model\Header;
 
 /**
- * Compresse avec la table statique et Huffman seulement, pour les mêmes raisons que
- * HpackEncoder ; aucun message n'attend donc jamais le flux d'encodeur.
+ * Compresses with the static table and Huffman only, for the same reasons as
+ * HpackEncoder; no message therefore ever waits for the encoder stream.
  */
 #[RFC([
     ['9204', 'QPACK: Field Line Representations (section 4.5)'],
 ])]
 final class QpackEncoder
 {
-    /** Aucune entrée dynamique requise, base nulle. */
+    /** No dynamic entry required, zero base. */
     private const PREFIX = "\0\0";
 
     /**

@@ -21,8 +21,8 @@ use UniversalMime\UniversalMime;
 use UniversalMime\Wire\Header\EncodedWordDecoder;
 
 /**
- * Cas tirés des exemples des RFC : en cas de doute, c'est le texte de la RFC qui tranche.
- * Tableau de couverture : docs/rfc.md
+ * Cases taken from the RFC examples: when in doubt, the RFC text decides.
+ * Coverage table: docs/rfc.md
  */
 final class RfcExamplesTest extends TestCase
 {
@@ -119,7 +119,7 @@ final class RfcExamplesTest extends TestCase
         $this->assertSame('café', $forwarded->textContents());
     }
 
-    /** RFC 2047 §2 et §8 */
+    /** RFC 2047 §2 and §8 */
     #[DataProvider('encodedWords')]
     public function testEncodedWords(string $encoded, string $displayed): void
     {
@@ -169,13 +169,13 @@ final class RfcExamplesTest extends TestCase
     }
 
     /**
-     * RFC 4475 : messages SIP de la RFC, à l'octet près (tests/fixtures/rfc4475, tirés de son annexe A).
+     * RFC 4475: the RFC's SIP messages, octet for octet (tests/fixtures/rfc4475, taken from its appendix A).
      *
      * @return iterable<string, array{string}>
      */
     public static function sipTortureMessages(): iterable
     {
-        // §3.1.1 : messages valides, à lire et à réécrire sans perte.
+        // §3.1.1: valid messages, to read and rewrite without loss.
         foreach ([
             'wsinv', 'intmeth', 'esc01', 'escnull', 'esc02', 'lwsdisp', 'longreq', 'dblreq', 'semiuri',
             'transports', 'mpart01', 'unreason', 'noreason',
@@ -202,26 +202,26 @@ final class RfcExamplesTest extends TestCase
     {
         $headers = UniversalMime::parse($this->sipFixture('wsinv'))->headers;
 
-        $this->assertSame('', $headers->get('Subject')?->value);              // "s:" abrégé et vide
-        $this->assertCount(2, $headers->all('Via'));                          // "v:" et "Via" mêlés
+        $this->assertSame('', $headers->get('Subject')?->value);              // "s:" compact and empty
+        $this->assertCount(2, $headers->all('Via'));                          // "v:" and "Via" mixed
         $this->assertSame('newfangled value continued newfangled value', $headers->get('NewFangledHeader')?->value);
         $this->assertSame(';;,,;;,;', $headers->get('UnknownHeaderWithUnusualValue')?->value);
         $this->assertSame('0068', $headers->get('Max-Forwards')?->value);
     }
 
-    /** RFC 4475 §3.1.1.8 : un second message dans le même datagramme est ignoré. */
+    /** RFC 4475 §3.1.1.8: a second message in the same datagram is ignored. */
     public function testSipExtraOctetsAfterContentLength(): void
     {
         $this->assertSame('', UniversalMime::parse($this->sipFixture('dblreq'))->body?->contents());
     }
 
-    /** RFC 4475 §3.1.2.3 et §3.3.9 : longueur négative, ou plusieurs longueurs différentes. */
+    /** RFC 4475 §3.1.2.3 and §3.3.9: negative length, or several different lengths. */
     public function testSipInvalidContentLengthIsRefused(): void
     {
         foreach (['ncl', 'mcl01'] as $name) {
             try {
                 UniversalMime::parse($this->sipFixture($name));
-                $this->fail("{$name} aurait dû être refusé.");
+                $this->fail("{$name} should have been rejected.");
             } catch (ParseException) {
                 $this->addToAssertionCount(1);
             }
@@ -229,7 +229,7 @@ final class RfcExamplesTest extends TestCase
     }
 
     /**
-     * Les messages d'exemple d'une RFC, rangés dans tests/fixtures/<dossier>.
+     * The example messages of an RFC, stored in tests/fixtures/<folder>.
      *
      * @return iterable<string, array{string}>
      */
@@ -246,8 +246,8 @@ final class RfcExamplesTest extends TestCase
     }
 
     /**
-     * RFC 3261 §24 : les flux d'enregistrement et d'établissement de session (tests/fixtures/rfc3261).
-     * Les SDP n'y sont pas reproduits (« SDP not shown ») : seuls les en-têtes sont rejoués.
+     * RFC 3261 §24: the registration and session setup flows (tests/fixtures/rfc3261).
+     * The SDP bodies are not reproduced there ("SDP not shown"): only the headers are replayed.
      *
      * @return iterable<string, array{string}>
      */
@@ -270,7 +270,7 @@ final class RfcExamplesTest extends TestCase
         $this->assertEquals($message->headers->without('Content-Length'), $rewritten->headers->without('Content-Length'));
     }
 
-    /** RFC 3261 §24.2 F4 : la ligne repliée « ;received= » appartient au Via qui la précède. */
+    /** RFC 3261 §24.2 F4: the folded line ";received=" belongs to the Via before it. */
     public function testSipCallFlowFoldedVia(): void
     {
         $vias = UniversalMime::parse((string) file_get_contents(__DIR__ . '/fixtures/rfc3261/24.2-f4.msg'))->headers->all('Via');
@@ -279,11 +279,11 @@ final class RfcExamplesTest extends TestCase
     }
 
     /**
-     * RFC 7826, annexe A : les échanges RTSP 2.0 (et HTTP) des sept scénarios (tests/fixtures/rfc7826).
-     * Deux retouches éditoriales : en A.1, une ligne vide égarée au milieu des en-têtes de la
-     * réponse au second SETUP est retirée ; l'étape « Establish TCP/TLS connection » de A.3,
-     * qui n'est pas un message, est omise. Les Content-Length des SDP de l'annexe sont
-     * approximatifs (quelques octets d'écart), d'où l'absence de contrôle de longueur exacte.
+     * RFC 7826, appendix A: the RTSP 2.0 (and HTTP) exchanges of the seven scenarios (tests/fixtures/rfc7826).
+     * Two editorial fixes: in A.1, a stray empty line in the middle of the headers of the
+     * response to the second SETUP is removed; the "Establish TCP/TLS connection" step of A.3,
+     * which is not a message, is omitted. The Content-Length of the appendix's SDP bodies is
+     * approximate (a few octets off), hence no exact length check.
      *
      * @return iterable<string, array{string}>
      */
@@ -309,7 +309,7 @@ final class RfcExamplesTest extends TestCase
         }
     }
 
-    /** RFC 7826 §18.54 : un Transport replié sur trois lignes reste un seul en-tête. */
+    /** RFC 7826 §18.54: a Transport folded over three lines stays a single header. */
     public function testRtspFoldedTransport(): void
     {
         $message = UniversalMime::parse((string) file_get_contents(__DIR__ . '/fixtures/rfc7826/1-06.msg'));
@@ -319,7 +319,7 @@ final class RfcExamplesTest extends TestCase
     }
 
     /**
-     * RFC 5322, annexe A : les 14 messages d'exemple (tests/fixtures/rfc5322, dans l'ordre de l'annexe).
+     * RFC 5322, appendix A: the 14 example messages (tests/fixtures/rfc5322, in appendix order).
      *
      * @return iterable<string, array{string}>
      */
@@ -342,7 +342,7 @@ final class RfcExamplesTest extends TestCase
         }
     }
 
-    /** RFC 5322 §A.1.2 et §A.1.3 */
+    /** RFC 5322 §A.1.2 and §A.1.3 */
     public function testEmailExampleGroupsAndQuotedNames(): void
     {
         $cc = AddressList::parse($this->emailExampleHeader('a03', 'Cc'));
@@ -355,7 +355,7 @@ final class RfcExamplesTest extends TestCase
         $this->assertSame([], AddressList::parse($this->emailExampleHeader('a04', 'Cc'))->addresses());
     }
 
-    /** RFC 5322 §A.2 : la réponse à la réponse reprend toute la chaîne. */
+    /** RFC 5322 §A.2: the reply to the reply carries the whole chain. */
     public function testEmailExampleThread(): void
     {
         $reply = UniversalMime::parse((string) file_get_contents(__DIR__ . '/fixtures/rfc5322/a06.eml'));
@@ -366,7 +366,7 @@ final class RfcExamplesTest extends TestCase
         $this->assertSame($this->emailExampleHeader('a07', 'References'), $headers->get('References')?->value);
     }
 
-    /** RFC 5322 §A.5 et §A.6.3 : commentaires, espaces et ligne de repli vide. */
+    /** RFC 5322 §A.5 and §A.6.3: comments, spaces and an empty folding line. */
     public function testEmailExampleOddities(): void
     {
         $to = AddressList::parse($this->emailExampleHeader('a11', 'To'))->addresses();
@@ -402,7 +402,7 @@ final class RfcExamplesTest extends TestCase
         $this->assertSame('Wed, 12 Feb 1997 16:29:51 -0500', $disposition->getParam('modification-date')?->value);
     }
 
-    /** RFC 2387 §5.1, dont les paramètres ne sont pas séparés par des ";". */
+    /** RFC 2387 §5.1, whose parameters are not separated by ";". */
     public function testRelatedWithParametersMissingSemicolons(): void
     {
         $message = UniversalMime::parse($this->fixture('rfc2387-5.1.eml'));
@@ -415,7 +415,7 @@ final class RfcExamplesTest extends TestCase
         $this->assertStringStartsWith("Old MacDonald had a farm\nE I E I O\n", $message->parts[1]->body->contents());
     }
 
-    /** RFC 3464, annexe E : avis de non-remise pour plusieurs destinataires. */
+    /** RFC 3464, appendix E: non-delivery report for several recipients. */
     public function testDeliveryStatusNotification(): void
     {
         $message = UniversalMime::parse($this->fixture('rfc3464-e2.eml'));
@@ -434,7 +434,7 @@ final class RfcExamplesTest extends TestCase
         );
     }
 
-    /** RFC 8098 §9 : avis de lecture. */
+    /** RFC 8098 §9: read receipt. */
     public function testDispositionNotification(): void
     {
         $message = UniversalMime::parse($this->fixture('rfc8098-9.eml'));
@@ -446,26 +446,26 @@ final class RfcExamplesTest extends TestCase
     }
 
     /**
-     * RFC 3420 §3.1 : fragments valides, avec ou sans start-line, avec ou sans corps.
+     * RFC 3420 §3.1: valid fragments, with or without a start-line, with or without a body.
      *
      * @return iterable<string, array{string, ?string, int}>
      */
     public static function sipFragments(): iterable
     {
-        yield 'start-line seule' => ['INVITE sip:alice@atlanta.com SIP/2.0', 'INVITE', 0];
-        yield 'réponse seule' => ['SIP/2.0 603 Declined', null, 0];
-        yield 'headers repliés' => [
+        yield 'start-line only' => ['INVITE sip:alice@atlanta.com SIP/2.0', 'INVITE', 0];
+        yield 'response only' => ['SIP/2.0 603 Declined', null, 0];
+        yield 'folded headers' => [
             "REGISTER sip:atlanta.com SIP/2.0\r\nTo: sip:alice@atlanta.com\r\n"
             . "Contact: <sip:alicepc@atlanta.com>;q=0.9,\r\n         <sip:alicemobile@atlanta.com>;q=0.1",
             'REGISTER',
             2,
         ];
-        yield 'sans start-line' => [
+        yield 'without start-line' => [
             "From: Alice <sip:alice@atlanta.com>\r\nTo: Bob <sip:bob@biloxi.com>\r\nCall-ID: a84b4c76e66710\r\nCseq: 314159 INVITE",
             null,
             4,
         ];
-        yield 'avec corps' => ["Content-Type: text/plain\r\nContent-Length: 11\r\n\r\nHi There!\r\n", null, 2];
+        yield 'with body' => ["Content-Type: text/plain\r\nContent-Length: 11\r\n\r\nHi There!\r\n", null, 2];
     }
 
     #[DataProvider('sipFragments')]
@@ -477,7 +477,7 @@ final class RfcExamplesTest extends TestCase
         $this->assertSame($method, $opened->startLine?->method);
         $this->assertCount($headerCount, $opened->headers);
 
-        // Réécrit sans rien ajouter (ni MIME-Version ni Content-Length sans corps), au repli près.
+        // Rewritten without adding anything (neither MIME-Version nor Content-Length without a body), folding aside.
         $unfolded = static fn (string $text): string => preg_replace('/\r\n[ \t]+/', ' ', $text) ?? $text;
         $this->assertSame(
             $unfolded(str_ends_with($fragment, "\r\n") ? $fragment : "{$fragment}\r\n"),
@@ -491,18 +491,18 @@ final class RfcExamplesTest extends TestCase
     }
 
     /**
-     * RFC 9112 §6.3 et RFC 7826 §18.17 : sur une connexion réutilisée, ce qui suit un message
-     * sans longueur annoncée est le message suivant.
+     * RFC 9112 §6.3 and RFC 7826 §18.17: on a reused connection, what follows a message
+     * without an announced length is the next message.
      *
      * @return iterable<string, array{string, string, string}>
      */
     public static function consecutiveMessages(): iterable
     {
-        yield 'requêtes HTTP' => ["GET / HTTP/1.1\r\nHost: a\r\n\r\n", "GET /2 HTTP/1.1\r\nHost: a\r\n\r\n", ''];
-        yield 'requêtes RTSP' => ["OPTIONS rtsp://a/b RTSP/2.0\r\nCSeq: 1\r\n\r\n", "OPTIONS rtsp://a/c RTSP/2.0\r\nCSeq: 2\r\n\r\n", ''];
-        yield 'réponses RTSP' => ["RTSP/2.0 200 OK\r\nCSeq: 1\r\n\r\n", "RTSP/2.0 200 OK\r\nCSeq: 2\r\n\r\n", ''];
-        yield '204 avec Content-Length' => ["HTTP/1.1 204 No Content\r\nContent-Length: 5\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok", ''];
-        yield '100 puis réponse finale' => ["HTTP/1.1 100 Continue\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok", ''];
+        yield 'HTTP requests' => ["GET / HTTP/1.1\r\nHost: a\r\n\r\n", "GET /2 HTTP/1.1\r\nHost: a\r\n\r\n", ''];
+        yield 'RTSP requests' => ["OPTIONS rtsp://a/b RTSP/2.0\r\nCSeq: 1\r\n\r\n", "OPTIONS rtsp://a/c RTSP/2.0\r\nCSeq: 2\r\n\r\n", ''];
+        yield 'RTSP responses' => ["RTSP/2.0 200 OK\r\nCSeq: 1\r\n\r\n", "RTSP/2.0 200 OK\r\nCSeq: 2\r\n\r\n", ''];
+        yield '204 with Content-Length' => ["HTTP/1.1 204 No Content\r\nContent-Length: 5\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok", ''];
+        yield '100 then final response' => ["HTTP/1.1 100 Continue\r\n\r\n", "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok", ''];
     }
 
     #[DataProvider('consecutiveMessages')]
@@ -514,14 +514,14 @@ final class RfcExamplesTest extends TestCase
         $this->assertSame(strtok($second, "\r"), UniversalMime::parse($stream)->startLine?->raw);
     }
 
-    /** RFC 9112 §6.3 (8) : une réponse sans longueur va jusqu'à la fermeture. */
+    /** RFC 9112 §6.3 (8): a response without a length runs until close. */
     public function testResponseWithoutLengthRunsToTheEnd(): void
     {
         $this->assertSame('fin', UniversalMime::parse("HTTP/1.1 200 OK\r\n\r\nfin")->body?->contents());
     }
 
     /**
-     * RFC 9112 §3.2 : les quatre formes de cible d'une requête, avec les exemples de la RFC.
+     * RFC 9112 §3.2: the four request target forms, with the RFC's examples.
      *
      * @return iterable<string, array{string, string, string}>
      */
@@ -543,7 +543,7 @@ final class RfcExamplesTest extends TestCase
         $this->assertSame($raw, UniversalMime::write($message));
     }
 
-    /** RFC 7578 §4.2, §4.4 et §4.6 : champs nommés, fichier, type par défaut et champ _charset_. */
+    /** RFC 7578 §4.2, §4.4 and §4.6: named fields, file, default type and _charset_ field. */
     public function testMultipartFormData(): void
     {
         $body = "--AaB03x\r\n"
@@ -569,8 +569,8 @@ final class RfcExamplesTest extends TestCase
     }
 
     /**
-     * RFC 6532 §3.5 et §3.7 : un message/global a des headers en UTF-8 et, contrairement
-     * à message/rfc822, peut être encodé en base64.
+     * RFC 6532 §3.5 and §3.7: a message/global has UTF-8 headers and, unlike
+     * message/rfc822, may be base64-encoded.
      *
      * @return iterable<string, array{string}>
      */
@@ -618,7 +618,7 @@ final class RfcExamplesTest extends TestCase
         $this->assertSame($raw, UniversalMime::write($message));
     }
 
-    /** RFC 3862 §2 et §5 */
+    /** RFC 3862 §2 and §5 */
     public function testCpimEnvelope(): void
     {
         $raw = implode("\r\n", [

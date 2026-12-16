@@ -5,26 +5,26 @@ declare(strict_types=1);
 namespace UniversalMime\Parser\Stream;
 
 /**
- * Les flux sont supposés bloquants. Une lecture peut rendre moins d'octets que demandé.
+ * Streams are assumed blocking. A read may return fewer octets than requested.
  */
 interface StreamInterface
 {
     /**
-     * Au plus $length octets, null en fin de flux.
+     * At most $length octets, null at end of stream.
      */
     public function read(int $length): ?string;
 
     /**
-     * La prochaine ligne avec sa fin de ligne, null en fin de flux.
+     * The next line with its line ending, null at end of stream.
      */
     public function readLine(): ?string;
 
     public function eof(): bool;
 
     /**
-     * Revient au début du flux sous-jacent. Pour le corps d'un message lu directement
-     * depuis sa source, c'est le début du message et non celui du corps : utiliser
-     * Body::contents() pour relire un corps.
+     * Goes back to the start of the underlying stream. For the body of a message read directly
+     * from its source, that is the start of the message, not of the body: use
+     * Body::contents() to reread a body.
      */
     public function rewind(): void;
 
@@ -33,7 +33,7 @@ interface StreamInterface
     public function write(string $data): void;
 
     /**
-     * Remet des octets en tête : ils seront les prochains lus.
+     * Puts octets back in front: they will be the next ones read.
      */
     public function unshift(string $data): void;
 }

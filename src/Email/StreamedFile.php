@@ -10,8 +10,8 @@ use UniversalMime\Model\Part;
 use UniversalMime\Parser\Stream\ResourceStream;
 
 /**
- * Fichier joint lu sur le disque seulement à l'écriture : avec UniversalMime::writeChunks(),
- * il n'est jamais chargé en entier en mémoire.
+ * Attached file read from disk only when written: with UniversalMime::writeChunks(),
+ * it is never loaded whole into memory.
  */
 #[RFC([['2183', 'Content-Disposition Header Field'], ['2392', 'Content-ID and Message-ID URLs']])]
 final class StreamedFile implements AttachmentSource
@@ -20,16 +20,16 @@ final class StreamedFile implements AttachmentSource
     public readonly string $mediaType;
 
     /**
-     * @param ?string $name nom montré au destinataire ; par défaut celui du fichier
-     * @param ?string $mediaType deviné d'après le nom et le début du fichier s'il manque
-     * @throws \RuntimeException fichier illisible, ou chemin qui n'est pas un fichier local
+     * @param ?string $name name shown to the recipient; defaults to the file's name
+     * @param ?string $mediaType guessed from the name and the start of the file when missing
+     * @throws \RuntimeException unreadable file, or a path that is not a local file
      */
     public function __construct(
         public readonly string $path,
         ?string $name = null,
         ?string $mediaType = null,
     ) {
-        // Un chemin venu d'un utilisateur ne doit pas ouvrir d'URL ni d'archive phar.
+        // A path coming from a user must not open a URL or a phar archive.
         if (str_contains($path, '://') || !is_file($path) || !is_readable($path)) {
             throw new \RuntimeException("Fichier illisible : {$path}");
         }

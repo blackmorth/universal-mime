@@ -9,7 +9,7 @@ use UniversalMime\Model\Message;
 use UniversalMime\Writer\MessageWriter;
 
 /**
- * Message prêt pour un cadrage binaire : champs, corps encodé, trailers.
+ * Message ready for binary framing: fields, encoded body, trailers.
  *
  * @internal
  */
@@ -31,7 +31,7 @@ final class OutgoingMessage
         $entity = $writer->assemble($message);
         $headers = $entity->headers;
 
-        // Recalculé seulement s'il peut être faux : une réponse à HEAD l'annonce sans corps.
+        // Recomputed only if it may be wrong: a response to HEAD announces it without a body.
         if ($headers->has('Content-Length') && $entity->body !== '') {
             $headers = $headers->with('Content-Length', (string) \strlen($entity->body));
         } elseif ($headers->has('Content-Length') && $message->startLine?->statusCode === null) {

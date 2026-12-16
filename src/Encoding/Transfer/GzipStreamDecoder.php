@@ -24,11 +24,11 @@ final class GzipStreamDecoder implements TransferDecoderInterface
 
         $decoded = @gzdecode($compressed);
         if ($decoded === false) {
-            // Fallback : certains serveurs 3GPP/SIP envoient du deflate brut sans header gzip
+            // Fallback: some 3GPP/SIP servers send raw deflate without a gzip header
             $decoded = @gzinflate($compressed);
         }
 
-        // Données non valides => corps vide
+        // Invalid data => empty body
         return new MemoryStream($decoded === false ? '' : $decoded);
     }
 }

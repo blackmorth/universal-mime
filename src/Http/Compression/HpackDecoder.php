@@ -9,8 +9,8 @@ use UniversalMime\Exception\ParseException;
 use UniversalMime\Model\Header;
 
 /**
- * Décompresse les headers HTTP/2. Une instance par sens de connexion : chaque bloc
- * modifie la table dont dépendent les suivants, ils doivent tous passer ici, dans l'ordre.
+ * Decompresses HTTP/2 headers. One instance per connection direction: each block
+ * changes the table the next ones depend on, so they must all go through here, in order.
  */
 #[RFC([
     ['7541', 'HPACK: Header Compression for HTTP/2'],
@@ -22,7 +22,7 @@ final class HpackDecoder
     private readonly DynamicTable $dynamicTable;
 
     /**
-     * @param int $maxTableSize le SETTINGS_HEADER_TABLE_SIZE annoncé à l'autre côté
+     * @param int $maxTableSize the SETTINGS_HEADER_TABLE_SIZE announced to the other side
      */
     public function __construct(
         private readonly int $maxTableSize = 4096,
@@ -57,12 +57,12 @@ final class HpackDecoder
                     $this->dynamicTable->insert($field);
                     $fields->add($field);
                 } else {
-                    // Sans indexation, ou à ne jamais indexer : même forme.
+                    // Without indexing, or never indexed: same form.
                     $fields->add($this->literal($cursor, 4));
                 }
             }
         } catch (TruncatedDataException) {
-            throw new ParseException('Bloc HPACK tronqué.');
+            throw new ParseException('Truncated HPACK block.');
         }
 
         return $fields->fields();

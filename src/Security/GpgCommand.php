@@ -7,14 +7,14 @@ namespace UniversalMime\Security;
 use UniversalMime\Exception\SecurityException;
 
 /**
- * Appelle le programme gpg. Les décisions se prennent sur ses lignes d'état, prévues pour
- * les programmes, et jamais sur ses messages.
+ * Runs the gpg program. Decisions are made on its status lines, meant for
+ * programs, and never on its messages.
  */
 final class GpgCommand
 {
     /**
-     * @param string $homeDirectory trousseau à utiliser. Toute clé qu'il contient peut valider
-     *                              une signature : n'y mettre que des clés vérifiées.
+     * @param string $homeDirectory keyring to use. Any key it holds can validate
+     *                              a signature: put only verified keys in it.
      */
     public function __construct(
         private readonly string $homeDirectory,
@@ -31,7 +31,7 @@ final class GpgCommand
         #[\SensitiveParameter]
         string $passphrase = '',
     ): GpgResult {
-        // Des fichiers plutôt que des tubes : gpg et PHP ne peuvent pas s'attendre l'un l'autre.
+        // Files rather than pipes: gpg and PHP cannot wait for each other.
         $files = [0 => $this->file($input), 1 => $this->file(), 2 => $this->file(), 3 => $this->file()];
 
         $process = @proc_open(
@@ -60,7 +60,7 @@ final class GpgCommand
     {
         $file = tmpfile();
         if ($file === false || fwrite($file, $contents) !== \strlen($contents)) {
-            throw new \RuntimeException('Fichier temporaire impossible à écrire.');
+            throw new \RuntimeException('Cannot write the temporary file.');
         }
         rewind($file);
 
@@ -72,8 +72,8 @@ final class GpgCommand
      */
     private function read($file): string
     {
-        // gpg a fait avancer le descripteur partagé, mais PHP se croit encore au début et
-        // ignorerait un simple retour à zéro.
+        // gpg moved the shared descriptor forward, but PHP still thinks it is at the start and
+        // would ignore a plain rewind.
         fseek($file, 0, SEEK_END);
         rewind($file);
 

@@ -9,7 +9,7 @@ use UniversalMime\Model\Body;
 use UniversalMime\Model\Part;
 
 /**
- * Fichier à joindre à un email, ou à afficher dans son HTML.
+ * File to attach to an email, or to display in its HTML.
  */
 #[RFC([
     ['2183', 'Content-Disposition Header Field'],
@@ -20,7 +20,7 @@ final class AttachedFile implements AttachmentSource
     public readonly string $mediaType;
 
     /**
-     * @param ?string $mediaType deviné d'après le nom et le contenu s'il manque
+     * @param ?string $mediaType guessed from the name and content when missing
      */
     public function __construct(
         public readonly string $contents,
@@ -31,11 +31,11 @@ final class AttachedFile implements AttachmentSource
     }
 
     /**
-     * @param ?string $name nom montré au destinataire ; par défaut celui du fichier
+     * @param ?string $name name shown to the recipient; defaults to the file's name
      */
     public static function fromPath(string $path, ?string $name = null, ?string $mediaType = null): self
     {
-        // Un chemin venu d'un utilisateur ne doit pas ouvrir d'URL ni d'archive phar.
+        // A path coming from a user must not open a URL or a phar archive.
         $contents = !str_contains($path, '://') && is_file($path) ? @file_get_contents($path) : false;
         if ($contents === false) {
             throw new \RuntimeException("Fichier illisible : {$path}");

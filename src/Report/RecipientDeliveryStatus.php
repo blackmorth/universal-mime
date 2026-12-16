@@ -8,7 +8,7 @@ use UniversalMime\Attributes\RFC;
 use UniversalMime\Model\Header;
 
 /**
- * Sort d'un destinataire dans un avis de remise (RFC 3464 §2.3).
+ * Outcome for one recipient in a delivery report (RFC 3464 §2.3).
  */
 #[RFC([['3464', 'An Extensible Message Format for Delivery Status Notifications']])]
 final class RecipientDeliveryStatus
@@ -16,11 +16,11 @@ final class RecipientDeliveryStatus
     private const ACTIONS = ['failed', 'delayed', 'delivered', 'relayed', 'expanded'];
 
     /**
-     * @param string $finalRecipient adresse, ou "type; adresse" (par défaut "rfc822")
-     * @param string $action failed, delayed, delivered, relayed ou expanded (§2.3.3)
-     * @param string $status code d'état étendu, ex. "5.1.1" (RFC 3463)
-     * @param ?string $diagnosticCode réponse du serveur distant, ex. "smtp; 550 5.1.1 User unknown"
-     * @param ?string $remoteMta serveur distant, nom DNS ou "type; nom"
+     * @param string $finalRecipient address, or "type; address" (defaults to "rfc822")
+     * @param string $action failed, delayed, delivered, relayed or expanded (§2.3.3)
+     * @param string $status extended status code, e.g. "5.1.1" (RFC 3463)
+     * @param ?string $diagnosticCode the remote server's response, e.g. "smtp; 550 5.1.1 User unknown"
+     * @param ?string $remoteMta remote server, DNS name or "type; name"
      */
     public function __construct(
         public readonly string $finalRecipient,
@@ -34,9 +34,9 @@ final class RecipientDeliveryStatus
         if (!\in_array($action, self::ACTIONS, true)) {
             throw new \InvalidArgumentException("Action inconnue : {$action} (RFC 3464 §2.3.3).");
         }
-        // RFC 3464 §2.3.4 : la classe 2, 4 ou 5 dit succès, échec temporaire ou définitif.
+        // RFC 3464 §2.3.4: class 2, 4 or 5 means success, temporary or permanent failure.
         if (!preg_match('/^[245]\.\d{1,3}\.\d{1,3}$/D', $status)) {
-            throw new \InvalidArgumentException("Code d'état invalide : {$status} (RFC 3463).");
+            throw new \InvalidArgumentException("Invalid status code: {$status} (RFC 3463).");
         }
     }
 

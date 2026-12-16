@@ -12,7 +12,7 @@ use UniversalMime\Model\Part;
 use UniversalMime\Model\StartLine;
 
 /**
- * L'arbre d'un message en texte indenté : une ligne par élément, deux espaces par niveau.
+ * The tree of a message as indented text: one line per element, two spaces per level.
  */
 final class DebugVisitor extends AbstractMessageVisitor
 {
@@ -28,7 +28,7 @@ final class DebugVisitor extends AbstractMessageVisitor
 
     public function enterPart(Part $part): void
     {
-        $this->line('partie ' . $part->contentType()->mime());
+        $this->line('part ' . $part->contentType()->mime());
         ++$this->level;
     }
 
@@ -49,7 +49,7 @@ final class DebugVisitor extends AbstractMessageVisitor
 
     public function visitBody(Body $body, Entity $entity): void
     {
-        $this->line('corps : ' . BodySummary::of($body, $entity)->describe());
+        $this->line('body: ' . BodySummary::of($body, $entity)->describe());
     }
 
     public function leaveMessage(Message $message): void

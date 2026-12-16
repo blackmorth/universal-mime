@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace UniversalMime\Security\Dkim;
 
 /**
- * Résultat d'une des signatures DKIM d'un email.
+ * Result of one of the DKIM signatures of an email.
  */
 final class DkimResult
 {
     /**
-     * @param string $domain domaine qui a signé. N'importe qui peut signer pour son propre domaine :
-     *                       à comparer à celui du From avant d'accorder sa confiance.
-     * @param string[] $signedHeaders noms, en minuscules, des headers couverts ; les autres ont pu être modifiés
-     * @param bool $isTest le domaine se dit en phase d'essai : un échec ne doit pas pénaliser l'email
+     * @param string $domain domain that signed. Anyone can sign for their own domain:
+     *                       compare it with the From's before granting trust.
+     * @param string[] $signedHeaders lowercase names of the covered headers; the others may have been modified
+     * @param bool $isTest the domain says it is testing: a failure must not penalise the email
      */
     public function __construct(
         public readonly DkimStatus $status,

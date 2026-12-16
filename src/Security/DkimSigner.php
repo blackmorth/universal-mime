@@ -11,8 +11,8 @@ use UniversalMime\Security\Dkim\Canonicalization;
 use UniversalMime\Security\Dkim\SignedEmail;
 
 /**
- * Signe un email pour le compte d'un domaine. Travaille sur le texte final, car la moindre
- * retouche ensuite invaliderait la signature. Clé RSA ou Ed25519.
+ * Signs an email on behalf of a domain. Works on the final text, since the slightest
+ * later change would invalidate the signature. RSA or Ed25519 key.
  */
 #[RFC([
     ['6376', 'DomainKeys Identified Mail (DKIM) Signatures'],
@@ -21,7 +21,7 @@ use UniversalMime\Security\Dkim\SignedEmail;
 ])]
 final class DkimSigner
 {
-    /** RFC 6376 §5.4.1, avec les headers MIME, dont la retouche changerait l'affichage. */
+    /** RFC 6376 §5.4.1, plus the MIME headers, whose alteration would change the display. */
     private const SIGNED_HEADERS = [
         'from', 'sender', 'reply-to', 'subject', 'date', 'message-id', 'to', 'cc',
         'mime-version', 'content-type', 'content-transfer-encoding', 'in-reply-to', 'references',
@@ -31,23 +31,23 @@ final class DkimSigner
     ];
 
     /**
-     * Nommés une fois de plus qu'ils n'apparaissent, pour que personne ne puisse en
-     * ajouter un second après signature (RFC 6376 §8.15).
+     * Named once more than they appear, so that nobody can add
+     * a second one after signing (RFC 6376 §8.15).
      */
     private const SEALED_HEADERS = ['from', 'reply-to', 'subject', 'date', 'to', 'cc', 'content-type'];
 
-    /** En-tête DER d'une clé privée Ed25519 (RFC 8410 §7) ; les 32 octets de la clé suivent. */
+    /** DER header of an Ed25519 private key (RFC 8410 §7); the 32 key octets follow. */
     private const ED25519_PREFIX = "\x30\x2E\x02\x01\x00\x30\x05\x06\x03\x2B\x65\x70\x04\x22\x04\x20";
 
     private readonly \OpenSSLAsymmetricKey $privateKey;
 
-    /** @var ?non-empty-string clé secrète sodium, si la clé est une Ed25519 */
+    /** @var ?non-empty-string sodium secret key, if the key is Ed25519 */
     private readonly ?string $ed25519Key;
 
     /**
-     * @param string $domain domaine signataire, en ASCII ; pour DMARC, celui du From
-     * @param string $selector nom de la clé dans le DNS : <sélecteur>._domainkey.<domaine>
-     * @param string $privateKey clé privée, en PEM
+     * @param string $domain signing domain, in ASCII; for DMARC, the From's
+     * @param string $selector name of the key in DNS: <selector>._domainkey.<domain>
+     * @param string $privateKey private key, in PEM
      */
     public function __construct(
         private readonly string $domain,
@@ -62,48 +62,48 @@ final class DkimSigner
         }
         foreach ([$domain, $selector] as $name) {
             if (!preg_match('/^[A-Za-z0-9_](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/D', $name)) {
-                throw new SecurityException("Domaine ou sélecteur DKIM invalide : {$name}");
+                throw new SecurityException("Invalid DKIM domain or selector: {$name}");
             }
         }
 
         $key = openssl_pkey_get_private($privateKey, $passphrase);
         if ($key === false) {
-            throw OpensslFailure::because('Clé privée illisible');
+            throw OpensslFailure::because('Unreadable private key');
         }
         $this->privateKey = $key;
         $this->ed25519Key = self::ed25519Key($key);
 
         if ($this->ed25519Key === null) {
             $details = openssl_pkey_get_details($key);
-            // RFC 8301 §3.2 : en dessous, les destinataires rejettent la signature.
+            // RFC 8301 §3.2: below this, recipients reject the signature.
             if ($details === false || $details['type'] !== OPENSSL_KEYTYPE_RSA || $details['bits'] < 1024) {
-                throw new SecurityException('Clé DKIM refusée : RSA d\'au moins 1024 bits ou Ed25519 attendue.');
+                throw new SecurityException('DKIM key rejected: RSA of at least 1024 bits or Ed25519 expected.');
             }
         }
     }
 
     /**
-     * Rend l'email précédé de sa signature, à envoyer sans y toucher. Pour signer avec
-     * deux clés (RSA et Ed25519), signer le résultat une seconde fois.
+     * Returns the email preceded by its signature, to send untouched. To sign with
+     * two keys (RSA and Ed25519), sign the result a second time.
      *
-     * @param string $email email complet, lignes en CRLF, tel que le rend UniversalMime::write()
+     * @param string $email complete email, CRLF lines, as returned by UniversalMime::write()
      */
     public function sign(string $email, ?\DateTimeInterface $date = null): string
     {
         if (preg_match('/\r(?!\n)|(?<!\r)\n/', $email)) {
-            throw new WriteException('DKIM demande des lignes terminées par CRLF.');
+            throw new WriteException('DKIM requires lines ending with CRLF.');
         }
 
         $form = Canonicalization::Relaxed;
         $unsigned = new SignedEmail($email);
         if ($unsigned->fields('from') === []) {
-            throw new WriteException('Un email sans From ne peut pas être signé.');
+            throw new WriteException('An email without From cannot be signed.');
         }
 
         $names = [];
         $signedText = '';
         foreach (self::SIGNED_HEADERS as $name) {
-            // RFC 6376 §5.4.2 : les occurrences d'un header se signent en partant de la dernière.
+            // RFC 6376 §5.4.2: occurrences of a header are signed starting from the last one.
             foreach (array_reverse($unsigned->fields($name)) as $field) {
                 $names[] = $name;
                 $signedText .= $form->header($field) . "\r\n";
@@ -130,7 +130,7 @@ final class DkimSigner
     private function signature(string $text): string
     {
         if ($this->ed25519Key !== null) {
-            // RFC 8463 §3 : c'est l'empreinte SHA-256 du texte qui est signée, pas le texte.
+            // RFC 8463 §3: it is the SHA-256 hash of the text that is signed, not the text.
             return sodium_crypto_sign_detached(hash('sha256', $text, true), $this->ed25519Key);
         }
         if (!openssl_sign($text, $signature, $this->privateKey, OPENSSL_ALGO_SHA256) || !\is_string($signature)) {
@@ -141,7 +141,7 @@ final class DkimSigner
     }
 
     /**
-     * PHP ne signe en Ed25519 par openssl que depuis 8.4 : sodium le fait partout.
+     * PHP only signs Ed25519 through openssl since 8.4: sodium does it everywhere.
      *
      * @return ?non-empty-string
      */
@@ -155,12 +155,12 @@ final class DkimSigner
             return null;
         }
         if (!\extension_loaded('sodium')) {
-            throw new SecurityException('Une clé DKIM Ed25519 demande l\'extension sodium.');
+            throw new SecurityException('An Ed25519 DKIM key requires the sodium extension.');
         }
 
         $seed = substr($der, \strlen(self::ED25519_PREFIX), SODIUM_CRYPTO_SIGN_SEEDBYTES);
         if (\strlen($seed) !== SODIUM_CRYPTO_SIGN_SEEDBYTES) {
-            throw new SecurityException('Clé Ed25519 tronquée.');
+            throw new SecurityException('Truncated Ed25519 key.');
         }
 
         return sodium_crypto_sign_secretkey(sodium_crypto_sign_seed_keypair($seed));

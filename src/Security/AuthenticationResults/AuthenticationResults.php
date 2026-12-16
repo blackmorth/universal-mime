@@ -10,24 +10,24 @@ use UniversalMime\Model\Header;
 use UniversalMime\Security\Dkim\DkimResult;
 
 /**
- * Le header Authentication-Results qu'ajoute un serveur de réception après ses vérifications,
- * pour les agents en aval. Un serveur doit retirer ceux que des tiers ont pu glisser avec son
- * authserv-id (§5) : ce header ne prouve rien par lui-même.
+ * The Authentication-Results header a receiving server adds after its checks,
+ * for downstream agents. A server must remove those third parties may have slipped in with its
+ * authserv-id (§5): this header proves nothing by itself.
  */
 #[RFC([['8601', 'Message Header Field for Indicating Message Authentication Status']])]
 final class AuthenticationResults
 {
     /** RFC 2045 §5.1 : token. */
     private const TOKEN = '/^[A-Za-z0-9!#$%&\'*+.^_`{|}~-]+$/D';
-    /** §2.2 : une identité s'écrit "[local-part]@domaine", sans guillemets. */
+    /** §2.2: an identity is written "[local-part]@domain", without quotes. */
     private const IDENTITY = '/^[A-Za-z0-9!#$%&\'*+\/=?^_`{|}~.-]*@[A-Za-z0-9.-]+$/D';
-    /** §2.2 : Keyword de SMTP (RFC 5321 §4.1.2), et "ptype.property". */
+    /** §2.2: SMTP Keyword (RFC 5321 §4.1.2), and "ptype.property". */
     private const KEYWORD = '/^[A-Za-z0-9][A-Za-z0-9-]*(?:\/[0-9]+)?$/D';
     private const PROPERTY = '/^[A-Za-z0-9][A-Za-z0-9-]*\.[A-Za-z0-9][A-Za-z0-9_-]*$/D';
 
     /**
-     * @param string $authservId nom du service qui a vérifié, en général son nom d'hôte (§2.5)
-     * @param list<AuthenticationResult> $results aucun : aucune vérification faite ("none")
+     * @param string $authservId name of the service that checked, usually its host name (§2.5)
+     * @param list<AuthenticationResult> $results none: no check performed ("none")
      */
     public function __construct(
         public readonly string $authservId,
@@ -36,7 +36,7 @@ final class AuthenticationResults
     }
 
     /**
-     * Les résultats de DkimVerifier::verify() ; sans signature, "dkim=none" (§2.7.1).
+     * The results of DkimVerifier::verify(); without a signature, "dkim=none" (§2.7.1).
      */
     public static function ofDkim(string $authservId, DkimResult ...$results): self
     {
@@ -51,14 +51,14 @@ final class AuthenticationResults
     }
 
     /**
-     * @throws WriteException méthode, résultat ou propriété hors de la grammaire du §2.2
+     * @throws WriteException method, result or property outside the grammar of §2.2
      */
     public function toHeader(): Header
     {
         $value = self::value($this->authservId);
         foreach ($this->results as $result) {
             if (!preg_match(self::KEYWORD, $result->method) || !preg_match(self::KEYWORD, $result->result)) {
-                throw new WriteException("Méthode ou résultat invalide : {$result->method}={$result->result}.");
+                throw new WriteException("Invalid method or result: {$result->method}={$result->result}.");
             }
             $value .= "; {$result->method}={$result->result}";
             if ($result->reason !== '') {
@@ -66,7 +66,7 @@ final class AuthenticationResults
             }
             foreach ($result->properties as $property => $propertyValue) {
                 if (!preg_match(self::PROPERTY, $property)) {
-                    throw new WriteException("Propriété invalide : {$property}.");
+                    throw new WriteException("Invalid property: {$property}.");
                 }
                 $value .= " {$property}=" . (preg_match(self::IDENTITY, $propertyValue) ? $propertyValue : self::value($propertyValue));
             }
@@ -75,7 +75,7 @@ final class AuthenticationResults
         return new Header('Authentication-Results', $this->results === [] ? "{$value}; none" : $value);
     }
 
-    /** RFC 2045 §5.1 : token, sinon quoted-string. */
+    /** RFC 2045 §5.1: token, otherwise quoted-string. */
     private static function value(string $value): string
     {
         return preg_match(self::TOKEN, $value)

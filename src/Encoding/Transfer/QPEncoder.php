@@ -17,8 +17,8 @@ final class QPEncoder implements TransferEncoderInterface
     {
         $encoded = quoted_printable_encode($contents);
 
-        // PHP protège l'espace avant un CRLF mais pas en toute fin de données, où le
-        // décodeur doit le supprimer. Le saut de ligne souple garde la ligne sous 76.
+        // PHP protects the space before a CRLF but not at the very end of the data, where
+        // the decoder must remove it. The soft line break keeps the line under 76.
         if (str_ends_with($encoded, ' ')) {
             return substr($encoded, 0, -1) . "=\r\n=20";
         }

@@ -7,8 +7,8 @@ namespace UniversalMime\Wire\Header;
 final class Charset
 {
     /**
-     * Convertit vers UTF-8. Un charset inconnu ou absent laisse les octets intacts :
-     * ils viennent du réseau et ne doivent pas faire échouer la lecture du message.
+     * Converts to UTF-8. An unknown or missing charset leaves the octets intact:
+     * they come from the network and must not make reading the message fail.
      */
     public static function toUtf8(string $value, ?string $charset): string
     {

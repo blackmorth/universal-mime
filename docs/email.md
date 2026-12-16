@@ -1,45 +1,45 @@
 # Emails
 
-Compléments de la section Email du [README](../README.md).
+Complements to the Email section of the [README](../README.md).
 
-## Composer un email
+## Composing an email
 
 ```php
 use UniversalMime\Email\{AttachedFile, Email};
 
 $email = (new Email())
     ->from('"Dupont, Élodie" <elodie@example.com>')
-    ->to('bob@example.com', 'Équipe <equipe@example.com>')
-    ->bcc('archive@example.com')               // jamais écrit dans le message
-    ->subject('Réunion décalée')
-    ->text('Bonjour')
-    ->html('<p>Bonjour</p><img src="cid:logo.png">')
+    ->to('bob@example.com', 'Team <team@example.com>')
+    ->bcc('archive@example.com')               // never written into the message
+    ->subject('Meeting moved')
+    ->text('Hello')
+    ->html('<p>Hello</p><img src="cid:logo.png">')
     ->embed(AttachedFile::fromPath('/images/logo.png'))
-    ->attach(AttachedFile::fromPath('/rapports/12.pdf', 'résumé.pdf'))
+    ->attach(AttachedFile::fromPath('/reports/12.pdf', 'summary.pdf'))
     ->header('Auto-Submitted', 'auto-generated');
 
-$raw = UniversalMime::write($email->toMessage()); // Date et Message-ID ajoutés
+$raw = UniversalMime::write($email->toMessage()); // Date and Message-ID added
 
-// Pour l'envoi SMTP, que la bibliothèque ne fait pas :
+// For SMTP sending, which the library does not do:
 $email->envelopeSender()->toWire();               // MAIL FROM
-foreach ($email->recipients() as $recipient) {    // RCPT TO, copies cachées comprises
+foreach ($email->recipients() as $recipient) {    // RCPT TO, blind copies included
     $recipient->toWire();
 }
 ```
 
-`priority(Priority::High)` écrit `X-Priority` et `Importance` (RFC 2156). `returnPath('bounces@example.com')`
-change l'adresse des retours d'erreur annoncée au serveur (`envelopeSender()`), sans écrire de header :
-`Return-Path` est ajouté à la remise finale (RFC 5321 §4.4).
+`priority(Priority::High)` writes `X-Priority` and `Importance` (RFC 2156). `returnPath('bounces@example.com')`
+changes the bounce address announced to the server (`envelopeSender()`), without writing a header:
+`Return-Path` is added at final delivery (RFC 5321 §4.4).
 
-`answering($message)` range l'email dans la conversation du message reçu. `Email` est immuable : garder
-la valeur rendue par chaque méthode.
+`answering($message)` files the email in the conversation of the received message. `Email` is immutable: keep
+the value returned by each method.
 
-Les adresses d'un message reçu se lisent avec `AddressList::parse($headers->get('To')->value)->addresses()`.
+The addresses of a received message are read with `AddressList::parse($headers->get('To')->value)->addresses()`.
 
-## Gros fichiers joints
+## Large attachments
 
-`StreamedFile` lit le fichier sur le disque seulement à l'écriture, et `writeChunks()` rend le message
-morceau par morceau, encodé en base64 par blocs : le fichier n'est jamais chargé en entier.
+`StreamedFile` reads the file from disk only when writing, and `writeChunks()` returns the message
+piece by piece, base64-encoded in blocks: the file is never loaded whole.
 
 ```php
 use UniversalMime\Email\StreamedFile;
@@ -51,63 +51,63 @@ foreach (UniversalMime::writeChunks($email->toMessage()) as $chunk) {
 }
 ```
 
-Pour une pièce jointe de 200 Mo : 0,09 s et 4 Mo de mémoire, contre 0,55 s et 717 Mo avec `AttachedFile` et
-`write()`. Un message SIP ou HTTP, qui annonce sa longueur avant le corps, sort d'un seul morceau. Signer
-(DKIM, S/MIME, PGP) demande le message entier : `write()` le charge alors en mémoire.
+For a 200 MB attachment: 0.09 s and 4 MB of memory, against 0.55 s and 717 MB with `AttachedFile` and
+`write()`. A SIP or HTTP message, which announces its length before the body, comes out in one piece. Signing
+(DKIM, S/MIME, PGP) needs the whole message: `write()` then loads it into memory.
 
-## Texte coulant (format=flowed)
+## Flowed text (format=flowed)
 
-`->text($texte, flowed: true)` coupe les longs paragraphes en lignes courtes pour le transport (RFC 3676) ;
-le lecteur les recolle. À la lecture, `$message->readableText()` rend les paragraphes recollés, citations
-comprises, et se comporte comme `textContents()` pour un texte ordinaire.
+`->text($text, flowed: true)` cuts long paragraphs into short lines for transport (RFC 3676); the reader
+joins them back. When reading, `$message->readableText()` returns the joined paragraphs, quotes included,
+and behaves like `textContents()` for ordinary text.
 
-## Signer et chiffrer un email
+## Signing and encrypting an email
 
 ```php
 use UniversalMime\Security\{DkimSigner, GpgCommand, PgpEncrypter, PgpSigner, SmimeEncrypter, SmimeSigner};
 
 $message = $email->toMessage();
 
-// S/MIME : signer, puis chiffrer
+// S/MIME: sign, then encrypt
 $message = (new SmimeSigner($certificatePem, $privateKeyPem, $passphrase))->sign($message);
 $message = (new SmimeEncrypter($recipientCertificatePem))->encrypt($message);
 
-// ou PGP/MIME
-$gpg = new GpgCommand('/chemin/du/trousseau');
+// or PGP/MIME
+$gpg = new GpgCommand('/path/to/keyring');
 $message = (new PgpSigner($gpg, $fingerprint, $passphrase))->sign($message);
 $message = (new PgpEncrypter($gpg, $recipientFingerprint))->encrypt($message);
 
-// DKIM en dernier, sur le texte final
-$raw = (new DkimSigner('example.com', 'selecteur', $dkimPrivateKeyPem))->sign(UniversalMime::write($message));
+// DKIM last, on the final text
+$raw = (new DkimSigner('example.com', 'selector', $dkimPrivateKeyPem))->sign(UniversalMime::write($message));
 ```
 
-S/MIME et PGP ne protègent que le contenu : `Subject`, `From` et `To` restent lisibles et non signés.
+S/MIME and PGP protect only the content: `Subject`, `From` and `To` stay readable and unsigned.
 
-## Vérifier la signature DKIM d'un email reçu
+## Verifying the DKIM signature of a received email
 
 ```php
 use UniversalMime\Security\DkimVerifier;
 
-foreach ((new DkimVerifier())->verify($raw) as $result) { // un résultat par signature, vide si non signé
+foreach ((new DkimVerifier())->verify($raw) as $result) { // one result per signature, empty if unsigned
     $result->isValid();
-    $result->status;         // Pass, Fail, Policy, TemporaryError (DNS muet : réessayer), PermanentError
-    $result->reason;         // "Le corps a été modifié."
-    $result->domain;         // domaine qui a signé
-    $result->signedHeaders;  // les autres headers ont pu être modifiés
+    $result->status;         // Pass, Fail, Policy, TemporaryError (silent DNS: retry), PermanentError
+    $result->reason;         // "The body was modified."
+    $result->domain;         // domain that signed
+    $result->signedHeaders;  // the other headers may have been modified
 }
 ```
 
-Donner l'email **tel que reçu** : lu puis réécrit, il ne serait plus identique. Une signature valide ne prouve
-que le domaine qui a signé, et n'importe qui peut signer pour le sien : comparer `domain` au domaine du `From`.
+Pass the email **as received**: read then rewritten, it would no longer be identical. A valid signature only
+proves the domain that signed, and anyone can sign for their own: compare `domain` with the `From` domain.
 
-Certaines signatures expirent après quelques jours : pour un email ancien, donner sa date de réception en second
-argument de `verify()`.
+Some signatures expire after a few days: for an old email, pass its reception date as the second argument of
+`verify()`.
 
-La clé publique est lue dans le DNS. Pour un cache ou un autre résolveur, donner son propre
-`TxtRecordResolver` à `DkimVerifier`.
+The public key is read from DNS. For a cache or another resolver, give your own `TxtRecordResolver` to
+`DkimVerifier`.
 
-Un serveur de réception transmet le verdict en aval avec le header `Authentication-Results` (RFC 8601), après
-avoir retiré ceux qui portent déjà son nom :
+A receiving server passes the verdict downstream with the `Authentication-Results` header (RFC 8601), after
+removing those already carrying its name:
 
 ```php
 use UniversalMime\Security\AuthenticationResults\AuthenticationResults;
@@ -116,64 +116,65 @@ $header = AuthenticationResults::ofDkim('mx.example.org', ...$results)->toHeader
 // mx.example.org; dkim=pass header.d=example.com header.s=sel1
 ```
 
-D'autres méthodes (`spf`, `dmarc`…) s'ajoutent avec `new AuthenticationResult($methode, $resultat, $raison, $proprietes)`.
+Other methods (`spf`, `dmarc`…) are added with `new AuthenticationResult($method, $result, $reason, $properties)`.
 
-## Déchiffrer et vérifier (S/MIME et PGP)
+## Decrypting and verifying (S/MIME and PGP)
 
 ```php
 use UniversalMime\Security\{GpgCommand, PgpReader, SmimeReader};
 
 $smime = new SmimeReader();
 $opened = $smime->decrypt($message, $certificatePem, $privateKeyPem);
-$opened = $smime->verify($opened->content, ['/etc/ssl/ma-ca.pem']);
+$opened = $smime->verify($opened->content, ['/etc/ssl/my-ca.pem']);
 
-$pgp = new PgpReader(new GpgCommand('/chemin/du/trousseau'));
-$opened = $pgp->decrypt($message, $passphrase);   // ou verify($message)
+$pgp = new PgpReader(new GpgCommand('/path/to/keyring'));
+$opened = $pgp->decrypt($message, $passphrase);   // or verify($message)
 
 $opened->content;  // Part
-$opened->signers;  // certificats PEM ou empreintes PGP
+$opened->signers;  // PEM certificates or PGP fingerprints
 ```
 
-Tout échec lève une `SecurityException`, sans rendre le contenu. Une signature valide dit **qui** a signé :
-comparer `signers` à l'expéditeur attendu reste à l'application.
+Any failure throws a `SecurityException`, without returning the content. A valid signature says **who** signed:
+comparing `signers` with the expected sender is up to the application.
 
-## Emails découpés
+## Split emails
 
-Un email trop gros pour un relais se découpe en `message/partial`, coupés aux fins de ligne. Il doit être en
-7bit : les pièces jointes en base64, le texte en quoted-printable, ce que fait `Email`.
+An email too large for a relay is split into `message/partial` messages, cut at line ends. It must be 7bit:
+attachments in base64, text in quoted-printable, which is what `Email` does.
 
 ```php
 use UniversalMime\Reassembly\{PartialReassembler, PartialSplitter};
 
-$fragments = (new PartialSplitter())->split($message, 512 * 1024); // le message seul s'il tient
+$fragments = (new PartialSplitter())->split($message, 512 * 1024); // the message alone if it fits
 
-$reassembler = new PartialReassembler();                           // à l'arrivée, dans n'importe quel ordre
-$complete = $reassembler->add($fragment);                          // null tant qu'il manque des morceaux
+$reassembler = new PartialReassembler();                           // on arrival, in any order
+$complete = $reassembler->add($fragment);                          // null while pieces are missing
 ```
 
-## Avis de remise et de lecture
+## Delivery and read reports
 
-Un avis de remise (DSN, RFC 3464) ou de lecture (MDN, RFC 8098) est le contenu d'un email ordinaire :
+A delivery status notification (DSN, RFC 3464) or a read receipt (MDN, RFC 8098) is the content of an ordinary
+email:
 
 ```php
 use UniversalMime\Report\{DeliveryStatusNotification, DispositionNotification, RecipientDeliveryStatus};
 
 $dsn = new DeliveryStatusNotification('mx.example.net', [
-    new RecipientDeliveryStatus('inconnu@example.org', 'failed', '5.1.1', '550 5.1.1 User unknown'),
-], "Votre message n'a pas pu être remis.", $original);   // headers de l'original joints
+    new RecipientDeliveryStatus('unknown@example.org', 'failed', '5.1.1', '550 5.1.1 User unknown'),
+], 'Your message could not be delivered.', $original);   // original's headers attached
 
-$mdn = DispositionNotification::answering($original, 'bob@example.org', 'Votre message a été affiché.');
+$mdn = DispositionNotification::answering($original, 'bob@example.org', 'Your message was displayed.');
 
-$message = (new Email())->from('postmaster@example.net')->to('alice@example.com')->subject('Échec de remise')
+$message = (new Email())->from('postmaster@example.net')->to('alice@example.com')->subject('Delivery failure')
     ->toMessage()->withReplacedContent($dsn->toPart());
 ```
 
-Une adresse internationalisée fait passer l'avis aux types `message/global-*` (RFC 6533).
+An internationalised address switches the report to the `message/global-*` types (RFC 6533).
 
-## Emails multilingues
+## Multilingual emails
 
-Un `multipart/multilingual` (RFC 8255) porte la même lettre en plusieurs langues. `bestFor()` choisit
-la traduction d'après les langues préférées (correspondance RFC 4647), sinon la partie sans langue :
+A `multipart/multilingual` (RFC 8255) carries the same letter in several languages. `bestFor()` picks the
+translation from the preferred languages (RFC 4647 matching), otherwise the part with no language:
 
 ```php
 use UniversalMime\Email\MultilingualMessage;
@@ -181,10 +182,10 @@ use UniversalMime\Email\MultilingualMessage;
 $letter = MultilingualMessage::from($message)->bestFor(['fr-BE', 'en'], avoidMachineTranslation: true);
 ```
 
-Un `LanguageMatcherInterface` passé à `from()` remplace la correspondance RFC 4647 par celle de l'application.
+A `LanguageMatcherInterface` passed to `from()` replaces RFC 4647 matching with the application's own.
 
-Pour en écrire un : une préface pour les clients qui ne connaissent pas ce type, puis une `Translation` par
-langue, la plus probable d'abord, et en dernier une partie sans langue (`zxx`) s'il y en a une :
+To write one: a preface for clients that do not know this type, then one `Translation` per language, the most
+likely first, and last a part with no language (`zxx`) if there is one:
 
 ```php
 use UniversalMime\Email\{MultilingualMessage, Translation, TranslationType};
@@ -199,28 +200,28 @@ $message = (new Email())->from('a@example.com')->to('b@example.com')->subject('R
     ->toMessage()->withReplacedContent($content);
 ```
 
-## Pages web archivées (MHTML)
+## Archived web pages (MHTML)
 
-`RelatedDocument` lit et écrit un `multipart/related` dont les ressources sont désignées par `cid:` ou
-par `Content-Location` (RFC 2557), comme un fichier `.mht` :
+`RelatedDocument` reads and writes a `multipart/related` whose resources are referred to by `cid:` or by
+`Content-Location` (RFC 2557), like a `.mht` file:
 
 ```php
 use UniversalMime\Mhtml\RelatedDocument;
 
 $document = RelatedDocument::from($message);
-$image = $document->resolve('images/logo.gif');   // URI relative à la page, ou absolue, ou "cid:"
+$image = $document->resolve('images/logo.gif');   // URI relative to the page, or absolute, or "cid:"
 
 $part = RelatedDocument::build($html, ['img/logo.png' => AttachedFile::fromPath('/site/logo.png')], 'https://site.example/');
 file_put_contents('page.mht', "MIME-Version: 1.0\r\n" . UniversalMime::write($part));
 ```
 
-Avec l'adresse de la page, chaque ressource reçoit une URI absolue, la forme qu'ouvrent les navigateurs.
-Une base posée par la page elle-même (`<base href>`) se passe à `resolve()` : le HTML n'est pas analysé.
+With the page's address, each resource gets an absolute URI, the form browsers open. A base set by the page
+itself (`<base href>`) is passed to `resolve()`: the HTML is not parsed.
 
-## Limites
+## Limits
 
-- S/MIME signe avec RSA ou une courbe elliptique et chiffre en AES-256-CBC. Le PGP collé dans un texte
-  n'est pas traité.
-- DKIM : les réponses du DNS ne sont pas gardées en cache. ARC, SPF et DMARC ne sont pas traités.
-- Un email joint (`message/rfc822`) en 8bit ne peut pas être signé : le joindre en `application/octet-stream`.
-- S/MIME passe par des fichiers temporaires, lisibles par le seul utilisateur courant puis effacés.
+- S/MIME signs with RSA or an elliptic curve and encrypts with AES-256-CBC. PGP pasted into a text is not
+  handled.
+- DKIM: DNS answers are not cached. ARC, SPF and DMARC are not handled.
+- An attached email (`message/rfc822`) in 8bit cannot be signed: attach it as `application/octet-stream`.
+- S/MIME goes through temporary files, readable only by the current user and then deleted.

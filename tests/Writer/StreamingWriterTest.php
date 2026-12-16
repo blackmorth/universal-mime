@@ -22,17 +22,17 @@ final class StreamingWriterTest extends TestCase
     }
 
     /**
-     * Autour de la taille d'un bloc (57 × 1140 octets) : le base64 doit être celui d'un seul appel.
+     * Around the block size (57 × 1140 octets): the base64 must match a single call.
      *
      * @return iterable<string, array{int<0, max>}>
      */
     public static function sizes(): iterable
     {
-        yield 'vide' => [0];
+        yield 'empty' => [0];
         yield 'petit' => [100];
-        yield 'un bloc' => [57 * 1140];
-        yield 'un bloc et un octet' => [57 * 1140 + 1];
-        yield 'trois blocs et demi' => [57 * 1140 * 3 + 500];
+        yield 'one block' => [57 * 1140];
+        yield 'one block and one octet' => [57 * 1140 + 1];
+        yield 'three and a half blocks' => [57 * 1140 * 3 + 500];
     }
 
     /** @param int<0, max> $size */

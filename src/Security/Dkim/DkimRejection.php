@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace UniversalMime\Security\Dkim;
 
 /**
- * Arrête la vérification d'une signature ; devient un DkimResult.
+ * Stops the verification of a signature; becomes a DkimResult.
  *
  * @internal
  */

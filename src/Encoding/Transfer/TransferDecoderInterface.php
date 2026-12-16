@@ -9,9 +9,9 @@ use UniversalMime\Parser\Stream\StreamInterface;
 interface TransferDecoderInterface
 {
     /**
-     * Prend un flux brut (encodé) et retourne un flux décodé.
+     * Takes a raw (encoded) stream and returns a decoded stream.
      *
-     * Le résultat DOIT être un StreamInterface lisible.
+     * The result MUST be a readable StreamInterface.
      */
     public function decode(StreamInterface $encoded): StreamInterface;
 }

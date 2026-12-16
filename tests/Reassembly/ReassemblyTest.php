@@ -95,10 +95,10 @@ final class ReassemblyTest extends TestCase
      */
     public static function abusiveRanges(): array
     {
-        return ['position lointaine' => ['999999999999-*/*'], 'zéro' => ['0-1/1'], 'texte' => ['a-b/c']];
+        return ['far position' => ['999999999999-*/*'], 'zero' => ['0-1/1'], 'text' => ['a-b/c']];
     }
 
-    /** RFC 2046 §5.2.2.2, avec un troisième fragment et dans le désordre. */
+    /** RFC 2046 §5.2.2.2, with a third fragment and out of order. */
     public function testPartialEmail(): void
     {
         $fragment = static fn (int $number, string $total, string $subject, string $body): Message => UniversalMime::parse(

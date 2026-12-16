@@ -17,8 +17,8 @@ final class GpgResult
     }
 
     /**
-     * gpg échoue ou omet DECRYPTION_OKAY quand le contrôle d'intégrité manque ou est faux :
-     * le texte déjà produit ne doit alors pas être utilisé (attaque EFAIL).
+     * gpg fails or omits DECRYPTION_OKAY when the integrity check is missing or wrong:
+     * the text already produced must then not be used (EFAIL attack).
      */
     public function isDecrypted(): bool
     {
@@ -31,9 +31,9 @@ final class GpgResult
     }
 
     /**
-     * Vide si une seule des signatures est fausse, expirée, révoquée ou d'une clé inconnue.
+     * Empty if any single signature is wrong, expired, revoked or from an unknown key.
      *
-     * @return string[] empreintes des clés
+     * @return string[] key fingerprints
      */
     public function validSigners(): array
     {
@@ -47,7 +47,7 @@ final class GpgResult
     }
 
     /**
-     * Sortie de --armor avec des fins de ligne d'email : gpg écrit celles du système.
+     * --armor output with email line endings: gpg writes the system's.
      */
     public function armoredOutput(): string
     {
@@ -60,11 +60,11 @@ final class GpgResult
     }
 
     /**
-     * Numéro OpenPGP de l'algorithme de hachage (RFC 9580 §9.5), ou null si rien n'a été signé.
+     * OpenPGP number of the hash algorithm (RFC 9580 §9.5), or null if nothing was signed.
      */
     public function signatureHashAlgorithm(): ?int
     {
-        // SIG_CREATED <type> <algorithme de clé> <algorithme de hachage> …
+        // SIG_CREATED <type> <key algorithm> <hash algorithm> …
         $isSigned = $this->exitCode === 0
             && preg_match('/^\[GNUPG:\] SIG_CREATED \S+ \d+ (\d+) /m', $this->status, $match);
 

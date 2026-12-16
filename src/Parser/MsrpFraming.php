@@ -13,9 +13,9 @@ use UniversalMime\Wire\Header\RawHeaderBlock;
 use UniversalMime\Wire\Header\RawHeaderLine;
 
 /**
- * MSRP n'a pas de longueur : le message finit par "-------" + identifiant de transaction
- * + un drapeau ("$" complet, "+" suite à venir, "#" abandonné). Sans corps, cette ligne
- * suit directement les headers.
+ * MSRP has no length: the message ends with "-------" + transaction identifier
+ * + a flag ("$" complete, "+" more to come, "#" aborted). Without a body, this line
+ * directly follows the headers.
  */
 #[RFC([
     ['4975', 'Message Session Relay Protocol: Framing (section 7.1)'],
@@ -43,7 +43,7 @@ final class MsrpFraming
         $this->body = DelimitedBody::read($stream, $isEndLine);
 
         if (!preg_match($endLine, $stream->readLine() ?? '', $match)) {
-            throw new ParseException('Message MSRP tronqué : ligne de fin absente.');
+            throw new ParseException('Truncated MSRP message: end-line missing.');
         }
         $this->flag = $match[1];
     }

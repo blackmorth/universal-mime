@@ -77,7 +77,7 @@ final class HeaderBag implements \IteratorAggregate, \Countable
     }
 
     /**
-     * Remplace toutes les occurrences du header par une seule, à la place de la première.
+     * Replaces every occurrence of the header with a single one, in place of the first.
      */
     public function with(string $name, string $value): self
     {
@@ -104,7 +104,7 @@ final class HeaderBag implements \IteratorAggregate, \Countable
     }
 
     /**
-     * Ajoute une occurrence, pour les headers répétables (Received, Via…).
+     * Adds an occurrence, for repeatable headers (Received, Via…).
      */
     public function withAdded(string $name, string $value): self
     {

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace UniversalMime\Parser\Stream;
 
 /**
- * Les $limit prochains octets d'un flux. Le flux sous-jacent peut être en avance sur ce
- * qui a été lu ici, mais ne dépasse jamais la borne.
+ * The next $limit octets of a stream. The underlying stream may be ahead of what
+ * was read here, but never goes past the bound.
  */
 final class LengthLimitedStream implements StreamInterface
 {

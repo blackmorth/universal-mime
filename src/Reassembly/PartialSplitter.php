@@ -16,15 +16,15 @@ use UniversalMime\Model\Parameter;
 use UniversalMime\Writer\MessageWriter;
 
 /**
- * Découpe un email trop gros pour un relais en plusieurs messages "message/partial",
- * que PartialReassembler (ou tout lecteur MIME) recolle.
+ * Splits an email too large for a relay into several "message/partial" messages,
+ * which PartialReassembler (or any MIME reader) joins back.
  */
 #[RFC([
     ['2046', 'Partial Subtype (section 5.2.2)'],
 ])]
 final class PartialSplitter implements MessageSplitterInterface
 {
-    /** RFC 5322 §2.1.1 : une ligne tient en 998 octets plus CRLF ; un fragment doit en contenir une. */
+    /** RFC 5322 §2.1.1: a line fits in 998 octets plus CRLF; a fragment must hold one. */
     private const MIN_FRAGMENT_LENGTH = 1000;
 
     public function __construct(private readonly MessageWriter $writer = new MessageWriter())
@@ -32,26 +32,26 @@ final class PartialSplitter implements MessageSplitterInterface
     }
 
     /**
-     * @param int $maxFragmentLength octets du message enfermé par fragment
-     * @param ?string $id identifiant commun aux fragments ; par défaut le Message-ID ou un aléa
-     * @return non-empty-list<Message> le message lui-même s'il tient en un fragment
+     * @param int $maxFragmentLength octets of the enclosed message per fragment
+     * @param ?string $id identifier shared by the fragments; defaults to the Message-ID or a random value
+     * @return non-empty-list<Message> the message itself if it fits in one fragment
      */
     public function split(Message $message, int $maxFragmentLength = 64 * 1024, ?string $id = null): array
     {
         if ($maxFragmentLength < self::MIN_FRAGMENT_LENGTH) {
-            throw new \InvalidArgumentException('Un fragment doit pouvoir contenir une ligne de 998 octets.');
+            throw new \InvalidArgumentException('A fragment must be able to hold a 998-octet line.');
         }
         if ($message->startLine !== null) {
-            throw new WriteException('Seul un email se découpe en message/partial.');
+            throw new WriteException('Only an email can be split into message/partial.');
         }
 
         $enclosed = $this->writer->write($message);
         if (\strlen($enclosed) <= $maxFragmentLength) {
             return [$message];
         }
-        // RFC 2046 §5.2.2 : un message/partial est toujours en 7bit ; le contenu doit déjà l'être.
+        // RFC 2046 §5.2.2: a message/partial is always 7bit; the content must already be.
         if (!Octets::isSevenBit($enclosed)) {
-            throw new WriteException('Le message contient des octets 8 bits : encodez-le en base64 ou quoted-printable avant de le découper.');
+            throw new WriteException('The message contains 8-bit octets: encode it as base64 or quoted-printable before splitting it.');
         }
 
         $pieces = $this->pieces($enclosed, $maxFragmentLength);
@@ -81,7 +81,7 @@ final class PartialSplitter implements MessageSplitterInterface
     }
 
     /**
-     * RFC 2046 §5.2.2.1 (1) : coupe aux fins de ligne seulement.
+     * RFC 2046 §5.2.2.1 (1): cuts at line ends only.
      *
      * @return non-empty-list<string>
      */
@@ -91,7 +91,7 @@ final class PartialSplitter implements MessageSplitterInterface
         $piece = '';
         foreach (preg_split('/(?<=\r\n)/', $enclosed, -1, \PREG_SPLIT_NO_EMPTY) ?: [] as $line) {
             if (\strlen($line) > $maxFragmentLength) {
-                throw new WriteException('Une ligne du message dépasse la taille d\'un fragment.');
+                throw new WriteException('A line of the message exceeds the fragment size.');
             }
             if (\strlen($piece) + \strlen($line) > $maxFragmentLength) {
                 $pieces[] = $piece;
@@ -104,7 +104,7 @@ final class PartialSplitter implements MessageSplitterInterface
         return $pieces;
     }
 
-    /** L'id doit être unique au monde (§5.2.2) : le Message-ID l'est déjà. */
+    /** The id must be globally unique (§5.2.2): the Message-ID already is. */
     private function defaultId(Message $message): string
     {
         $messageId = Header::bareIdentifier((string) $message->headers->get('Message-ID')?->value);

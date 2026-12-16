@@ -8,8 +8,8 @@ use UniversalMime\Attributes\RFC;
 use UniversalMime\Model\Header;
 
 /**
- * Compresse avec la table statique et Huffman seulement. Sans table dynamique, l'encodeur
- * n'a pas d'état, et un attaquant ne peut pas deviner un secret d'après la taille (CRIME).
+ * Compresses with the static table and Huffman only. Without a dynamic table, the encoder
+ * is stateless, and an attacker cannot guess a secret from the size (CRIME).
  */
 #[RFC([
     ['7541', 'HPACK: Binary Format (section 6)'],

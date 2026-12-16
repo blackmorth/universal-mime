@@ -9,8 +9,8 @@ use UniversalMime\Exception\ParseException;
 use UniversalMime\Model\Header;
 
 /**
- * Champs récents, retenus des deux côtés de la connexion. Chaque entrée garde l'index
- * absolu de son insertion ; les plus anciennes sont évincées quand la place manque.
+ * Recent fields, remembered on both sides of the connection. Each entry keeps the absolute
+ * index of its insertion; the oldest are evicted when space runs out.
  *
  * @internal
  */
@@ -20,10 +20,10 @@ use UniversalMime\Model\Header;
 ])]
 final class DynamicTable
 {
-    /** Coût fixe d'une entrée, imposé par les deux RFC. */
+    /** Fixed cost of an entry, set by both RFCs. */
     private const ENTRY_OVERHEAD = 32;
 
-    /** @var array<int, Header> par index absolu */
+    /** @var array<int, Header> by absolute index */
     private array $entries = [];
 
     private int $insertedCount = 0;
@@ -56,7 +56,7 @@ final class DynamicTable
     }
 
     /**
-     * Une entrée plus grande que la table la vide sans y entrer (RFC 7541 §4.4).
+     * An entry larger than the table empties it without entering (RFC 7541 §4.4).
      */
     public function insert(Header $field): void
     {
@@ -72,7 +72,7 @@ final class DynamicTable
     public function get(int $absoluteIndex): Header
     {
         return $this->entries[$absoluteIndex]
-            ?? throw new ParseException('Référence à une entrée absente de la table dynamique.');
+            ?? throw new ParseException('Reference to an entry missing from the dynamic table.');
     }
 
     private function evictDownTo(int $size): void

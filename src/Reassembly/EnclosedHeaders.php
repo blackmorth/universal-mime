@@ -8,8 +8,8 @@ use UniversalMime\Attributes\RFC;
 use UniversalMime\Model\Header;
 
 /**
- * Partage des headers entre un message/partial et le message qu'il enferme, la même
- * règle servant au découpage et au réassemblage.
+ * Sharing of headers between a message/partial and the message it encloses, the same
+ * rule serving for splitting and reassembly.
  *
  * @internal
  */
@@ -18,7 +18,7 @@ final class EnclosedHeaders
 {
     private const ENCLOSED = ['subject', 'message-id', 'encrypted', 'mime-version'];
 
-    /** §5.2.2.1 (2) et (3) : ces headers voyagent dans le message enfermé, les autres dehors. */
+    /** §5.2.2.1 (2) and (3): these headers travel in the enclosed message, the others outside. */
     public static function belongToEnclosedMessage(Header $header): bool
     {
         return str_starts_with($header->lowerName(), 'content-') || \in_array($header->lowerName(), self::ENCLOSED, true);

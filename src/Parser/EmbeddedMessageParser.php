@@ -17,8 +17,8 @@ use UniversalMime\Wire\Header\RawHeaderBlock;
 use UniversalMime\Wire\Header\RawHeaderLine;
 
 /**
- * Ouvre un message contenu dans un autre. À la demande et non pendant la lecture, pour
- * garder le corps d'origine intact et ne pas payer une analyse inutile.
+ * Opens a message held in another one. On demand rather than while reading, to
+ * keep the original body intact and not pay for a needless parse.
  */
 #[RFC([
     ['2046', 'Message Media Type (section 5.2)'],
@@ -52,7 +52,7 @@ final class EmbeddedMessageParser
     }
 
     /**
-     * Null si le contenu n'est pas un message.
+     * Null if the content is not a message.
      */
     public function open(Entity $container): Message|CpimMessage|null
     {
@@ -77,7 +77,7 @@ final class EmbeddedMessageParser
     }
 
     /**
-     * Un groupe de headers pour le message, puis un par destinataire, rendu comme une partie.
+     * One header group for the message, then one per recipient, returned as a part.
      */
     private function deliveryStatus(string $contents): Message
     {

@@ -30,7 +30,7 @@ final class HeaderBagTest extends TestCase
         $out = $bag->headers();
         $out[] = new Header("B", "2");
 
-        // Le bag ne doit pas bouger
+        // The bag must not change
         $this->assertCount(1, $bag);
     }
 

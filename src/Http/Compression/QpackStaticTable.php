@@ -7,14 +7,14 @@ namespace UniversalMime\Http\Compression;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Champs courants connus des deux côtés d'une connexion HTTP/3.
+ * Common fields known to both sides of an HTTP/3 connection.
  */
 #[RFC([
     ['9204', 'QPACK: Static Table (appendix A)'],
 ])]
 final class QpackStaticTable
 {
-    /** Extrait du texte de la RFC : index => [nom, valeur]. */
+    /** Taken from the RFC text: index => [name, value]. */
     public const ENTRIES = [
         0 => [':authority', ''],
         1 => [':path', '/'],

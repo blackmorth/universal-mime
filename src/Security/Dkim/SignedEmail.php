@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace UniversalMime\Security\Dkim;
 
 /**
- * Email brut séparé en headers non décodés et corps : DKIM porte sur ces octets.
+ * Raw email split into undecoded headers and body: DKIM covers these octets.
  *
  * @internal
  */
@@ -14,12 +14,12 @@ final class SignedEmail
     public readonly string $body;
 
     /**
-     * Faux si une ligne n'est pas un header, ou contient un CR ou un LF isolé. Un lecteur d'email
-     * pourrait y voir d'autres headers que nous, donc un From non signé.
+     * False if a line is not a header, or contains a bare CR or LF. An email reader
+     * might see other headers than we do, hence an unsigned From.
      */
     public readonly bool $hasValidHeaders;
 
-    /** @var array<string, list<string>> headers complets, par nom en minuscules, dans l'ordre du message */
+    /** @var array<string, list<string>> complete headers, by lowercase name, in message order */
     private readonly array $fields;
 
     /**
@@ -27,7 +27,7 @@ final class SignedEmail
      */
     public function __construct(string $email)
     {
-        // Un email sans aucun header commence directement par la ligne vide.
+        // An email without any header starts directly with the empty line.
         [$headerBlock, $this->body] = str_starts_with($email, "\r\n")
             ? ['', substr($email, 2)]
             : explode("\r\n\r\n", $email, 2) + [1 => ''];

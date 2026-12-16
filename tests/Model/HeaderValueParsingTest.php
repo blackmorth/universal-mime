@@ -24,15 +24,15 @@ final class HeaderValueParsingTest extends TestCase
     public static function filenames(): array
     {
         return [
-            'la forme étendue gagne en second' => ["attachment; filename=\"e.txt\"; filename*=UTF-8''%C3%A9.txt", 'é.txt'],
-            'la forme étendue gagne en premier' => ["attachment; filename*=UTF-8''%C3%A9.txt; filename=\"e.txt\"", 'é.txt'],
-            'latin1 converti' => ["attachment; filename*=iso-8859-1''%E9.txt", 'é.txt'],
+            'extended form wins when second' => ["attachment; filename=\"e.txt\"; filename*=UTF-8''%C3%A9.txt", 'é.txt'],
+            'extended form wins when first' => ["attachment; filename*=UTF-8''%C3%A9.txt; filename=\"e.txt\"", 'é.txt'],
+            'latin1 converted' => ["attachment; filename*=iso-8859-1''%E9.txt", 'é.txt'],
             'charset inconnu' => ["attachment; filename*=x-nope''a.txt", 'a.txt'],
-            'caractère coupé entre segments' => ["attachment; filename*0*=UTF-8''%C3; filename*1*=%A9.txt", 'é.txt'],
-            'segments en désordre' => ['attachment; filename*1=b.txt; filename*0="a;"', 'a;b.txt'],
+            'character split across segments' => ["attachment; filename*0*=UTF-8''%C3; filename*1*=%A9.txt", 'é.txt'],
+            'segments out of order' => ['attachment; filename*1=b.txt; filename*0="a;"', 'a;b.txt'],
             'segment manquant' => ['attachment; filename*0=a; filename*2=c', 'a'],
-            'guillemets et antislash' => ['attachment; filename="a\\\\\\"b.txt"', 'a\\"b.txt'],
-            'parenthèses sans guillemets' => ['attachment; filename=photo(1).jpg', 'photo(1).jpg'],
+            'quotes and backslash' => ['attachment; filename="a\\\\\\"b.txt"', 'a\\"b.txt'],
+            'unquoted parentheses' => ['attachment; filename=photo(1).jpg', 'photo(1).jpg'],
             'commentaire final' => ['attachment; filename=a.txt (a comment)', 'a.txt'],
         ];
     }
@@ -74,12 +74,12 @@ final class HeaderValueParsingTest extends TestCase
     {
         return [
             'token' => [new Parameter('charset', 'utf-8'), 'charset=utf-8'],
-            'vide' => [new Parameter('name', ''), 'name=""'],
+            'empty' => [new Parameter('name', ''), 'name=""'],
             'guillemets' => [new Parameter('name', 'a "b" \;c'), 'name="a \\"b\\" \\\;c"'],
-            'non ASCII' => [new Parameter('name', 'é'), "name*=UTF-8''%C3%A9"],
+            'non-ASCII' => [new Parameter('name', 'é'), "name*=UTF-8''%C3%A9"],
             'langue' => [new Parameter('name', 'a', 'utf-8', 'fr'), "name*=UTF-8'fr'a"],
-            'retour à la ligne' => [new Parameter('name', "a\r\nb"), "name*=UTF-8''a%0D%0Ab"],
-            'octets sans charset' => [new Parameter('name', "\xE9"), "name*=''%E9"],
+            'line break' => [new Parameter('name', "a\r\nb"), "name*=UTF-8''a%0D%0Ab"],
+            'octets without charset' => [new Parameter('name', "\xE9"), "name*=''%E9"],
         ];
     }
 }

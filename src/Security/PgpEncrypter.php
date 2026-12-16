@@ -14,7 +14,7 @@ use UniversalMime\Model\Part;
 use UniversalMime\Writer\MessageWriter;
 
 /**
- * Chiffre le contenu d'un message en PGP/MIME. Pour signer aussi, signer d'abord.
+ * Encrypts the content of a message as PGP/MIME. To sign as well, sign first.
  */
 #[RFC([
     ['3156', 'MIME Security with OpenPGP (OpenPGP encrypted data, section 4)'],
@@ -25,10 +25,10 @@ final class PgpEncrypter
     private readonly array $recipients;
 
     /**
-     * Les clés du trousseau sont crues sur parole : n'y mettre que des clés vérifiées.
+     * The keyring's keys are taken on trust: put only verified keys in it.
      *
-     * @param string $recipient empreinte de la clé d'un destinataire
-     * @param string ...$others autres destinataires ; y mettre l'expéditeur pour qu'il puisse se relire
+     * @param string $recipient fingerprint of a recipient's key
+     * @param string ...$others other recipients; include the sender so they can read it back
      */
     public function __construct(private readonly GpgCommand $gpg, string $recipient, string ...$others)
     {
@@ -36,7 +36,7 @@ final class PgpEncrypter
     }
 
     /**
-     * Les headers du message restent lisibles, sujet compris.
+     * The message headers stay readable, subject included.
      */
     public function encrypt(Message $message): Message
     {
@@ -47,7 +47,7 @@ final class PgpEncrypter
 
         $result = $this->gpg->run($arguments, (new MessageWriter())->writePart($message->content()));
         if (!$result->isEncrypted()) {
-            throw new SecurityException('Chiffrement PGP impossible : clé absente, expirée ou révoquée ?');
+            throw new SecurityException('PGP encryption failed: key missing, expired or revoked?');
         }
 
         return $message->withReplacedContent(new Part(

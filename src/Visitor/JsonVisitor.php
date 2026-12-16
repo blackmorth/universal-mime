@@ -12,19 +12,19 @@ use UniversalMime\Model\Part;
 use UniversalMime\Model\StartLine;
 
 /**
- * Structure d'un message en JSON : start-line, headers, type, arbre des parties, taille et
- * encodages des corps, trailers, message joint. Sans le contenu des corps, sauf demande.
+ * Structure of a message as JSON: start-line, headers, type, part tree, size and
+ * encodings of bodies, trailers, attached message. Without the body contents, unless asked.
  *
  * @phpstan-type Node array<string, mixed>
  */
 final class JsonVisitor extends AbstractMessageVisitor
 {
-    /** @var list<JsonNode> les nœuds ouverts, le plus profond en dernier */
+    /** @var list<JsonNode> the open nodes, the deepest last */
     private array $open = [];
     private ?JsonNode $root = null;
 
     /**
-     * @param bool $withContents ajouter le contenu décodé des corps (base64 s'il n'est pas en UTF-8)
+     * @param bool $withContents add the decoded body contents (base64 if not UTF-8)
      */
     public function __construct(private readonly bool $withContents = false)
     {
@@ -87,7 +87,7 @@ final class JsonVisitor extends AbstractMessageVisitor
     }
 
     /**
-     * @return ?array<string, mixed> le dernier message parcouru
+     * @return ?array<string, mixed> the last message walked
      */
     public function toArray(): ?array
     {
@@ -101,11 +101,11 @@ final class JsonVisitor extends AbstractMessageVisitor
 
     private function current(): JsonNode
     {
-        return $this->open[array_key_last($this->open)] ?? throw new \LogicException('Aucun message ouvert : passer par MessageWalker.');
+        return $this->open[array_key_last($this->open)] ?? throw new \LogicException('No open message: go through MessageWalker.');
     }
 
     /**
-     * Ferme le nœud courant, gardé dans $root, et rend son parent (null à la racine).
+     * Closes the current node, kept in $root, and returns its parent (null at the root).
      */
     private function close(): ?JsonNode
     {

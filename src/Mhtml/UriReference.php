@@ -7,8 +7,8 @@ namespace UniversalMime\Mhtml;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Résolution d'une référence relative contre une URI de base (RFC 3986 §5.2), sans
- * décoder les %XX : RFC 2557 §8.2 compare les URI octet par octet.
+ * Resolves a relative reference against a base URI (RFC 3986 §5.2), without
+ * decoding %XX: RFC 2557 §8.2 compares URIs octet by octet.
  *
  * @internal
  */
@@ -77,7 +77,7 @@ final class UriReference
                 $output[] = $segment;
             }
         }
-        // "a/." et "a/.." finissent par un dossier : la barre finale reste.
+        // "a/." and "a/.." end with a folder: the trailing slash stays.
         if (preg_match('~(?:^|/)\.{1,2}$~', $path)) {
             $output[] = '';
         }

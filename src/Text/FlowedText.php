@@ -7,23 +7,23 @@ namespace UniversalMime\Text;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Texte « format=flowed » (RFC 3676) : des paragraphes coupés en lignes courtes pour le
- * transport, qu'un lecteur recolle. Une ligne qui finit par une espace continue sur la
- * suivante ; les autres finissent un paragraphe.
+ * "format=flowed" text (RFC 3676): paragraphs cut into short lines for
+ * transport, which a reader joins back. A line ending with a space continues on the
+ * next one; the others end a paragraph.
  */
 #[RFC([['3676', 'The Text/Plain Format and DelSp Parameters']])]
 final class FlowedText
 {
-    /** RFC 3676 §4.2 : 78 au plus, 66 conseillé ; on reste entre les deux. */
+    /** RFC 3676 §4.2: 78 at most, 66 recommended; we stay in between. */
     public const DEFAULT_WIDTH = 72;
 
-    /** RFC 3676 §4.3 : séparateur de signature, toujours une coupure ferme. */
+    /** RFC 3676 §4.3: signature separator, always a hard break. */
     private const SIGNATURE_SEPARATOR = '-- ';
 
     /**
-     * Recolle les paragraphes. Les citations gardent leur profondeur sous la forme "> ".
+     * Joins the paragraphs back. Quotes keep their depth as "> ".
      *
-     * @param bool $deleteSpace paramètre DelSp=yes : l'espace finale n'appartient pas au texte (§4.2)
+     * @param bool $deleteSpace DelSp=yes parameter: the trailing space is not part of the text (§4.2)
      */
     public static function unflow(string $text, bool $deleteSpace = false): string
     {
@@ -42,7 +42,7 @@ final class FlowedText
                 $line = substr($line, 0, -1);
             }
 
-            // §4.5 : une ligne souple suivie d'une autre profondeur de citation est traitée comme ferme.
+            // §4.5: a soft line followed by another quote depth is treated as hard.
             if ($current !== null && $depth === $currentDepth) {
                 $current .= $line;
             } else {
@@ -65,14 +65,14 @@ final class FlowedText
     }
 
     /**
-     * Coupe chaque ligne du texte en lignes souples d'au plus $width caractères, aux espaces
-     * (DelSp=no : on ne coupe jamais un mot). Un mot plus long que la largeur reste entier.
+     * Cuts each line of the text into soft lines of at most $width characters, at spaces
+     * (DelSp=no: a word is never cut). A word longer than the width stays whole.
      */
     public static function flow(string $text, int $width = self::DEFAULT_WIDTH): string
     {
         $out = [];
         foreach (self::lines($text) as $paragraph) {
-            // §4.2 : pas d'espace avant une coupure ferme, sauf le séparateur de signature.
+            // §4.2: no space before a hard break, except for the signature separator.
             if ($paragraph !== self::SIGNATURE_SEPARATOR) {
                 $paragraph = rtrim($paragraph, ' ');
             }
@@ -85,7 +85,7 @@ final class FlowedText
     }
 
     /**
-     * @return list<string> lignes souples (finies par une espace) puis la dernière, ferme
+     * @return list<string> soft lines (ending with a space) then the last, hard one
      */
     private static function wrap(string $paragraph, int $width): array
     {
@@ -95,7 +95,7 @@ final class FlowedText
 
         $lines = [];
         $line = '';
-        // Chaque morceau garde l'espace qui le suit : couper après elle laisse la marque souple.
+        // Each piece keeps the space that follows it: cutting after it leaves the soft mark.
         foreach (preg_split('/(?<= )/', $paragraph) ?: [] as $word) {
             if ($line !== '' && mb_strlen($line . rtrim($word, ' ')) > $width) {
                 $lines[] = $line;
@@ -108,7 +108,7 @@ final class FlowedText
         return $lines;
     }
 
-    /** §4.4 : une ligne qui commence par une espace, ">" ou "From " reçoit une espace de bourrage. */
+    /** §4.4: a line starting with a space, ">" or "From " gets a stuffing space. */
     private static function stuffed(string $line): string
     {
         return preg_match('/^(?: |>|From )/', $line) ? " {$line}" : $line;

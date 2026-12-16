@@ -1,23 +1,23 @@
 # UniversalMime
 
-Lire et écrire n'importe quel message MIME en PHP, quel que soit le protocole qui le transporte. Un appel SIP,
-un chat MSRP, un envoi de formulaire HTTP et un email partagent les mêmes headers, les mêmes types et les
-mêmes multiparts : ici, ils partagent aussi le même modèle.
+Read and write any MIME message in PHP, whatever protocol carries it. A SIP call, an MSRP chat, an HTTP form
+upload and an email share the same headers, the same media types and the same multiparts: here, they also
+share the same model.
 
-| Protocole | Messages | Particularités prises en charge |
+| Protocol | Messages | Supported specifics |
 |---|---|---|
-| **SIP** | requêtes et réponses | formes abrégées (`c:`, `l:`…), SDP, corps multipart, `message/sipfrag` |
-| **MSRP** | `SEND`, `REPORT`, réponses | ligne de fin, découpage et réassemblage des chunks |
-| **CPIM** | `message/cpim` | enveloppe et contenu MIME |
-| **RTSP** | requêtes et réponses | SDP, corps délimité par `Content-Length` |
-| **HTTP/1.x** | requêtes et réponses | `chunked`, `gzip`, `deflate`, formulaires et fichiers, `multipart/*` |
-| **HTTP/2, HTTP/3** | requêtes et réponses | HPACK, QPACK, trailers |
-| **Email** | tout message internet | composition, pièces jointes, S/MIME, PGP, DKIM, avis de remise |
+| **SIP** | requests and responses | compact forms (`c:`, `l:`…), SDP, multipart bodies, `message/sipfrag` |
+| **MSRP** | `SEND`, `REPORT`, responses | end-line, chunk splitting and reassembly |
+| **CPIM** | `message/cpim` | envelope and MIME content |
+| **RTSP** | requests and responses | SDP, body delimited by `Content-Length` |
+| **HTTP/1.x** | requests and responses | `chunked`, `gzip`, `deflate`, forms and files, `multipart/*` |
+| **HTTP/2, HTTP/3** | requests and responses | HPACK, QPACK, trailers |
+| **Email** | any internet message | composition, attachments, S/MIME, PGP, DKIM, delivery reports |
 
-Le texte des RFC fait référence : [docs/rfc.md](docs/rfc.md) donne la couverture, RFC par RFC.
+The RFC text is the reference: [docs/rfc.md](docs/rfc.md) gives the coverage, RFC by RFC.
 
-PHP 8.2+ et extension `zlib`. Facultatifs : `openssl` (S/MIME, DKIM), `sodium` (DKIM en Ed25519), `intl`
-(domaines accentués), `fileinfo` (type d'un fichier joint) et le programme `gpg` (PGP).
+PHP 8.2+ and the `zlib` extension. Optional: `openssl` (S/MIME, DKIM), `sodium` (Ed25519 DKIM), `intl`
+(internationalised domains), `fileinfo` (type of an attached file) and the `gpg` program (PGP).
 
 ## Installation
 
@@ -25,47 +25,47 @@ PHP 8.2+ et extension `zlib`. Facultatifs : `openssl` (S/MIME, DKIM), `sodium` (
 composer require universalmime/universalmime
 ```
 
-## Lire
+## Reading
 
-Le protocole est reconnu à la première ligne :
+The protocol is recognised from the first line:
 
 ```php
 use UniversalMime\UniversalMime;
 
 $message = UniversalMime::parse($raw);
 
-$message->startLine?->protocol;             // "SIP", "HTTP", "RTSP", "MSRP" ; startLine est null pour un email
-$message->startLine?->method;               // "INVITE" ; null pour une réponse
-$message->startLine?->statusCode;           // 200 ; null pour une requête
+$message->startLine?->protocol;             // "SIP", "HTTP", "RTSP", "MSRP"; startLine is null for an email
+$message->startLine?->method;               // "INVITE"; null for a response
+$message->startLine?->statusCode;           // 200; null for a request
 $message->headers->get('Call-ID')?->value;
 $message->contentType()->mime();            // "application/sdp"
-$message->body?->contents();                // corps décodé ; null si le message est multipart
+$message->body?->contents();                // decoded body; null if the message is multipart
 
 foreach ($message->parts as $part) {
     $part->contentType()->mime();
     $part->body->contents();
-    $part->textContents();                  // texte converti en UTF-8 d'après son charset
-    $part->children;                        // parties d'un multipart imbriqué
+    $part->textContents();                  // text converted to UTF-8 from its charset
+    $part->children;                        // parts of a nested multipart
 }
 ```
 
-Depuis une connexion, message après message :
+From a connection, message after message:
 
 ```php
 use UniversalMime\Parser\Stream\ResourceStream;
 
-$stream = new ResourceStream($handle);      // flux bloquant
+$stream = new ResourceStream($handle);      // blocking stream
 $message = UniversalMime::parse($stream);
 ```
 
-La fin du message vient de `Content-Length`, de `Transfer-Encoding: chunked`, ou de la ligne de fin en MSRP.
-Lire le corps en entier avant d'analyser le message suivant.
+The end of the message comes from `Content-Length`, from `Transfer-Encoding: chunked`, or from the MSRP
+end-line. Read the whole body before parsing the next message.
 
-`Message` et `Part` implémentent `Entity` (l'entité MIME de la RFC 2045) : `headers()`, `body()`,
-`bodyParts()`, `content()`, `contentType()`. Ce qui lit un contenu (signatures, MHTML, messages joints,
-visiteurs) accepte l'un comme l'autre.
+`Message` and `Part` implement `Entity` (the MIME entity of RFC 2045): `headers()`, `body()`,
+`bodyParts()`, `content()`, `contentType()`. Whatever reads content (signatures, MHTML, attached messages,
+visitors) accepts either.
 
-## Écrire
+## Writing
 
 ```php
 use UniversalMime\Model\{Body, Header, HeaderBag, Message, Part, StartLine};
@@ -73,16 +73,16 @@ use UniversalMime\Model\{Body, Header, HeaderBag, Message, Part, StartLine};
 $raw = UniversalMime::write($message);
 ```
 
-Les corps du modèle sont toujours **décodés** ; `Content-Transfer-Encoding`, `Content-Encoding` et
-`Transfer-Encoding` disent comment les encoder à l'écriture. `Content-Length` et les boundaries sont gérés par
-la bibliothèque. Un retour à la ligne dans un header lève une `WriteException`.
+Bodies in the model are always **decoded**; `Content-Transfer-Encoding`, `Content-Encoding` and
+`Transfer-Encoding` say how to encode them when writing. `Content-Length` and boundaries are handled by the
+library. A line break in a header throws a `WriteException`.
 
-Le modèle est immuable : `$headers->with('Subject', '…')` rend une nouvelle instance. Les classes du bloc
-ci-dessus servent dans tous les exemples qui suivent.
+The model is immutable: `$headers->with('Subject', '…')` returns a new instance. The classes imported above
+are used in all the examples that follow.
 
 ## SIP
 
-Un appel d'urgence porte à la fois l'offre SDP et la position de l'appelant (RFC 6442) :
+An emergency call carries both the SDP offer and the caller's location (RFC 6442):
 
 ```php
 $invite = Message::withContent(
@@ -110,24 +110,24 @@ $invite = Message::withContent(
 $raw = UniversalMime::write($invite);
 ```
 
-Les formes abrégées sont lues comme les longues : `$headers->get('Call-ID')` trouve aussi `i:`.
+Compact forms are read like long ones: `$headers->get('Call-ID')` also finds `i:`.
 
-Après un transfert d'appel, le `NOTIFY` contient un fragment de réponse SIP, qui s'ouvre à part :
+After a call transfer, the `NOTIFY` holds a fragment of a SIP response, which opens on its own:
 
 ```php
 $notify = UniversalMime::parse(
     "NOTIFY sip:alice@example.com SIP/2.0\r\nEvent: refer\r\n"
     . "Content-Type: message/sipfrag;version=2.0\r\nContent-Length: 16\r\n\r\nSIP/2.0 200 OK\r\n"
 );
-UniversalMime::open($notify)?->startLine?->statusCode; // 200 : le transfert a abouti
+UniversalMime::open($notify)?->startLine?->statusCode; // 200: the transfer succeeded
 ```
 
-Pour en écrire un, `UniversalMime::writeSipFragment($fragment)` rend la start-line et les headers donnés, sans
-rien ajouter : ni `MIME-Version`, ni `Content-Length` sans corps (RFC 3420).
+To write one, `UniversalMime::writeSipFragment($fragment)` returns the given start-line and headers, adding
+nothing: no `MIME-Version`, and no `Content-Length` without a body (RFC 3420).
 
-## MSRP et CPIM
+## MSRP and CPIM
 
-Un message de chat dans son enveloppe CPIM, transporté par MSRP :
+A chat message in its CPIM envelope, carried by MSRP:
 
 ```php
 use UniversalMime\Model\CpimMessage;
@@ -138,7 +138,7 @@ $cpim = new CpimMessage(
         new Header('To', 'Bob <sip:bob@example.com>'),
         new Header('DateTime', '2026-12-14T10:00:00Z'),
     ]),
-    Part::text('Bonjour')
+    Part::text('Hello')
 );
 
 $send = new Message(
@@ -153,40 +153,40 @@ $send = new Message(
 );
 ```
 
-Un message long se découpe à l'envoi, et se réassemble à la réception même si les chunks arrivent en désordre :
+A long message is split when sent, and reassembled on receipt even if the chunks arrive out of order:
 
 ```php
 use UniversalMime\Reassembly\{MsrpChunker, MsrpReassembler};
 
 $chunks = (new MsrpChunker())->split($send);
 
-$reassembler = new MsrpReassembler();       // une instance par session
+$reassembler = new MsrpReassembler();       // one instance per session
 foreach ($chunks as $chunk) {
-    $complete = $reassembler->add($chunk);  // null tant qu'il manque des morceaux
+    $complete = $reassembler->add($chunk);  // null while pieces are missing
 }
 
-$chat = UniversalMime::open($complete); // CpimMessage
+$chat = UniversalMime::open($complete);     // CpimMessage
 $chat->headers->get('From')?->value;
-$chat->content->textContents();             // "Bonjour"
+$chat->content->textContents();             // "Hello"
 ```
 
 ## RTSP
 
 ```php
 $describe = UniversalMime::write(new Message(
-    StartLine::request('DESCRIBE', 'rtsp://camera.example.com/flux', 'RTSP', '2.0'),
+    StartLine::request('DESCRIBE', 'rtsp://camera.example.com/stream', 'RTSP', '2.0'),
     new HeaderBag([new Header('CSeq', '312'), new Header('Accept', 'application/sdp')]),
 ));
 
 $response = UniversalMime::parse(
     "RTSP/2.0 200 OK\r\nCSeq: 312\r\nContent-Type: application/sdp\r\nContent-Length: 5\r\n\r\nv=0\r\n"
 );
-$response->body?->contents();               // le SDP du flux
+$response->body?->contents();               // the stream's SDP
 ```
 
 ## HTTP
 
-Les champs et fichiers d'un formulaire, sans passer par `$_POST` ni `$_FILES` :
+The fields and files of a form, without going through `$_POST` or `$_FILES`:
 
 ```php
 $request = UniversalMime::parse($rawRequest);
@@ -194,12 +194,12 @@ $request = UniversalMime::parse($rawRequest);
 foreach ($request->parts as $part) {        // multipart/form-data
     $disposition = $part->headers->contentDisposition();
     $disposition?->getParam('name')?->value;
-    $disposition?->filename();              // null pour un champ simple
+    $disposition?->filename();              // null for a plain field
     $part->body->contents();
 }
 ```
 
-Une réponse compressée : le corps reste en clair dans le modèle.
+A compressed response: the body stays plain in the model.
 
 ```php
 $raw = UniversalMime::write(new Message(
@@ -213,27 +213,27 @@ $raw = UniversalMime::write(new Message(
 ));
 ```
 
-`multipart/byteranges`, `multipart/related` (SOAP avec pièces jointes, MTOM) et les autres multiparts se lisent
-de la même façon.
+`multipart/byteranges`, `multipart/related` (SOAP with attachments, MTOM) and the other multiparts are read the
+same way.
 
-### HTTP/2 et HTTP/3
+### HTTP/2 and HTTP/3
 
 ```php
 use UniversalMime\Http\{Http2Reader, Http2Writer, Http3Reader, Http3Writer};
 
-$reader = new Http2Reader();                   // une instance par sens de connexion
-foreach ($reader->feed($bytes) as $received) { // octets après TLS, découpés n'importe où
+$reader = new Http2Reader();                   // one instance per connection direction
+foreach ($reader->feed($bytes) as $received) { // octets after TLS, split anywhere
     $received->streamId;
-    $received->message;                        // même modèle que HTTP/1.1
+    $received->message;                        // same model as HTTP/1.1
 }
 $bytes = (new Http2Writer())->write($request, streamId: 1);
 
-$message = (new Http3Reader())->read($streamId, $streamContents); // contenu complet d'un flux QUIC
+$message = (new Http3Reader())->read($streamId, $streamContents); // complete content of a QUIC stream
 $bytes = (new Http3Writer())->write($request);
 ```
 
-La bibliothèque traite les messages, pas la connexion : TLS, QUIC, contrôle de flux, SETTINGS et PING restent
-au client ou au serveur qui l'utilise.
+The library handles messages, not the connection: TLS, QUIC, flow control, SETTINGS and PING are left to the
+client or server using it.
 
 ## Email
 
@@ -243,94 +243,92 @@ use UniversalMime\Email\{AttachedFile, Email};
 $email = (new Email())
     ->from('"Dupont, Élodie" <elodie@example.com>')
     ->to('bob@example.com')
-    ->subject('Réunion décalée')
-    ->text('Bonjour')
-    ->attach(AttachedFile::fromPath('/rapports/12.pdf', 'résumé.pdf'));
+    ->subject('Meeting moved')
+    ->text('Hello')
+    ->attach(AttachedFile::fromPath('/reports/12.pdf', 'summary.pdf'));
 
 $raw = UniversalMime::write($email->toMessage());
 ```
 
-[docs/email.md](docs/email.md) décrit la suite : HTML et images intégrées, destinataires, texte coulant
-(format=flowed), signature DKIM et sa vérification, S/MIME, PGP, emails découpés, avis de remise et de
-lecture, emails multilingues, pages web archivées (MHTML).
+[docs/email.md](docs/email.md) covers the rest: HTML and embedded images, recipients, flowed text
+(format=flowed), DKIM signing and verification, S/MIME, PGP, split emails, delivery and read reports,
+multilingual emails, archived web pages (MHTML).
 
-## Messages dans un message
+## Messages inside a message
 
-`UniversalMime::open($part)` ouvre le message contenu dans une partie ou dans un autre message : email
-transféré (`message/rfc822`, `message/global`), avis de remise (`message/delivery-status`) ou de lecture
-(`message/disposition-notification`), `message/cpim`, `message/sip`,
-`message/sipfrag`, `message/http`. Il rend `null` si le contenu n'est pas un message.
+`UniversalMime::open($part)` opens the message held in a part or in another message: forwarded email
+(`message/rfc822`, `message/global`), delivery report (`message/delivery-status`) or read receipt
+(`message/disposition-notification`), `message/cpim`, `message/sip`, `message/sipfrag`, `message/http`.
+It returns `null` if the content is not a message.
 
-## Parcourir un message
+## Walking a message
 
-`MessageWalker` descend dans un message, ses parties et les messages qu'elles contiennent, et appelle
-un `MessageVisitor` à chaque étape. La récursion n'est donc écrite qu'une fois, et elle s'arrête à
-64 niveaux. Trois visiteurs sont fournis : `JsonVisitor` (structure, tailles et encodages des corps ;
-contenu des corps avec `withContents: true`), `DotGraphVisitor` (arbre pour Graphviz) et
-`DebugVisitor` (texte indenté).
+`MessageWalker` descends into a message, its parts and the messages they hold, and calls a `MessageVisitor`
+at each step. The recursion is thus written once, and it stops at 64 levels. Three visitors are provided:
+`JsonVisitor` (structure, body sizes and encodings; body contents with `withContents: true`),
+`DotGraphVisitor` (tree for Graphviz) and `DebugVisitor` (indented text).
 
 ```php
 $visitor = new DotGraphVisitor();
 (new MessageWalker())->walk(UniversalMime::parse($mhtml), $visitor);
-file_put_contents('arbre.dot', $visitor->toDot()); // dot -Tsvg arbre.dot > arbre.svg
+file_put_contents('tree.dot', $visitor->toDot()); // dot -Tsvg tree.dot > tree.svg
 ```
 
-Pour un besoin propre, étendre `AbstractMessageVisitor` et ne surcharger que les étapes utiles.
+For your own needs, extend `AbstractMessageVisitor` and override only the steps you use.
 
-## Encodages
+## Encodings
 
 `7bit`, `8bit`, `binary`, `base64`, `quoted-printable`, `uuencode`, `gzip`, `deflate`, `chunked`.
-Avec un encodage inconnu (`br`…), le corps est rendu encore encodé, et réécrit tel quel.
+With an unknown encoding (`br`…), the body is returned still encoded, and rewritten as is.
 
-Pour en ajouter un, écrire un `TransferDecoderInterface` portant l'attribut `#[TransferEncoding('br')]` :
+To add one, write a `TransferDecoderInterface` carrying the `#[TransferEncoding('br')]` attribute:
 
 ```php
 $parser = ParserFactory::message(TransferEncodingRegistry::withDefaults(BrotliDecoder::class));
 ```
 
-À l'écriture, de même avec `TransferEncoderInterface` et `new MessageWriter(TransferEncoderRegistry::withDefaults(new BrotliEncoder()))`.
+For writing, likewise with `TransferEncoderInterface` and `new MessageWriter(TransferEncoderRegistry::withDefaults(new BrotliEncoder()))`.
 
-## Intégration
+## Integration
 
-Chaque point où une application peut brancher son propre code a un contrat :
+Every point where an application can plug in its own code has a contract:
 
-| Contrat | Rôle | Fourni |
+| Contract | Role | Provided |
 |---|---|---|
-| `StreamInterface` | source des octets lus | chaîne, ressource PHP |
-| `TransferDecoderInterface`, `TransferEncoderInterface` | encodages de transfert et de contenu | base64, gzip, chunked… |
-| `TxtRecordResolver` | DNS des clés DKIM | `dns_get_record` |
-| `MessageSplitterInterface` | découpage d'un message trop gros | `PartialSplitter`, `MsrpChunker` |
-| `MessageReassemblerInterface` | recollage des morceaux | `PartialReassembler`, `MsrpReassembler` |
-| `LanguageMatcherInterface` | choix de langue d'un email multilingue | RFC 4647 |
-| `MultipartReport` (classe abstraite) | autres rapports `multipart/report` | avis de remise et de lecture |
-| `AttachmentSource` | fichier joint ou intégré | `AttachedFile` (en mémoire), `StreamedFile` (lu à l'écriture) |
-| `MessageVisitor` | parcours d'un message et de ses parties | `JsonVisitor`, `DotGraphVisitor`, `DebugVisitor` |
+| `StreamInterface` | source of the octets read | string, PHP resource |
+| `TransferDecoderInterface`, `TransferEncoderInterface` | transfer and content encodings | base64, gzip, chunked… |
+| `TxtRecordResolver` | DNS for DKIM keys | `dns_get_record` |
+| `MessageSplitterInterface` | splitting a message that is too large | `PartialSplitter`, `MsrpChunker` |
+| `MessageReassemblerInterface` | joining the pieces back | `PartialReassembler`, `MsrpReassembler` |
+| `LanguageMatcherInterface` | language choice for a multilingual email | RFC 4647 |
+| `MultipartReport` (abstract class) | other `multipart/report` reports | delivery and read reports |
+| `AttachmentSource` | attached or embedded file | `AttachedFile` (in memory), `StreamedFile` (read when written) |
+| `MessageVisitor` | walking a message and its parts | `JsonVisitor`, `DotGraphVisitor`, `DebugVisitor` |
 
-## Limites
+## Limits
 
-- Les parties d'un `multipart/signed` lu sont réécrites à l'octet près, et `$part->raw` donne les octets
-  vérifiés.
-- Les headers propres à un protocole (`Via`, `Contact`, `Transport`…) sont rendus comme du texte.
-- Le corps décodé tient en mémoire, sans plafond : limiter la taille en amont pour des données non
-  fiables, surtout compressées.
-- Un corps plus court que son `Content-Length` est accepté. Un corps chunked tronqué lève une `ParseException`.
-- Sans `Content-Length` ni `chunked`, une requête HTTP et un message RTSP n'ont pas de corps ; une réponse
-  HTTP va jusqu'à la fin du flux, un message SIP jusqu'à la fin du datagramme. Les réponses HTTP 1xx, 204
-  et 304 n'ont jamais de corps.
-- Des données gzip ou deflate invalides donnent un corps vide.
-- Au-delà de 32 multipart imbriqués, une partie est gardée telle quelle, sans être découpée : la limite protège
-  la pile d'appels.
-- Un message sans aucun header valide s'écrit avec une ligne vide puis le corps. Si ce corps commence par une
-  ligne de requête ou de statut, la relecture y voit une requête SIP, RTSP ou HTTP : une ligne vide en tête
-  est tolérée (RFC 9112 §2.2, RFC 3261 §7.5).
-- RTSP : les données binaires entrelacées dans la connexion (`$`, RFC 7826 §14) ne sont pas traitées.
-- Les trailers sont lus et écrits en HTTP/2 et HTTP/3, mais ignorés en HTTP/1.1. Les réponses provisoires (103…)
-  HTTP/2 et HTTP/3 ne sont pas rendues.
-- La réponse à une requête HTTP `HEAD` ne peut pas être reconnue sans la requête.
+- The parts of a `multipart/signed` that was read are rewritten octet for octet, and `$part->raw` gives the
+  verified octets.
+- Protocol-specific headers (`Via`, `Contact`, `Transport`…) are returned as text.
+- The decoded body is held in memory, with no ceiling: limit the size upstream for untrusted data, especially
+  compressed data.
+- A body shorter than its `Content-Length` is accepted. A truncated chunked body throws a `ParseException`.
+- Without `Content-Length` or `chunked`, an HTTP request and an RTSP message have no body; an HTTP response
+  runs to the end of the stream, a SIP message to the end of the datagram. HTTP 1xx, 204 and 304 responses
+  never have a body.
+- Invalid gzip or deflate data gives an empty body.
+- Beyond 32 nested multiparts, a part is kept as is, without being split: the limit protects the call stack.
+- A message with no valid header is written as an empty line followed by the body. If that body starts with a
+  request or status line, reading it back sees a SIP, RTSP or HTTP request: a leading empty line is tolerated
+  (RFC 9112 §2.2, RFC 3261 §7.5).
+- RTSP: binary data interleaved in the connection (`$`, RFC 7826 §14) is not handled.
+- Trailers are read and written in HTTP/2 and HTTP/3, but ignored in HTTP/1.1. HTTP/2 and HTTP/3 interim
+  responses (103…) are not returned.
+- The response to an HTTP `HEAD` request cannot be recognised without the request.
 
-## Développement
+## Development
 
 ```sh
 composer install
-composer check   # format, PHPStan niveau max, tests
+composer check   # formatting, PHPStan level max, tests
 ```

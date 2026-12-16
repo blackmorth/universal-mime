@@ -7,18 +7,18 @@ namespace UniversalMime\Email;
 use UniversalMime\Model\Part;
 
 /**
- * Un fichier à joindre ou à intégrer dans un email : en mémoire (AttachedFile) ou lu sur
- * le disque au moment de l'écriture (StreamedFile).
+ * A file to attach to or embed in an email: in memory (AttachedFile) or read from
+ * disk at write time (StreamedFile).
  */
 interface AttachmentSource
 {
-    /** Le nom montré au destinataire, et celui qui désigne une image intégrée ("cid:nom"). */
+    /** The name shown to the recipient, and the one that refers to an embedded image ("cid:name"). */
     public function fileName(): string;
 
     public function asAttachment(): Part;
 
     /**
-     * @param string $contentId sans les chevrons
+     * @param string $contentId without angle brackets
      */
     public function asInline(string $contentId): Part;
 }

@@ -10,8 +10,8 @@ use UniversalMime\Parser\Stream\StreamInterface;
 use UniversalMime\Parser\Stream\StreamReader;
 
 /**
- * uuencode : antérieur à MIME et jamais normalisé comme encodage, mais présent dans
- * d'anciens emails.
+ * uuencode: older than MIME and never standardised as an encoding, but found in
+ * old emails.
  */
 #[TransferEncoding('x-uuencode')]
 #[TransferEncoding('x-uue')]
@@ -40,14 +40,14 @@ final class UuStreamDecoder implements TransferDecoderInterface
 
     private function decodeLine(string $line): string
     {
-        // Chaque caractère code 6 bits ; le premier donne la longueur décodée.
+        // Each character encodes 6 bits; the first gives the decoded length.
         $sixBits = static fn (string $c): int => (\ord($c) - 32) & 0x3F;
         $length = $sixBits($line[0]);
         $values = array_map($sixBits, str_split(substr($line, 1)));
 
         $bytes = '';
         foreach (array_chunk($values, 4) as $group) {
-            // Des relais suppriment les espaces finaux, qui valent zéro.
+            // Some relays strip trailing spaces, which stand for zero.
             [$a, $b, $c, $d] = array_pad($group, 4, 0);
             $bytes .= pack('C3', ($a << 2 | $b >> 4) & 0xFF, ($b << 4 | $c >> 2) & 0xFF, ($c << 6 | $d) & 0xFF);
         }

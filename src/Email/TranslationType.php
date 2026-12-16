@@ -7,15 +7,15 @@ namespace UniversalMime\Email;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Valeurs du header Content-Translation-Type.
+ * Values of the Content-Translation-Type header.
  */
 #[RFC([['8255', 'Multiple Language Content Type (section 6)']])]
 enum TranslationType: string
 {
-    /** La langue dans laquelle la lettre a été écrite. */
+    /** The language the letter was written in. */
     case Original = 'original';
-    /** Traduite, ou relue, par une personne. */
+    /** Translated, or reviewed, by a person. */
     case Human = 'human';
-    /** Traduite par une machine, sans relecture. */
+    /** Translated by a machine, without review. */
     case Automated = 'automated';
 }

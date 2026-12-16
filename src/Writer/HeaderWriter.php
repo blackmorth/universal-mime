@@ -15,8 +15,8 @@ use UniversalMime\Wire\Header\EncodedWordEncoder;
 use UniversalMime\Wire\Header\HeaderCodec;
 
 /**
- * Écrit des headers. Email : ASCII seul et lignes repliées. HTTP et SIP : UTF-8 tel
- * quel sur une seule ligne, car le repli y est interdit ou déconseillé.
+ * Writes headers. Email: ASCII only and folded lines. HTTP and SIP: UTF-8 as
+ * is on a single line, since folding is forbidden or discouraged there.
  */
 #[RFC([
     ['5322', 'Header Field Syntax and Folding'],
@@ -25,7 +25,7 @@ use UniversalMime\Wire\Header\HeaderCodec;
 ])]
 final class HeaderWriter
 {
-    /** Le plus long mot qu'une ligne pliée de 76 caractères accueille après l'espace de tête. */
+    /** The longest word a folded 76-character line holds after the leading space. */
     private const FOLDABLE_WORD = 75;
 
     public function __construct(private readonly HeaderCodec $codec = new HeaderCodec())
@@ -33,8 +33,8 @@ final class HeaderWriter
     }
 
     /**
-     * @param bool $allowsEscapedNul SIP seulement : "\" suivi d'un octet nul est permis entre
-     *                               guillemets (quoted-pair, RFC 3261 §25.1)
+     * @param bool $allowsEscapedNul SIP only: "\" followed by a NUL octet is allowed inside
+     *                               quotes (quoted-pair, RFC 3261 §25.1)
      */
     public function write(HeaderBag $headers, bool $isEmail, bool $allowsEscapedNul = false): string
     {
@@ -52,11 +52,11 @@ final class HeaderWriter
             throw new WriteException('Nom de header invalide : ' . json_encode($header->name));
         }
 
-        // Un retour à la ligne dans une valeur permettrait d'injecter d'autres headers, et un
-        // octet nul tronquerait la valeur chez certains destinataires.
+        // A line break in a value would allow injecting other headers, and a
+        // NUL octet would truncate the value at some recipients.
         $forbidden = $allowsEscapedNul ? '/[\r\n]|(?<!\\\\)\x00/' : '/[\r\n\x00]/';
         if (preg_match($forbidden, $header->value)) {
-            throw new WriteException("Retour à la ligne ou octet nul dans le header {$header->name}.");
+            throw new WriteException("Line break or NUL octet in the {$header->name} header.");
         }
 
         $value = match ($header->lowerName()) {
@@ -90,13 +90,13 @@ final class HeaderWriter
 
         $disposition = ContentDisposition::fromHeaderValue($value);
 
-        // RFC 7578 §4.2 : pas de forme étendue "filename*" dans un formulaire.
+        // RFC 7578 §4.2: no "filename*" extended form in a form.
         return $disposition->type() === 'form-data' ? $value : $disposition->toHeaderValue($isEmail);
     }
 
     /**
-     * Une valeur ASCII reste telle quelle, sauf dans un courrier si un mot dépasse ce que
-     * le pliage sait couper : ses paramètres sont alors réécrits en segments (RFC 2231 §3).
+     * An ASCII value stays as is, except in mail if a word exceeds what
+     * folding can cut: its parameters are then rewritten as segments (RFC 2231 §3).
      */
     private function keepsAsIs(string $value, bool $isEmail): bool
     {

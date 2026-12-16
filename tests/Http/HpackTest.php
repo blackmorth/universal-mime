@@ -15,7 +15,7 @@ use UniversalMime\Model\Header;
 final class HpackTest extends TestCase
 {
     /**
-     * Blocs successifs d'une même connexion : chacun dépend de la table laissée par le précédent.
+     * Successive blocks of one connection: each depends on the table left by the previous one.
      *
      * @param list<array{string, list<array{string, string}>}> $blocks
      */
@@ -175,15 +175,15 @@ final class HpackTest extends TestCase
     {
         return [
             'index nul' => ['80'],
-            'entrée absente' => ['be'],
-            'bloc tronqué' => ['400a6375'],
-            'entier sans fin' => ['ffffffffffffffffffffffff'],
+            'missing entry' => ['be'],
+            'truncated block' => ['400a6375'],
+            'endless integer' => ['ffffffffffffffffffffffff'],
             'table trop grande' => ['3fffff03'],
             'changement de taille tardif' => ['8220'],
-            'EOS dans un texte Huffman' => ['008161' . '84ffffffff'],
+            'EOS in a Huffman text' => ['008161' . '84ffffffff'],
             'remplissage Huffman faux' => ['00016181' . '00'],
-            // Un champ de 500 octets répété par un seul octet à chaque fois.
-            'bombe de décompression' => ['40016' . '1' . '7ff502' . str_repeat('61', 372) . 'bebebe'],
+            // A 500-octet field repeated by a single octet each time.
+            'decompression bomb' => ['40016' . '1' . '7ff502' . str_repeat('61', 372) . 'bebebe'],
         ];
     }
 }

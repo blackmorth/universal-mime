@@ -11,10 +11,10 @@ use UniversalMime\Parser\MessageStreamParser;
 use UniversalMime\Parser\ParserFactory;
 
 /**
- * Extrait les messages d'un sens d'une connexion HTTP/2, après TLS. Une instance par sens.
+ * Extracts the messages of one direction of an HTTP/2 connection, after TLS. One instance per direction.
  *
- * Ne gère pas la connexion elle-même : contrôle de flux, PING, SETTINGS et priorités sont
- * ignorés. Après une ParseException, la compression est désynchronisée : fermer la connexion.
+ * Does not manage the connection itself: flow control, PING, SETTINGS and priorities are
+ * ignored. After a ParseException, compression is out of sync: close the connection.
  */
 #[RFC([
     ['9113', 'HTTP/2'],
@@ -27,16 +27,16 @@ final class Http2Reader
     private string $buffer = '';
     private bool $isPrefaceChecked = false;
 
-    /** @var array<int, HttpExchange> messages en cours, par flux */
+    /** @var array<int, HttpExchange> messages in progress, by stream */
     private array $exchanges = [];
 
-    /** HEADERS ou PUSH_PROMISE dont la suite (CONTINUATION) est attendue. */
+    /** HEADERS or PUSH_PROMISE whose continuation (CONTINUATION) is expected. */
     private ?Http2Frame $openBlock = null;
     private string $openBlockBytes = '';
 
     /**
-     * Les bornes protègent la mémoire. Les deux premières doivent correspondre aux SETTINGS
-     * annoncés à l'autre côté.
+     * The limits protect memory. The first two must match the SETTINGS
+     * announced to the other side.
      */
     public function __construct(
         private readonly int $maxFrameSize = 16384,
@@ -51,7 +51,7 @@ final class Http2Reader
     }
 
     /**
-     * Reçoit des octets, découpés n'importe où, et rend les messages terminés.
+     * Receives octets, split anywhere, and returns the completed messages.
      *
      * @return list<ReceivedMessage>
      */
@@ -78,7 +78,7 @@ final class Http2Reader
     }
 
     /**
-     * Vrai si la connexion peut se fermer ici sans couper un message.
+     * True if the connection can close here without cutting a message.
      */
     public function isIdle(): bool
     {
@@ -86,7 +86,7 @@ final class Http2Reader
     }
 
     /**
-     * Le client commence par un texte fixe, le serveur directement par ses trames.
+     * The client starts with a fixed text, the server directly with its frames.
      */
     private function skipPreface(): bool
     {
@@ -113,7 +113,7 @@ final class Http2Reader
 
         $length = $this->uint32("\0" . substr($this->buffer, $offset, 3));
         if ($length > $this->maxFrameSize) {
-            throw new ParseException("Trame HTTP/2 de plus de {$this->maxFrameSize} octets.");
+            throw new ParseException("HTTP/2 frame larger than {$this->maxFrameSize} octets.");
         }
         if (\strlen($this->buffer) - $offset < Http2Frame::HEADER_LENGTH + $length) {
             return null;
@@ -131,7 +131,7 @@ final class Http2Reader
     {
         if ($this->openBlock !== null) {
             if ($frame->type !== Http2Frame::CONTINUATION || $frame->streamId !== $this->openBlock->streamId) {
-                throw new ParseException('Bloc de headers HTTP/2 interrompu par une autre trame.');
+                throw new ParseException('HTTP/2 header block interrupted by another frame.');
             }
 
             return $this->continueBlock($this->openBlock, $frame->payload, $frame->has(Http2Frame::END_HEADERS));
@@ -139,7 +139,7 @@ final class Http2Reader
 
         $belongsToStream = [Http2Frame::DATA, Http2Frame::HEADERS, Http2Frame::PUSH_PROMISE, Http2Frame::RST_STREAM];
         if ($frame->streamId === 0 && \in_array($frame->type, $belongsToStream, true)) {
-            throw new ParseException('Trame HTTP/2 de message sans flux.');
+            throw new ParseException('HTTP/2 message frame without a stream.');
         }
 
         switch ($frame->type) {
@@ -163,10 +163,10 @@ final class Http2Reader
                 return null;
 
             case Http2Frame::CONTINUATION:
-                throw new ParseException('Suite de headers HTTP/2 sans début.');
+                throw new ParseException('HTTP/2 header continuation without a start.');
 
             default:
-                // Gestion de connexion et extensions inconnues (RFC 9113 §5.5).
+                // Connection management and unknown extensions (RFC 9113 §5.5).
                 return null;
         }
     }
@@ -175,7 +175,7 @@ final class Http2Reader
     {
         $data = $this->withoutPadding($frame);
 
-        // Flux annulé : l'émetteur ne le savait pas encore.
+        // Cancelled stream: the sender did not know yet.
         $exchange = $this->exchanges[$frame->streamId] ?? null;
         if ($exchange === null) {
             return null;
@@ -190,9 +190,9 @@ final class Http2Reader
         $this->openBlock = $start;
         $this->openBlockBytes .= $bytes;
 
-        // Une suite infinie de CONTINUATION remplirait la mémoire avant toute décompression.
+        // An endless run of CONTINUATION frames would fill memory before any decompression.
         if (\strlen($this->openBlockBytes) > $this->maxHeaderListSize) {
-            throw new ParseException("Headers de plus de {$this->maxHeaderListSize} octets.");
+            throw new ParseException("Headers larger than {$this->maxHeaderListSize} octets.");
         }
         if (!$isComplete) {
             return null;
@@ -246,7 +246,7 @@ final class Http2Reader
         $content = $this->skip($frame->payload, 1);
         $padding = \ord($frame->payload[0]);
         if ($padding > \strlen($content)) {
-            throw new ParseException('Remplissage HTTP/2 plus long que la trame.');
+            throw new ParseException('HTTP/2 padding longer than the frame.');
         }
 
         return substr($content, 0, \strlen($content) - $padding);

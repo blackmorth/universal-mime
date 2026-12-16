@@ -21,8 +21,8 @@ use UniversalMime\Wire\Header\RawHeaderBlock;
 use UniversalMime\Wire\Header\RawHeaderLine;
 
 /**
- * Lit un message depuis un flux. Le corps est délimité par Transfer-Encoding ou
- * Content-Length quand il y a une start-line, et va jusqu'à la fin du flux sinon.
+ * Reads a message from a stream. The body is delimited by Transfer-Encoding or
+ * Content-Length when there is a start-line, and runs to the end of the stream otherwise.
  */
 #[RFC([
     ['5322', 'Internet Message Format'],
@@ -60,13 +60,13 @@ final class MessageStreamParser implements MessageParserInterface
             $headers = SipCompactForms::expand($headers);
         }
 
-        // Un email peut porter un Content-Length (mbox), mais il n'y délimite rien.
+        // An email may carry a Content-Length (mbox), but it delimits nothing there.
         $framed = $startLine === null ? $stream : $this->delimitBody($startLine, $headers, $stream);
         $message = $this->build($startLine, $headers, $framed);
 
         if ($framed !== $stream && $message->body === null) {
-            // L'épilogue et le dernier chunk doivent être lus, sinon ils seraient pris
-            // pour le début du message suivant sur une connexion persistante.
+            // The epilogue and the last chunk must be read, otherwise they would be taken
+            // for the start of the next message on a persistent connection.
             StreamReader::readAll($framed);
         }
 
@@ -74,7 +74,7 @@ final class MessageStreamParser implements MessageParserInterface
     }
 
     /**
-     * Construit le message à partir d'un corps déjà délimité : décode et découpe en parties.
+     * Builds the message from an already delimited body: decodes and splits into parts.
      */
     public function build(
         ?StartLine $startLine,
@@ -85,7 +85,7 @@ final class MessageStreamParser implements MessageParserInterface
     ): Message {
         $decoded = EncodingLayers::ofContent($headers)->decode($body, $this->decoderProvider);
 
-        // Sans boundary, un multipart ne peut pas être découpé : il reste un corps simple.
+        // Without a boundary, a multipart cannot be split: it stays a simple body.
         $contentType = $headers->contentType();
         if ($contentType?->isMultipart() && $contentType->boundary() !== null) {
             $parts = $this->mimeParser->parse($contentType, $decoded);
@@ -97,12 +97,12 @@ final class MessageStreamParser implements MessageParserInterface
     }
 
     /**
-     * Consomme la start-line si le message en a une, sinon laisse le flux intact.
+     * Consumes the start-line if the message has one, otherwise leaves the stream intact.
      */
     private function readStartLine(StreamInterface $stream): ?StartLine
     {
-        // RFC 9112 §2.2 et RFC 3261 §7.5 : des lignes vides peuvent précéder la start-line.
-        // Dans un email, une ligne vide initiale veut dire "aucun header" : il faut la rendre.
+        // RFC 9112 §2.2 and RFC 3261 §7.5: empty lines may precede the start-line.
+        // In an email, a leading empty line means "no header": it must be put back.
         $skipped = '';
         while (($line = $stream->readLine()) !== null && (new RawHeaderLine($line))->isBlank()) {
             $skipped .= $line;
@@ -136,13 +136,13 @@ final class MessageStreamParser implements MessageParserInterface
 
     private function delimitBody(StartLine $startLine, HeaderBag $headers, StreamInterface $stream): StreamInterface
     {
-        // RFC 9112 §6.3 (1) : ces réponses n'ont jamais de corps, quels que soient leurs headers.
+        // RFC 9112 §6.3 (1): these responses never have a body, whatever their headers.
         $status = $startLine->statusCode;
         if ($startLine->protocol === 'HTTP' && $status !== null && ($status < 200 || $status === 204 || $status === 304)) {
             return new LengthLimitedStream($stream, 0);
         }
 
-        // RFC 9112 §6.3 : Transfer-Encoding l'emporte sur Content-Length.
+        // RFC 9112 §6.3: Transfer-Encoding wins over Content-Length.
         if ($headers->has('Transfer-Encoding')) {
             $framed = EncodingLayers::isChunked($headers) ? new ChunkedStream($stream) : $stream;
 
@@ -155,9 +155,9 @@ final class MessageStreamParser implements MessageParserInterface
     }
 
     /**
-     * Sans Content-Length, une requête HTTP (RFC 9112 §6.3, 7) et tout message RTSP
-     * (RFC 7826 §18.17) n'ont pas de corps : ce qui suit est le message suivant. Une réponse
-     * HTTP va jusqu'à la fermeture, un message SIP reçu en UDP jusqu'à la fin du datagramme.
+     * Without Content-Length, an HTTP request (RFC 9112 §6.3, 7) and any RTSP message
+     * (RFC 7826 §18.17) have no body: what follows is the next message. An HTTP
+     * response runs until close, a SIP message received over UDP to the end of the datagram.
      */
     private function lengthWhenUndeclared(StartLine $startLine): ?int
     {
@@ -169,7 +169,7 @@ final class MessageStreamParser implements MessageParserInterface
     }
 
     /**
-     * Des longueurs contradictoires sont refusées : en choisir une ouvre la porte au
+     * Contradictory lengths are rejected: picking one opens the door to
      * "request smuggling" (RFC 9112 §11.2).
      */
     private function contentLength(HeaderBag $headers): ?int

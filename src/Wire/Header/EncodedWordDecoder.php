@@ -7,7 +7,7 @@ namespace UniversalMime\Wire\Header;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Décode les encoded-words RFC 2047 dans les valeurs de headers.
+ * Decodes RFC 2047 encoded-words in header values.
  */
 #[RFC([
     ['2047', 'MIME (Encoded-Word) Syntax and Character Sets'],
@@ -22,9 +22,9 @@ final class EncodedWordDecoder
     }
 
     /**
-     * Décode les noms d'une liste d'adresses. Un nom qui contient un caractère spécial
-     * (RFC 5322 §3.2.3 : virgule, "<", point…) est mis entre guillemets : laissé nu, il
-     * serait lu comme une autre adresse, ou réécrit autrement.
+     * Decodes the names of an address list. A name holding a special character
+     * (RFC 5322 §3.2.3: comma, "<", dot…) is quoted: left bare, it
+     * would be read as another address, or rewritten differently.
      */
     public static function decodeAddresses(string $value): string
     {
@@ -38,7 +38,7 @@ final class EncodedWordDecoder
                     return self::replaceWords($match[0], $quoteIfNeeded, wholeWordsOnly: true);
                 }
 
-                // Interdit par la RFC 2047 §5, mais courant : un encoded-word entre guillemets.
+                // Forbidden by RFC 2047 §5, but common: an encoded-word inside quotes.
                 return str_contains($match[0], '=?')
                     ? $quote(self::decode(preg_replace('/\\\\(.)/s', '$1', substr($match[0], 1, -1)) ?? ''))
                     : $match[0];
@@ -48,10 +48,10 @@ final class EncodedWordDecoder
     }
 
     /**
-     * @param callable(string): string $present reçoit le texte d'une suite d'encoded-words voisins
-     * @param bool $wholeWordsOnly RFC 2047 §5 (3) : dans une phrase, un encoded-word est un mot
-     *                             entier ; collé à d'autres caractères, il reste du texte. Le texte
-     *                             libre garde la tolérance (« Re:=?… » est courant).
+     * @param callable(string): string $present receives the text of a run of adjacent encoded-words
+     * @param bool $wholeWordsOnly RFC 2047 §5 (3): in a phrase, an encoded-word is a whole
+     *                             word; glued to other characters, it stays text. Free
+     *                             text keeps the tolerance ("Re:=?…" is common).
      */
     private static function replaceWords(string $value, callable $present, bool $wholeWordsOnly = false): string
     {
@@ -66,8 +66,8 @@ final class EncodedWordDecoder
         $run = '';
         $position = 0;
 
-        // Des mots voisins de même charset sont convertis ensemble : beaucoup d'agents
-        // coupent un caractère multi-octets (GB2312, ISO-2022-JP…) entre deux mots.
+        // Adjacent words of the same charset are converted together: many agents
+        // split a multi-byte character (GB2312, ISO-2022-JP…) across two words.
         $pendingBytes = null;
         $pendingCharset = '';
 
@@ -76,7 +76,7 @@ final class EncodedWordDecoder
             $between = substr($value, $position, $offset - $position);
             $position = $offset + \strlen($raw);
 
-            // RFC 2231 §5 : le charset peut être suivi d'une langue ("utf-8*fr").
+            // RFC 2231 §5: the charset may be followed by a language ("utf-8*fr").
             $charset = strtolower(explode('*', $word['charset'][0], 2)[0]);
             $bytes = self::bytes($word['encoding'][0], $word['text'][0]);
 
@@ -88,7 +88,7 @@ final class EncodedWordDecoder
 
             $run .= Charset::toUtf8($pendingBytes ?? '', $pendingCharset);
 
-            // L'espace entre deux encoded-words ne fait pas partie du texte.
+            // The space between two encoded-words is not part of the text.
             if (!$followsWord || $bytes === null) {
                 $result .= ($run === '' ? '' : $present($run)) . $between;
                 $run = '';
@@ -106,7 +106,7 @@ final class EncodedWordDecoder
         return $result . ($run === '' ? '' : $present($run)) . substr($value, $position);
     }
 
-    /** Bordé d'espaces, de caractères spéciaux (RFC 5322 §3.2.3) ou des limites de la valeur. */
+    /** Bounded by spaces, special characters (RFC 5322 §3.2.3) or the ends of the value. */
     private static function standsAlone(string $value, int $offset, int $length): bool
     {
         $isBoundary = static fn (string $character): bool => $character === '' || strpbrk($character, " \t\r\n()<>[]:;@\\,\"") !== false;

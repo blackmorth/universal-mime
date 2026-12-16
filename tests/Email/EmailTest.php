@@ -154,7 +154,7 @@ final class EmailTest extends TestCase
         $this->assertSame('application/octet-stream', (new AttachedFile('', 'x'))->mediaType);
         $this->assertSame('text/plain', (new AttachedFile("\xE9", 'x.txt'))->mediaType);
         if (\extension_loaded('fileinfo')) {
-            $this->assertSame('application/pdf', (new AttachedFile("%PDF-1.4\n", 'sans extension'))->mediaType);
+            $this->assertSame('application/pdf', (new AttachedFile("%PDF-1.4\n", 'no extension'))->mediaType);
         }
     }
 

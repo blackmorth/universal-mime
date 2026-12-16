@@ -46,12 +46,12 @@ final class ChunkedStreamTest extends TestCase
     public static function invalidBodies(): array
     {
         return [
-            'vide' => [''],
-            'taille non hexadécimale' => ["zz\r\nabc\r\n0\r\n\r\n"],
-            'taille négative' => ["-1\r\nabc\r\n0\r\n\r\n"],
-            'taille démesurée' => ["FFFFFFFFFFFFFFFFF\r\nabc\r\n0\r\n\r\n"],
-            'chunk tronqué' => ["5\r\nabc"],
-            'chunk plus long que prévu' => ["2\r\nabc\r\n0\r\n\r\n"],
+            'empty' => [''],
+            'non-hexadecimal size' => ["zz\r\nabc\r\n0\r\n\r\n"],
+            'negative size' => ["-1\r\nabc\r\n0\r\n\r\n"],
+            'oversized size' => ["FFFFFFFFFFFFFFFFF\r\nabc\r\n0\r\n\r\n"],
+            'truncated chunk' => ["5\r\nabc"],
+            'chunk longer than announced' => ["2\r\nabc\r\n0\r\n\r\n"],
             'dernier chunk absent' => ["3\r\nabc\r\n"],
         ];
     }

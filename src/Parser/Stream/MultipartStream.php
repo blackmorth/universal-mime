@@ -10,8 +10,8 @@ use UniversalMime\Wire\Header\RawHeaderLine;
 use UniversalMime\Wire\Message\RawMessage;
 
 /**
- * Découpe un corps multipart en parties, lues une par une à la demande.
- * Préambule et épilogue sont ignorés. Un délimiteur final absent est toléré.
+ * Splits a multipart body into parts, read one by one on demand.
+ * Preamble and epilogue are ignored. A missing final delimiter is tolerated.
  *
  * @implements \IteratorAggregate<int, RawMessage>
  */
@@ -66,7 +66,7 @@ final class MultipartStream implements \IteratorAggregate
 
     private function isAnyDelimiter(string $line): bool
     {
-        // Presque toutes les lignes sont du contenu : les écarter avant de les recopier.
+        // Almost every line is content: rule them out before copying them.
         if (!str_starts_with($line, $this->delimiter)) {
             return false;
         }

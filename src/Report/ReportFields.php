@@ -8,15 +8,15 @@ use UniversalMime\Model\Header;
 use UniversalMime\Wire\Octets;
 
 /**
- * Mise en forme des champs des avis de remise et de lecture.
+ * Formatting of the fields of delivery and read reports.
  *
  * @internal
  */
 final class ReportFields
 {
     /**
-     * Champ "type; valeur" (address-type, mta-name-type…) : "rfc822" ou "dns" par défaut,
-     * "utf-8" pour une adresse internationalisée (RFC 6533 §3).
+     * "type; value" field (address-type, mta-name-type…): "rfc822" or "dns" by default,
+     * "utf-8" for an internationalised address (RFC 6533 §3).
      */
     public static function typed(string $value, string $defaultType): string
     {
@@ -31,7 +31,7 @@ final class ReportFields
     }
 
     /**
-     * Les champs fournis, dans l'ordre ; un champ optionnel absent est null.
+     * The fields given, in order; a missing optional field is null.
      *
      * @return list<Header>
      */
@@ -46,7 +46,7 @@ final class ReportFields
         return $date === null ? null : new Header($name, $date->format(\DateTimeInterface::RFC2822));
     }
 
-    /** Champ optionnel typé, null si la valeur manque. */
+    /** Typed optional field, null if the value is missing. */
     public static function optionalTyped(string $name, ?string $value, string $defaultType): ?Header
     {
         return $value === null ? null : new Header($name, self::typed($value, $defaultType));

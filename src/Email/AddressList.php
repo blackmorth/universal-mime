@@ -7,7 +7,7 @@ namespace UniversalMime\Email;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Contenu d'un header d'adresses : From, To, Cc, Reply-To…
+ * Content of an address header: From, To, Cc, Reply-To…
  */
 #[RFC([
     ['5322', 'Internet Message Format (Address Specification, section 3.4)'],
@@ -24,7 +24,7 @@ final class AddressList
     }
 
     /**
-     * Lit une valeur de header, telle que la rend $headers->get('To')->value.
+     * Reads a header value, as returned by $headers->get('To')->value.
      */
     public static function parse(string $headerValue): self
     {
@@ -32,7 +32,7 @@ final class AddressList
     }
 
     /**
-     * @internal accepte aussi les formes texte, plusieurs adresses par chaîne comprises
+     * @internal also accepts text forms, including several addresses per string
      */
     public static function of(Address|AddressGroup|string ...$entries): self
     {
@@ -45,7 +45,7 @@ final class AddressList
     }
 
     /**
-     * Toutes les adresses, celles des groupes comprises.
+     * Every address, including those in groups.
      *
      * @return list<Address>
      */

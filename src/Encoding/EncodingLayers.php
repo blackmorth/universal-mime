@@ -12,11 +12,11 @@ use UniversalMime\Model\HeaderBag;
 use UniversalMime\Parser\Stream\StreamInterface;
 
 /**
- * Les encodages empilés sur un corps, du plus externe au plus interne.
+ * The encodings stacked on a body, from outermost to innermost.
  *
- * Un encodage inconnu arrête la pile : ce qu'il enveloppe est illisible, donc le corps
- * reste encodé à partir de là, à la lecture comme à l'écriture. Un message lu puis
- * réécrit garde ainsi un corps conforme à ses headers.
+ * An unknown encoding stops the stack: what it wraps is unreadable, so the body
+ * stays encoded from there on, when reading as when writing. A message read then
+ * rewritten thus keeps a body consistent with its headers.
  */
 #[RFC([
     ['2045', 'Content-Transfer-Encoding Header Field (section 6)'],
@@ -28,14 +28,14 @@ final class EncodingLayers
     private const IDENTITY = ['7bit', '8bit', 'binary', 'identity'];
 
     /**
-     * @param string[] $encodings du plus externe au plus interne, en minuscules
+     * @param string[] $encodings from outermost to innermost, lowercase
      */
     private function __construct(private readonly array $encodings)
     {
     }
 
     /**
-     * Content-Encoding s'applique au contenu, Content-Transfer-Encoding par-dessus.
+     * Content-Encoding applies to the content, Content-Transfer-Encoding on top of it.
      */
     public static function ofContent(HeaderBag $headers): self
     {
@@ -46,8 +46,8 @@ final class EncodingLayers
     }
 
     /**
-     * Transfer-Encoding du message. "chunked", toujours le plus externe, en est exclu :
-     * c'est un cadrage, voir isChunked().
+     * The message's Transfer-Encoding. "chunked", always the outermost, is excluded:
+     * it is framing, see isChunked().
      */
     public static function ofTransfer(HeaderBag $headers): self
     {
@@ -71,7 +71,7 @@ final class EncodingLayers
         foreach ($this->encodings as $encoding) {
             $decoder = $decoders->get($encoding);
 
-            // Le registre rend le décodeur identité pour un encodage qu'il ne connaît pas.
+            // The registry returns the identity decoder for an encoding it does not know.
             $isUnknown = $decoder === null
                 || ($decoder instanceof IdentityStreamDecoder && !\in_array($encoding, self::IDENTITY, true));
             if ($isUnknown) {
@@ -109,7 +109,7 @@ final class EncodingLayers
     {
         $tokens = [];
         foreach ($headers->all($name) as $header) {
-            // Paramètres et commentaires se rencontrent sur ces champs, sans effet sur le décodage.
+            // Parameters and comments appear on these fields, with no effect on decoding.
             $value = preg_replace('/\([^()]*\)/', '', $header->value) ?? $header->value;
             foreach (explode(',', $value) as $token) {
                 $token = strtolower(trim(explode(';', $token, 2)[0]));

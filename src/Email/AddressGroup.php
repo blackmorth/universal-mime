@@ -9,7 +9,7 @@ use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\InvalidAddressException;
 
 /**
- * Groupe nommé, éventuellement vide : "undisclosed-recipients:;".
+ * Named group, possibly empty: "undisclosed-recipients:;".
  */
 #[RFC([
     ['5322', 'Internet Message Format (Group Syntax, section 3.4)'],
@@ -24,7 +24,7 @@ final class AddressGroup
         public readonly array $members = [],
     ) {
         if (trim($name) === '') {
-            throw new InvalidAddressException('Un groupe d\'adresses doit avoir un nom.');
+            throw new InvalidAddressException('An address group must have a name.');
         }
         Address::assertDisplayable($name);
     }
@@ -33,7 +33,7 @@ final class AddressGroup
     {
         $members = implode(', ', array_map(static fn (Address $address): string => $address->toHeaderValue(), $this->members));
 
-        // RFC 2047 §5 : un nom non ASCII, encodé à l'écriture, doit être séparé du ":" par un espace.
+        // RFC 2047 §5: a non-ASCII name, encoded when written, must be separated from the ":" by a space.
         $separator = Octets::hasEightBit($this->name) ? ' :' : ':';
 
         return Address::phrase($this->name) . $separator . ($members === '' ? '' : ' ' . $members) . ';';

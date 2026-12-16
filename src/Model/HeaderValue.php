@@ -7,8 +7,8 @@ namespace UniversalMime\Model;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Représente une valeur de header brute (unfolded).
- * Le parsing est délégué à ContentType, ContentDisposition, Parameter, etc.
+ * A raw (unfolded) header value.
+ * Parsing is delegated to ContentType, ContentDisposition, Parameter, etc.
  */
 #[RFC([
     ['5322', 'Internet Message Format (Header Field Values)'],

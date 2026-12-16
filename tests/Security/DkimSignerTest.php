@@ -13,7 +13,7 @@ use UniversalMime\Security\DkimSigner;
 #[RequiresPhpExtension('openssl')]
 final class DkimSignerTest extends TestCase
 {
-    /** Message et clé de la RFC 8463, annexe A. */
+    /** Message and key from RFC 8463, appendix A. */
     private const EMAIL = "From: Joe SixPack <joe@football.example.com>\r\n"
         . "To: Suzie Q <suzie@shopping.example.net>\r\n"
         . "Subject: Is dinner ready?\r\n"
@@ -26,8 +26,8 @@ final class DkimSignerTest extends TestCase
         . "-----END PRIVATE KEY-----\n";
 
     /**
-     * Le "bh" est celui de la RFC. Le "b" diffère, car nous signons d'autres headers : il a
-     * été vérifié avec dkimpy.
+     * The "bh" is the RFC's. The "b" differs, since we sign other headers: it was
+     * verified with dkimpy.
      */
     #[RequiresPhpExtension('sodium')]
     public function testEd25519(): void
@@ -74,7 +74,7 @@ final class DkimSignerTest extends TestCase
     }
 
     /**
-     * RFC 6376 §3.4.5 : espaces réduits, lignes vides finales ignorées.
+     * RFC 6376 §3.4.5: spaces reduced, trailing empty lines ignored.
      */
     public function testCanonicalization(): void
     {

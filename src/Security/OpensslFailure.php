@@ -12,7 +12,7 @@ use UniversalMime\Exception\SecurityException;
 final class OpensslFailure
 {
     /**
-     * Ajoute à la raison la dernière erreur d'OpenSSL, et vide sa file.
+     * Adds OpenSSL's last error to the reason, and empties its queue.
      */
     public static function because(string $reason): SecurityException
     {

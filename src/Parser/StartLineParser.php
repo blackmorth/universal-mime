@@ -10,8 +10,8 @@ use UniversalMime\Model\StartLine;
 use UniversalMime\Wire\Line;
 
 /**
- * Analyse une Start-Line générique (HTTP, SIP, RTSP ou MSRP).
- * La méthode n'est pas comparée à une liste : HTTP et SIP acceptent des extensions.
+ * Parses a generic Start-Line (HTTP, SIP, RTSP or MSRP).
+ * The method is not checked against a list: HTTP and SIP accept extensions.
  */
 #[RFC([
     ['7230', 'HTTP Start-Line Syntax'],
@@ -23,9 +23,9 @@ final class StartLineParser implements StartLineParserInterface
     private const VERSION = '(?<protocol>HTTP|SIP|RTSP)\/(?<version>\d(?:\.\d)?)';
 
     /**
-     * Analyse une start-line brute et retourne un StartLine immuable.
+     * Parses a raw start-line and returns an immutable StartLine.
      *
-     * @param string $line Ligne brute sans CRLF
+     * @param string $line raw line without CRLF
      */
     public function parse(string $line): StartLine
     {
@@ -53,7 +53,7 @@ final class StartLineParser implements StartLineParserInterface
             );
         }
 
-        // RFC 4975 §9 : "MSRP <transaction> SEND" ou "MSRP <transaction> 200 OK"
+        // RFC 4975 §9: "MSRP <transaction> SEND" or "MSRP <transaction> 200 OK"
         if (preg_match('/^MSRP (?<id>[A-Za-z0-9][A-Za-z0-9.+%=-]{3,31}) (?:(?<status>\d{3})(?: (?<reason>.*))?|(?<method>[A-Z]+))$/D', $line, $m, PREG_UNMATCHED_AS_NULL)) {
             return new StartLine(
                 raw: $line,

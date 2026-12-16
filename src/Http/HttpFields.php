@@ -13,11 +13,11 @@ use UniversalMime\Model\Message;
 use UniversalMime\Model\StartLine;
 
 /**
- * Traduit les champs HTTP/2 et HTTP/3, où la start-line devient des pseudo-headers
- * (":method"…), vers le modèle commun et inversement.
+ * Translates HTTP/2 and HTTP/3 fields, where the start-line becomes pseudo-headers
+ * (":method"…), to the common model and back.
  *
- * Les contrôles sont stricts : un champ mal formé, recopié dans un message HTTP/1.1, y
- * permettrait d'injecter une requête ("request smuggling").
+ * Checks are strict: a malformed field, copied into an HTTP/1.1 message, would
+ * allow injecting a request ("request smuggling").
  *
  * @internal
  */
@@ -27,7 +27,7 @@ use UniversalMime\Model\StartLine;
 ])]
 final class HttpFields
 {
-    /** Propres à une connexion HTTP/1.1, interdits au-delà. */
+    /** Specific to an HTTP/1.1 connection, forbidden beyond it. */
     private const CONNECTION_FIELDS = ['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade'];
 
     private const TOKEN = '/^[!#$%&\'*+.^_`|~0-9a-z-]+$/D';
@@ -52,7 +52,7 @@ final class HttpFields
                 continue;
             }
             if ($headers !== [] || isset($pseudo[$field->name])) {
-                throw new ParseException("Pseudo-header {$field->name} répété ou mal placé.");
+                throw new ParseException("Pseudo-header {$field->name} repeated or misplaced.");
             }
             self::checkValue($field);
             $pseudo[$field->name] = $field->value;
@@ -84,7 +84,7 @@ final class HttpFields
     {
         $startLine = $message->startLine;
         if ($startLine?->protocol !== 'HTTP') {
-            throw new WriteException('Seul un message HTTP peut être écrit en HTTP/2 ou HTTP/3.');
+            throw new WriteException('Only an HTTP message can be written as HTTP/2 or HTTP/3.');
         }
 
         if ($startLine->statusCode !== null) {
@@ -100,7 +100,7 @@ final class HttpFields
             $fields[] = new Header(':authority', $target);
         } else {
             if (!str_starts_with($target, '/') && $target !== '*') {
-                throw new WriteException('La cible doit être un chemin ou "*" ; mettre l\'hôte dans le header Host.');
+                throw new WriteException('The target must be a path or "*"; put the host in the Host header.');
             }
             $fields[] = new Header(':scheme', $startLine->scheme ?? $defaultScheme);
             if ($host !== null) {
@@ -121,7 +121,7 @@ final class HttpFields
      */
     public static function plain(HeaderBag $headers): array
     {
-        // RFC 9110 §7.6.1 : Connection nomme d'autres champs propres à la connexion.
+        // RFC 9110 §7.6.1: Connection names other connection-specific fields.
         $dropped = self::CONNECTION_FIELDS;
         foreach ($headers->all('Connection') as $connection) {
             array_push($dropped, ...array_map(trim(...), explode(',', strtolower($connection->value))));
@@ -152,7 +152,7 @@ final class HttpFields
     {
         $status = $pseudo[':status'];
         if (\count($pseudo) !== 1 || !preg_match('/^[1-9]\d{2}$/D', $status)) {
-            throw new ParseException('Pseudo-headers de réponse invalides.');
+            throw new ParseException('Invalid response pseudo-headers.');
         }
 
         return new StartLine(
@@ -161,7 +161,7 @@ final class HttpFields
             protocol: 'HTTP',
             version: $version,
             statusCode: (int) $status,
-            reasonPhrase: '', // n'existe plus depuis HTTP/2
+            reasonPhrase: '', // gone since HTTP/2
         );
     }
 
@@ -176,12 +176,12 @@ final class HttpFields
         $allowed = [...$expected, ':authority'];
 
         if (array_diff($expected, array_keys($pseudo)) !== [] || array_diff(array_keys($pseudo), $allowed) !== []) {
-            throw new ParseException('Pseudo-headers de requête manquants ou inconnus.');
+            throw new ParseException('Missing or unknown request pseudo-headers.');
         }
 
         $target = $pseudo[$isConnect ? ':authority' : ':path'];
         if (!preg_match('/^[!#$%&\'*+.^_`|~0-9A-Za-z-]+$/D', $method) || !preg_match('/^[^\x00-\x20\x7F]+$/D', $target)) {
-            throw new ParseException('Méthode ou cible invalide.');
+            throw new ParseException('Invalid method or target.');
         }
 
         return new StartLine(
@@ -196,7 +196,7 @@ final class HttpFields
     }
 
     /**
-     * Le modèle garde l'hôte dans Host, comme en HTTP/1.1.
+     * The model keeps the host in Host, as in HTTP/1.1.
      */
     private static function withHost(HeaderBag $headers, ?string $authority): HeaderBag
     {
@@ -206,7 +206,7 @@ final class HttpFields
 
         foreach ($headers->all('host') as $host) {
             if (strtolower($host->value) !== strtolower($authority)) {
-                throw new ParseException('Host et :authority se contredisent.');
+                throw new ParseException('Host and :authority contradict each other.');
             }
         }
 
@@ -214,7 +214,7 @@ final class HttpFields
     }
 
     /**
-     * Cookie peut être découpé pour mieux se compresser (RFC 9113 §8.2.3).
+     * Cookie may be split to compress better (RFC 9113 §8.2.3).
      */
     private static function withJoinedCookies(HeaderBag $headers): HeaderBag
     {
@@ -232,7 +232,7 @@ final class HttpFields
             \in_array($field->name, self::CONNECTION_FIELDS, true)
             || ($field->name === 'te' && strtolower($field->value) !== 'trailers')
         ) {
-            throw new ParseException("Header {$field->name} interdit après HTTP/1.1.");
+            throw new ParseException("Header {$field->name} forbidden after HTTP/1.1.");
         }
         self::checkValue($field);
 
@@ -242,14 +242,14 @@ final class HttpFields
     private static function checkValue(Header $field): void
     {
         if (!self::isValidValue($field->value)) {
-            throw new ParseException("Valeur invalide dans le header {$field->name}.");
+            throw new ParseException("Invalid value in the {$field->name} header.");
         }
     }
 
     private static function checkWritable(Header $field): void
     {
         if (!self::isValidValue($field->value)) {
-            throw new WriteException("Valeur invalide dans le header {$field->name}.");
+            throw new WriteException("Invalid value in the {$field->name} header.");
         }
     }
 

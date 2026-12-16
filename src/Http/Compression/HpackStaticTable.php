@@ -7,14 +7,14 @@ namespace UniversalMime\Http\Compression;
 use UniversalMime\Attributes\RFC;
 
 /**
- * Champs courants connus des deux côtés d'une connexion HTTP/2.
+ * Common fields known to both sides of an HTTP/2 connection.
  */
 #[RFC([
     ['7541', 'HPACK: Static Table Definition (appendix A)'],
 ])]
 final class HpackStaticTable
 {
-    /** Extrait du texte de la RFC : index => [nom, valeur]. */
+    /** Taken from the RFC text: index => [name, value]. */
     public const ENTRIES = [
         1 => [':authority', ''],
         2 => [':method', 'GET'],

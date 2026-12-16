@@ -7,8 +7,8 @@ namespace UniversalMime\Attributes;
 use Attribute;
 
 /**
- * Déclare les protocoles pour lesquels une classe est applicable.
- * Exemple : #[Protocol(['HTTP', 'SIP'])]
+ * Declares the protocols a class applies to.
+ * Example: #[Protocol(['HTTP', 'SIP'])]
  */
 #[Attribute(Attribute::TARGET_CLASS)]
 final class Protocol

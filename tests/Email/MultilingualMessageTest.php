@@ -16,7 +16,7 @@ use UniversalMime\Model\Body;
 use UniversalMime\Model\Part;
 use UniversalMime\UniversalMime;
 
-/** RFC 8255 : les exemples du §8 (tests/fixtures/rfc/rfc8255-*.eml). */
+/** RFC 8255: the examples of §8 (tests/fixtures/rfc/rfc8255-*.eml). */
 final class MultilingualMessageTest extends TestCase
 {
     /**
@@ -25,10 +25,10 @@ final class MultilingualMessageTest extends TestCase
     public static function selections(): iterable
     {
         yield '8.1 espagnol' => ['8.1', ['es'], 'Hola, el contenido'];
-        yield '8.1 « en » trouve en-GB' => ['8.1', ['en'], 'Hello, this message'];
+        yield '8.1 "en" finds en-GB' => ['8.1', ['en'], 'Hello, this message'];
         yield '8.1 en-GB-oed raccourci en en-GB' => ['8.1', ['en-GB-oed'], 'Hello, this message'];
-        yield '8.1 langue absente : première traduction' => ['8.1', ['de'], 'Hello, this message'];
-        yield '8.1 seconde préférence, raccourcie (RFC 4647 §3.4)' => ['8.1', ['de', 'es-MX'], 'Hola, el contenido'];
+        yield '8.1 missing language: first translation' => ['8.1', ['de'], 'Hello, this message'];
+        yield '8.1 second preference, truncated (RFC 4647 §3.4)' => ['8.1', ['de', 'es-MX'], 'Hola, el contenido'];
         yield '8.2 es-ES' => ['8.2', ['es-ES'], 'Hola, el contenido'];
     }
 
@@ -44,7 +44,7 @@ final class MultilingualMessageTest extends TestCase
         $this->assertStringStartsWith($start, $chosen->textContents());
     }
 
-    /** §4 : sans langue commune, la partie sans langue (zxx) plutôt que la première traduction. */
+    /** §4: with no common language, the part with no language (zxx) rather than the first translation. */
     public function testLanguageIndependentPartAsFallback(): void
     {
         $chosen = MultilingualMessage::from(UniversalMime::parse($this->fixture('8.2')))->bestFor(['ja']);
@@ -60,7 +60,7 @@ final class MultilingualMessageTest extends TestCase
         $this->assertStringContainsString('multiple languages', $message->preface->textContents());
     }
 
-    /** §8.3 : chaque traduction est un multipart/alternative ; le sujet est traduit. */
+    /** §8.3: each translation is a multipart/alternative; the subject is translated. */
     public function testComplexMessage(): void
     {
         $chosen = MultilingualMessage::from(UniversalMime::parse($this->fixture('8.3')))->bestFor(['es']);
@@ -89,14 +89,14 @@ final class MultilingualMessageTest extends TestCase
         $this->assertSame('15:00', $message->bestFor(['ja'])->textContents());
     }
 
-    /** RFC 8255 §3.3 : la partie sans langue est unique et vient en dernier. */
+    /** RFC 8255 §3.3: the part with no language is unique and comes last. */
     public function testLanguageIndependentPartMustBeLast(): void
     {
         $this->expectException(WriteException::class);
         MultilingualMessage::build('p', new Translation('zxx', 's', Part::text('x')), new Translation('fr', 's', Part::text('x')));
     }
 
-    /** Trouvé par le stress test : une étiquette numérique ne doit pas devenir un entier. */
+    /** Found by the stress test: a numeric tag must not become an integer. */
     public function testNumericLanguageTag(): void
     {
         $raw = "Content-Type: multipart/multilingual; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\npréface\r\n"
@@ -124,7 +124,7 @@ final class MultilingualMessageTest extends TestCase
         MultilingualMessage::from(new Part(
             UniversalMime::parse("Content-Type: multipart/multilingual; boundary=b\r\n\r\n")->content()->headers,
             Body::fromString(''),
-            [Part::text('préface'), Part::text('sans langue')]
+            [Part::text('preface'), Part::text('no language')]
         ));
     }
 

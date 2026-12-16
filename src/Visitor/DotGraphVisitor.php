@@ -12,25 +12,25 @@ use UniversalMime\Model\Part;
 use UniversalMime\Model\StartLine;
 
 /**
- * L'arbre d'un message au format DOT (Graphviz), pour déboguer MHTML, DSN/MDN et multipart
- * imbriqués : un nœud par message ou partie, avec ce qui sert à les relier (Content-ID,
- * Content-Location, nom de fichier) et le résumé du corps. `dot -Tsvg` le dessine.
+ * The tree of a message in DOT format (Graphviz), to debug MHTML, DSN/MDN and nested
+ * multiparts: one node per message or part, with what links them (Content-ID,
+ * Content-Location, file name) and the body summary. `dot -Tsvg` draws it.
  */
 final class DotGraphVisitor extends AbstractMessageVisitor
 {
-    /** Headers qui désignent une partie ou un message : le reste alourdirait le dessin. */
+    /** Headers that name a part or a message: the rest would clutter the drawing. */
     private const SHOWN_HEADERS = ['content-id', 'content-location', 'content-disposition', 'message-id', 'subject', 'start'];
     private const MAX_VALUE_LENGTH = 60;
 
     /** @var list<string> */
     private array $statements = [];
-    /** @var list<array{id: string, lines: list<string>}> nœuds ouverts, le plus profond en dernier */
+    /** @var list<array{id: string, lines: list<string>}> open nodes, the deepest last */
     private array $open = [];
     private int $nodes = 0;
 
     public function enterMessage(Message $message): void
     {
-        $this->enter('message ' . $message->contentType()->mime(), $this->open === [] ? '' : 'message joint');
+        $this->enter('message ' . $message->contentType()->mime(), $this->open === [] ? '' : 'attached message');
     }
 
     public function enterPart(Part $part): void
@@ -57,7 +57,7 @@ final class DotGraphVisitor extends AbstractMessageVisitor
 
     public function visitBody(Body $body, Entity $entity): void
     {
-        $this->addLine('corps : ' . BodySummary::of($body, $entity)->describe());
+        $this->addLine('body: ' . BodySummary::of($body, $entity)->describe());
     }
 
     public function leaveMessage(Message $message): void
@@ -88,13 +88,13 @@ final class DotGraphVisitor extends AbstractMessageVisitor
 
     private function addLine(string $line): void
     {
-        $this->open[array_key_last($this->open) ?? throw new \LogicException('Aucun nœud ouvert : passer par MessageWalker.')]['lines'][] = $line;
+        $this->open[array_key_last($this->open) ?? throw new \LogicException('No open node: go through MessageWalker.')]['lines'][] = $line;
     }
 
     private function leave(): void
     {
-        $node = array_pop($this->open) ?? throw new \LogicException('Aucun nœud ouvert : passer par MessageWalker.');
-        // DOT : "\l" termine une ligne alignée à gauche ; guillemets et barres obliques échappés.
+        $node = array_pop($this->open) ?? throw new \LogicException('No open node: go through MessageWalker.');
+        // DOT: "\l" ends a left-aligned line; quotes and backslashes escaped.
         $label = implode('', array_map(
             static fn (string $line): string => addcslashes(mb_strimwidth($line, 0, self::MAX_VALUE_LENGTH, '…', 'UTF-8'), '"\\') . '\l',
             $node['lines']

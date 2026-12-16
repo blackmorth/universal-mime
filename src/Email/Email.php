@@ -13,7 +13,7 @@ use UniversalMime\Model\Message;
 use UniversalMime\Model\Part;
 
 /**
- * Compose un email à envoyer. Immuable : chaque méthode rend une nouvelle instance.
+ * Composes an email to send. Immutable: each method returns a new instance.
  */
 #[RFC([
     ['5322', 'Internet Message Format (Field Definitions, section 3.6)'],
@@ -23,7 +23,7 @@ use UniversalMime\Model\Part;
 ])]
 final class Email
 {
-    /** Écrits par les méthodes de cette classe, ou par MessageWriter. */
+    /** Written by this class's methods, or by MessageWriter. */
     private const MANAGED_HEADERS = [
         'from', 'sender', 'reply-to', 'to', 'cc', 'bcc', 'subject', 'date', 'message-id',
         'in-reply-to', 'references', 'mime-version',
@@ -66,8 +66,8 @@ final class Email
     }
 
     /**
-     * Personne qui envoie vraiment, quand ce n'est pas l'auteur. Obligatoire s'il y a
-     * plusieurs auteurs (RFC 5322 §3.6.2).
+     * Person actually sending, when not the author. Mandatory when there are
+     * several authors (RFC 5322 §3.6.2).
      */
     public function sender(Address|string $sender): self
     {
@@ -82,7 +82,7 @@ final class Email
     }
 
     /**
-     * Comme cc() et bcc(), s'ajoute aux destinataires déjà donnés.
+     * Like cc() and bcc(), adds to the recipients already given.
      */
     public function to(Address|AddressGroup|string ...$addresses): self
     {
@@ -95,7 +95,7 @@ final class Email
     }
 
     /**
-     * Copie cachée : présente dans recipients(), jamais dans le message.
+     * Blind copy: present in recipients(), never in the message.
      */
     public function bcc(Address|AddressGroup|string ...$addresses): self
     {
@@ -103,9 +103,9 @@ final class Email
     }
 
     /**
-     * Adresse où reviennent les erreurs de remise : l'expéditeur annoncé au serveur SMTP
-     * (envelopeSender()). Aucun header n'est écrit : Return-Path est ajouté à la remise
-     * finale (RFC 5321 §4.4).
+     * Address where delivery errors return: the sender announced to the SMTP server
+     * (envelopeSender()). No header is written: Return-Path is added at final
+     * delivery (RFC 5321 §4.4).
      */
     public function returnPath(Address|string $address): self
     {
@@ -125,7 +125,7 @@ final class Email
     }
 
     /**
-     * Par défaut, l'heure de toMessage().
+     * Defaults to the time of toMessage().
      */
     public function date(\DateTimeInterface $date): self
     {
@@ -133,7 +133,7 @@ final class Email
     }
 
     /**
-     * @param string $messageId sans les chevrons ; tiré au hasard par défaut
+     * @param string $messageId without angle brackets; random by default
      */
     public function messageId(string $messageId): self
     {
@@ -145,8 +145,8 @@ final class Email
     }
 
     /**
-     * Range l'email dans la même conversation que le message auquel il répond. Les
-     * destinataires et le sujet restent à donner.
+     * Files the email in the same conversation as the message it replies to. The
+     * recipients and subject still have to be given.
      */
     public function answering(Message $original): self
     {
@@ -155,7 +155,7 @@ final class Email
             return $this;
         }
 
-        // RFC 5322 §3.6.4 : à défaut de References, un In-Reply-To d'un seul identifiant en tient lieu.
+        // RFC 5322 §3.6.4: without References, an In-Reply-To with a single identifier stands in.
         $previous = $original->headers->get('References')?->value;
         if ($previous === null) {
             $inReplyTo = $original->headers->get('In-Reply-To')->value ?? '';
@@ -169,8 +169,8 @@ final class Email
     }
 
     /**
-     * @param bool $flowed envoie le texte en format=flowed (RFC 3676) : les longs paragraphes
-     *                     sont coupés pour le transport et recollés à l'affichage
+     * @param bool $flowed sends the text as format=flowed (RFC 3676): long paragraphs
+     *                     are cut for transport and joined back for display
      */
     public function text(string $text, bool $flowed = false): self
     {
@@ -181,7 +181,7 @@ final class Email
     }
 
     /**
-     * @param string $html une image jointe par embed() s'y désigne par "cid:" et son nom
+     * @param string $html an image attached with embed() is referred to by "cid:" and its name
      */
     public function html(string $html): self
     {
@@ -194,13 +194,13 @@ final class Email
     }
 
     /**
-     * Joint une image affichée par le HTML : <img src="cid:logo.png"> pour un fichier nommé logo.png.
+     * Attaches an image displayed by the HTML: <img src="cid:logo.png"> for a file named logo.png.
      */
     public function embed(AttachmentSource $file): self
     {
         foreach ($this->embedded as $other) {
             if ($other->fileName() === $file->fileName()) {
-                throw new WriteException("Deux fichiers intégrés portent le nom {$file->fileName()}.");
+                throw new WriteException("Two embedded files are named {$file->fileName()}.");
             }
         }
 
@@ -208,29 +208,29 @@ final class Email
     }
 
     /**
-     * Ajoute un header sans méthode dédiée : List-Unsubscribe, Auto-Submitted, X-…
+     * Adds a header that has no dedicated method: List-Unsubscribe, Auto-Submitted, X-…
      */
     public function header(string $name, string $value): self
     {
         $lowerName = strtolower($name);
         if (\in_array($lowerName, self::MANAGED_HEADERS, true) || str_starts_with($lowerName, 'content-')) {
-            throw new WriteException("Le header {$name} est géré par la classe Email.");
+            throw new WriteException("The {$name} header is managed by the Email class.");
         }
 
         return $this->changed(static fn (self $email) => $email->extraHeaders[] = new Header($name, $value));
     }
 
     /**
-     * Expéditeur à annoncer au serveur SMTP : returnPath(), sinon Sender, sinon le premier From.
+     * Sender to announce to the SMTP server: returnPath(), else Sender, else the first From.
      */
     public function envelopeSender(): Address
     {
         return $this->returnPath ?? $this->sender ?? $this->from->addresses()[0]
-            ?? throw new WriteException('L\'email n\'a pas d\'expéditeur.');
+            ?? throw new WriteException('The email has no sender.');
     }
 
     /**
-     * Destinataires à annoncer au serveur SMTP, copies cachées comprises et sans doublon.
+     * Recipients to announce to the SMTP server, blind copies included, without duplicates.
      *
      * @return list<Address>
      */
@@ -239,7 +239,7 @@ final class Email
         $recipients = [];
         foreach ([$this->to, $this->cc, $this->bcc] as $list) {
             foreach ($list->addresses() as $address) {
-                // Seul le domaine ignore la casse (RFC 5321 §2.4).
+                // Only the domain is case-insensitive (RFC 5321 §2.4).
                 $recipients[$address->localPart() . '@' . strtolower($address->domain())] ??= $address;
             }
         }
@@ -248,17 +248,17 @@ final class Email
     }
 
     /**
-     * Sans date() ni messageId(), chaque appel donne une nouvelle date et un nouvel
-     * identifiant : garder le résultat pour le renvoyer à l'identique.
+     * Without date() or messageId(), each call gives a new date and a new
+     * identifier: keep the result to resend it identically.
      */
     public function toMessage(): Message
     {
         $sender = $this->envelopeSender();
         if ($this->sender === null && \count($this->from->addresses()) > 1) {
-            throw new WriteException('Avec plusieurs auteurs, sender() est obligatoire.');
+            throw new WriteException('With several authors, sender() is mandatory.');
         }
         if ($this->recipients() === []) {
-            throw new WriteException('L\'email n\'a pas de destinataire.');
+            throw new WriteException('The email has no recipient.');
         }
 
         $headers = [
@@ -297,7 +297,7 @@ final class Email
         if ($this->html !== null) {
             $bodies[] = $this->htmlWithImages($this->html, $sender);
         } else {
-            // Rien ne les affiche : elles deviennent des pièces jointes ordinaires.
+            // Nothing displays them: they become ordinary attachments.
             foreach ($this->embedded as $file) {
                 $attachments[] = $file->asAttachment();
             }
@@ -327,7 +327,7 @@ final class Email
             $contentIds["cid:{$file->fileName()}"] = $contentIds['cid:' . rawurlencode($file->fileName())] = "cid:{$contentId}";
         }
 
-        // Le guillemet, l'espace… qui suit évite de confondre "a.png" et "a.png.jpg".
+        // The quote, space… that follows avoids confusing "a.png" with "a.png.jpg".
         $names = implode('|', array_map(static fn (string $name): string => preg_quote($name, '/'), array_keys($contentIds)));
         $html = preg_replace_callback(
             "/(?:{$names})(?=[\"'\\s)<>&]|\$)/D",
@@ -336,7 +336,7 @@ final class Email
         ) ?? $html;
 
         $related = Part::multipart('related', Part::text($html, 'html'), ...$images);
-        // RFC 2387 §3.1 : le type de la partie principale est obligatoire.
+        // RFC 2387 §3.1: the type of the root part is mandatory.
         $contentType = (new ContentType('multipart', 'related'))->withParam('type', 'text/html');
 
         return new Part(

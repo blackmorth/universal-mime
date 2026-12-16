@@ -7,8 +7,8 @@ namespace UniversalMime\Attributes;
 use Attribute;
 
 /**
- * Associe une classe BodyContext à un ou plusieurs Content-Type MIME.
- * Exemples :
+ * Binds a BodyContext class to one or more MIME Content-Types.
+ * Examples:
  *   #[MimeContext(['application/json'])]
  *   #[MimeContext(['application/*+json'], priority: 50)]
  *   #[MimeContext(['application/sdp'], priority: 100)]

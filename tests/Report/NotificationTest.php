@@ -13,7 +13,7 @@ use UniversalMime\Report\DispositionNotification;
 use UniversalMime\Report\RecipientDeliveryStatus;
 use UniversalMime\UniversalMime;
 
-/** Écriture des avis de remise (RFC 3464) et de lecture (RFC 8098), relus par notre lecteur. */
+/** Writing delivery (RFC 3464) and read (RFC 8098) reports, read back by our reader. */
 final class NotificationTest extends TestCase
 {
     public function testDeliveryStatusNotificationIsReadBack(): void
@@ -55,7 +55,7 @@ final class NotificationTest extends TestCase
         $this->assertSame('Devis', $original->headers->get('Subject')?->value);
     }
 
-    /** RFC 6533 §3 et §6 : une adresse internationalisée fait passer l'avis en "global". */
+    /** RFC 6533 §3 and §6: an internationalised address switches the report to "global". */
     public function testInternationalRecipientUsesGlobalDeliveryStatus(): void
     {
         $dsn = new DeliveryStatusNotification('mx.example.net', [new RecipientDeliveryStatus('jöran@exämple.org', 'failed', '5.1.1')], 'Échec.');

@@ -30,8 +30,8 @@ final class Body
     }
 
     /**
-     * Le corps décodé en entier. Le premier appel consomme le flux, les suivants
-     * rendent la même valeur : à ne pas mélanger avec une lecture directe de $stream.
+     * The whole decoded body. The first call consumes the stream, the next ones
+     * return the same value: do not mix with a direct read of $stream.
      */
     public function contents(): string
     {

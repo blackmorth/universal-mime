@@ -16,7 +16,7 @@ use UniversalMime\Security\DkimVerifier;
 #[RequiresPhpExtension('openssl')]
 final class DkimVerifierTest extends TestCase
 {
-    /** RFC 8463, annexe A.3 : une signature Ed25519 et une RSA. */
+    /** RFC 8463, appendix A.3: one Ed25519 and one RSA signature. */
     private const RFC_8463 = <<<'EMAIL'
         DKIM-Signature: v=1; a=ed25519-sha256; c=relaxed/relaxed;
          d=football.example.com; i=@football.example.com;
@@ -82,20 +82,20 @@ final class DkimVerifierTest extends TestCase
      */
     public static function alterations(): iterable
     {
-        yield 'corps' => ['lost', 'won', DkimStatus::Fail];
+        yield 'body' => ['lost', 'won', DkimStatus::Fail];
         yield 'sujet' => ['Is dinner', 'Is lunch', DkimStatus::Fail];
-        yield 'From ajouté, scellé par la signature' => ["\nDate:", "\nFrom: x@y.z\nDate:", DkimStatus::Fail];
-        yield 'To ajouté, non scellé' => ["\nTo: Suzie", "\nTo: x@y.z\nTo: Suzie", DkimStatus::Policy];
-        yield 'header signé retiré' => ["To: Suzie Q <suzie@shopping.example.net>\n", '', DkimStatus::Fail];
-        yield 'espaces, sans effet en relaxed' => ['Subject: Is dinner', "subject:\n  Is  dinner", DkimStatus::Pass];
-        yield 'header non signé' => ["\nTo: Suzie", "\nX-Spam: no\nTo: Suzie", DkimStatus::Pass];
+        yield 'From added, sealed by the signature' => ["\nDate:", "\nFrom: x@y.z\nDate:", DkimStatus::Fail];
+        yield 'To added, not sealed' => ["\nTo: Suzie", "\nTo: x@y.z\nTo: Suzie", DkimStatus::Policy];
+        yield 'signed header removed' => ["To: Suzie Q <suzie@shopping.example.net>\n", '', DkimStatus::Fail];
+        yield 'spaces, no effect in relaxed' => ['Subject: Is dinner', "subject:\n  Is  dinner", DkimStatus::Pass];
+        yield 'unsigned header' => ["\nTo: Suzie", "\nX-Spam: no\nTo: Suzie", DkimStatus::Pass];
         yield 'signature' => ['b=F45d', 'b=F45e', DkimStatus::Fail];
         yield 'SHA-1' => ['a=rsa-sha256', 'a=rsa-sha1', DkimStatus::Policy];
-        yield 'étiquette en double' => ['s=test;', 's=test; s=test;', DkimStatus::PermanentError];
+        yield 'duplicate tag' => ['s=test;', 's=test; s=test;', DkimStatus::PermanentError];
         yield 'version' => ['v=1; a=rsa', 'v=2; a=rsa', DkimStatus::PermanentError];
-        yield 'From non signé' => ['h=from : to : subject :', 'h=to : subject :', DkimStatus::Fail];
-        yield 'identité étrangère' => ["i=@football.example.com;\n q=dns/txt; s=test", "i=@ball.example.com;\n q=dns/txt; s=test", DkimStatus::PermanentError];
-        yield 'sélecteur inconnu' => ['s=test', 's=autre', DkimStatus::PermanentError];
+        yield 'unsigned From' => ['h=from : to : subject :', 'h=to : subject :', DkimStatus::Fail];
+        yield 'foreign identity' => ["i=@football.example.com;\n q=dns/txt; s=test", "i=@ball.example.com;\n q=dns/txt; s=test", DkimStatus::PermanentError];
+        yield 'unknown selector' => ['s=test', 's=other', DkimStatus::PermanentError];
     }
 
     #[DataProvider('alterations')]
@@ -108,8 +108,8 @@ final class DkimVerifierTest extends TestCase
     }
 
     /**
-     * Forme "simple", qui garde les espaces d'origine. Signé par dkimpy : l'exemple de la RFC 6376
-     * n'est pas vérifiable, sa mise en page ayant changé les espaces.
+     * "simple" form, which keeps the original spaces. Signed with dkimpy: the RFC 6376 example
+     * cannot be verified, its layout having changed the spaces.
      */
     public function testSimpleCanonicalization(): void
     {
@@ -138,7 +138,7 @@ final class DkimVerifierTest extends TestCase
     public function testAmbiguousHeadersAreRefused(): void
     {
         $email = str_replace("\n", "\r\n", self::RFC_8463);
-        foreach (["X: 1\nFrom: x@y.z", "X: 1\rFrom: x@y.z", 'sans deux-points', 'nom invalide: 1'] as $line) {
+        foreach (["X: 1\nFrom: x@y.z", "X: 1\rFrom: x@y.z", 'no colon', 'invalid name: 1'] as $line) {
             $result = $this->verifier(self::RFC_8463_KEYS)->verify("{$line}\r\n{$email}")[1];
             $this->assertSame(DkimStatus::PermanentError, $result->status);
         }
@@ -167,15 +167,15 @@ final class DkimVerifierTest extends TestCase
     public static function keyRecords(): iterable
     {
         yield 'DNS muet' => [null, DkimStatus::TemporaryError];
-        yield 'révoquée' => ['v=DKIM1; p=', DkimStatus::PermanentError];
+        yield 'revoked' => ['v=DKIM1; p=', DkimStatus::PermanentError];
         yield 'autre version' => ['v=DKIM2; p=%s', DkimStatus::PermanentError];
         yield 'autre texte' => ['v=spf1 -all', DkimStatus::PermanentError];
         yield 'autre type' => ['k=ed25519; p=%s', DkimStatus::PermanentError];
-        yield 'SHA-1 seul' => ['h=sha1; p=%s', DkimStatus::PermanentError];
+        yield 'SHA-1 only' => ['h=sha1; p=%s', DkimStatus::PermanentError];
         yield 'autre service' => ['s=tlsrpt; p=%s', DkimStatus::PermanentError];
         yield 'illisible' => ['p=AAAA', DkimStatus::PermanentError];
-        yield 'sans version' => ['p=%s', DkimStatus::Pass];
-        yield 'email et étiquette inconnue' => ['s=email; h=sha1:sha256; n=note; t=s; p=%s', DkimStatus::Pass];
+        yield 'no version' => ['p=%s', DkimStatus::Pass];
+        yield 'email and unknown tag' => ['s=email; h=sha1:sha256; n=note; t=s; p=%s', DkimStatus::Pass];
     }
 
     #[DataProvider('keyRecords')]
@@ -233,7 +233,7 @@ final class DkimVerifierTest extends TestCase
     }
 
     /**
-     * Signature avec des étiquettes que DkimSigner n'écrit pas.
+     * Signature with tags that DkimSigner does not write.
      */
     private function signedByHand(string $tags, string $body, string $hashedBody): string
     {
@@ -255,7 +255,7 @@ final class DkimVerifierTest extends TestCase
     }
 
     /**
-     * @param array<string, ?string> $records null pour un DNS qui ne répond pas
+     * @param array<string, ?string> $records null for a DNS that does not answer
      */
     private function verifier(array $records): DkimVerifier
     {
@@ -280,7 +280,7 @@ final class DkimVerifierTest extends TestCase
 
     /**
      * @param positive-int $bits
-     * @return array{string, string} clé privée en PEM, clé publique telle que publiée dans le DNS
+     * @return array{string, string} private key in PEM, public key as published in DNS
      */
     private static function keyPair(int $bits): array
     {

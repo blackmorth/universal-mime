@@ -9,8 +9,8 @@ use UniversalMime\Exception\WriteException;
 use UniversalMime\Wire\Header\Charset;
 
 /**
- * Paramètre d'un header structuré. La valeur est toujours en UTF-8 ; $charset garde
- * le charset annoncé par l'expéditeur.
+ * Parameter of a structured header. The value is always UTF-8; $charset keeps
+ * the charset announced by the sender.
  */
 #[RFC([
     ['2231', 'MIME Parameter Value and Parameter Value Continuations'],
@@ -19,7 +19,7 @@ final class Parameter
 {
     private const TOKEN = '/^[A-Za-z0-9!#$%&\'*+.^_`{|}~-]+$/D';
 
-    /** Au-delà, une valeur coupée en segments laisse au pliage des lignes de 76 caractères. */
+    /** Beyond this, a value split into segments leaves folding 76-character lines. */
     private const SEGMENT_LENGTH = 60;
 
     public function __construct(
@@ -41,17 +41,17 @@ final class Parameter
     }
 
     /**
-     * Forme "nom=valeur" : token, quoted-string, ou forme étendue RFC 2231 si la valeur
-     * n'est pas de l'ASCII imprimable.
+     * "name=value" form: token, quoted-string, or RFC 2231 extended form if the value
+     * is not printable ASCII.
      *
-     * @param bool $continuations coupe une longue valeur en segments "nom*0", "nom*1"…
-     *                            (RFC 2231 §3) pour que le header se plie. Réservé au
-     *                            courrier : HTTP les refuse (RFC 8187 §3.2, RFC 7578 §4.2).
+     * @param bool $continuations splits a long value into "name*0", "name*1"… segments
+     *                            (RFC 2231 §3) so that the header can fold. Mail
+     *                            only: HTTP rejects them (RFC 8187 §3.2, RFC 7578 §4.2).
      */
     public function toHeaderString(bool $continuations = false): string
     {
         if (!preg_match(self::TOKEN, $this->name)) {
-            throw new WriteException("Nom de paramètre invalide : {$this->name}");
+            throw new WriteException("Invalid parameter name: {$this->name}");
         }
 
         $extended = $this->language !== null || preg_match('/[^\x20-\x7E]/', $this->value);
@@ -67,7 +67,7 @@ final class Parameter
         return implode('; ', $fields);
     }
 
-    /** RFC 2231 §4 : seul le premier segment porte le charset et la langue. */
+    /** RFC 2231 §4: only the first segment carries the charset and language. */
     private function extendedField(string $name, string $segment, bool $first): string
     {
         if (!$first) {
@@ -86,14 +86,14 @@ final class Parameter
     }
 
     /**
-     * Coupe la valeur entre deux caractères, jamais au milieu d'un caractère UTF-8 : chaque
-     * segment se décode seul chez les lecteurs qui ne recollent pas les octets.
+     * Splits the value between two characters, never inside a UTF-8 character: each
+     * segment decodes on its own for readers that do not join the octets.
      *
      * @return list<string>
      */
     private function segments(bool $extended): array
     {
-        // Peu de lecteurs recollent une frontière segmentée ; RFC 2046 §5.1.1 la borne à 70 octets.
+        // Few readers join a segmented boundary; RFC 2046 §5.1.1 caps it at 70 octets.
         if ($this->lowerName() === 'boundary') {
             return [$this->value];
         }
@@ -126,8 +126,8 @@ final class Parameter
     }
 
     /**
-     * Quand un paramètre existe sous plusieurs formes, la forme étendue l'emporte quel
-     * que soit l'ordre (RFC 6266 §4.3) ; à forme égale, la première est gardée.
+     * When a parameter exists in several forms, the extended form wins whatever
+     * the order (RFC 6266 §4.3); for equal forms, the first is kept.
      *
      * @param string[] $parameterStrings
      * @return Parameter[]
@@ -154,7 +154,7 @@ final class Parameter
             }
 
             $name = (string) $m['base'];
-            // Préfixe : PHP convertirait en entier une clé comme "1".
+            // Prefix: PHP would turn a key like "1" into an integer.
             $key = '$' . strtolower($name);
             $names[$key] ??= $name;
 
@@ -183,9 +183,9 @@ final class Parameter
     }
 
     /**
-     * Assemble les segments "nom*0", "nom*1*"… Le charset n'est annoncé que par le
-     * premier, et un caractère peut être coupé entre deux segments : la conversion se
-     * fait donc à la fin. Un segment manquant arrête l'assemblage (RFC 2231 §3).
+     * Joins the "name*0", "name*1*"… segments. The charset is announced only by the
+     * first, and a character may be split between two segments: conversion therefore
+     * happens at the end. A missing segment stops the joining (RFC 2231 §3).
      *
      * @param array<int, array{value: string, extended: bool}> $segments
      */
@@ -224,7 +224,7 @@ final class Parameter
             return $value;
         }
 
-        // quoted-pair : "\" protège n'importe quel caractère
+        // quoted-pair: "\" protects any character
         return preg_replace('/\\\\(.)/s', '$1', substr($value, 1, -1)) ?? $value;
     }
 }

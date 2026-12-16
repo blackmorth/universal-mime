@@ -10,8 +10,8 @@ use UniversalMime\Model\Header;
 use UniversalMime\Model\Message;
 
 /**
- * Avis de lecture (MDN) : ce que le lecteur d'un message renvoie à qui l'a demandé par
- * Disposition-Notification-To.
+ * Message disposition notification (MDN): what the reader of a message sends back to whoever asked
+ * for it with Disposition-Notification-To.
  */
 #[RFC([['8098', 'Message Disposition Notification']])]
 final class DispositionNotification extends MultipartReport
@@ -20,9 +20,9 @@ final class DispositionNotification extends MultipartReport
     private const TYPES = ['displayed', 'deleted', 'dispatched', 'processed'];
 
     /**
-     * @param string $finalRecipient adresse du lecteur, ou "type; adresse"
-     * @param string $type displayed, deleted, dispatched ou processed
-     * @param bool $automatic avis envoyé sans action du lecteur (§3.2.6.1)
+     * @param string $finalRecipient the reader's address, or "type; address"
+     * @param string $type displayed, deleted, dispatched or processed
+     * @param bool $automatic report sent without any action from the reader (§3.2.6.1)
      */
     public function __construct(
         public readonly string $finalRecipient,
@@ -41,13 +41,13 @@ final class DispositionNotification extends MultipartReport
     }
 
     /**
-     * Avis pour un message reçu. Le message d'origine fournit Original-Message-ID et
-     * l'adresse à qui répondre (destinataire de l'email qui portera l'avis).
+     * Report for a received message. The original message provides Original-Message-ID and
+     * the address to reply to (recipient of the email that will carry the report).
      */
     public static function answering(Message $original, string $finalRecipient, string $humanText, string $type = 'displayed', bool $automatic = false): self
     {
         if (!$original->headers->has('Disposition-Notification-To')) {
-            throw new WriteException('Le message n\'a pas demandé d\'avis de lecture (Disposition-Notification-To).');
+            throw new WriteException('The message did not request a read receipt (Disposition-Notification-To).');
         }
 
         return new self($finalRecipient, $original->headers->get('Message-ID')?->value, $humanText, $type, $automatic, null, $original);

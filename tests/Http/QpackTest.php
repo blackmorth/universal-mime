@@ -12,7 +12,7 @@ use UniversalMime\Model\Header;
 
 final class QpackTest extends TestCase
 {
-    /** RFC 9204, annexe B : une seule connexion, du premier au dernier exemple. */
+    /** RFC 9204, appendix B: a single connection, from the first example to the last. */
     public function testRfcExamples(): void
     {
         $decoder = new QpackDecoder(220);
@@ -21,7 +21,7 @@ final class QpackTest extends TestCase
         $this->assertSame([':path=/index.html'], $this->decode($decoder, 0, '0000510b2f696e6465782e68746d6c'));
         $this->assertSame('', $decoder->takeDecoderStream());
 
-        // B.2, avec le bloc reçu avant ses entrées, puis des instructions coupées en deux
+        // B.2, with the block received before its entries, then instructions cut in two
         $this->assertTrue($decoder->isBlocked($this->bytes('03811011')));
         $instructions = $this->bytes('3fbd01c00f7777772e6578616d706c652e636f6dc10c2f73616d706c652f70617468');
         $decoder->feedEncoderStream(substr($instructions, 0, 10));
@@ -43,7 +43,7 @@ final class QpackTest extends TestCase
             $this->decode($decoder, 8, '050080c181')
         );
 
-        // B.5 : la plus ancienne entrée est évincée
+        // B.5: the oldest entry is evicted
         $decoder->feedEncoderStream($this->bytes('810d637573746f6d2d76616c756532'));
         $this->assertSame(['custom-key=custom-value2'], $this->decode($decoder, 12, '060080'));
     }

@@ -23,11 +23,11 @@ final class DeflateStreamDecoder implements TransferDecoderInterface
 
         $decoded = @gzuncompress($compressed);
         if ($decoded === false) {
-            // RFC 9110 §8.4.1.2 : des implémentations omettent l'enveloppe zlib
+            // RFC 9110 §8.4.1.2: some implementations omit the zlib wrapper
             $decoded = @gzinflate($compressed);
         }
 
-        // Données non valides => corps vide, comme pour gzip
+        // Invalid data => empty body, as for gzip
         return new MemoryStream($decoded === false ? '' : $decoded);
     }
 }

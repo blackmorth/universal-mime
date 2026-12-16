@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace UniversalMime\Security;
 
 /**
- * Fichier lisible par le seul utilisateur courant, effacé avec l'objet. OpenSSL en PHP
- * n'accepte que des chemins de fichiers.
+ * File readable only by the current user, deleted with the object. OpenSSL in PHP
+ * only accepts file paths.
  *
  * @internal
  */
@@ -18,7 +18,7 @@ final class TemporaryFile
     {
         $path = tempnam(sys_get_temp_dir(), 'um-');
         if ($path === false || file_put_contents($path, $contents) !== \strlen($contents)) {
-            throw new \RuntimeException('Fichier temporaire impossible à écrire.');
+            throw new \RuntimeException('Cannot write the temporary file.');
         }
         $this->path = $path;
     }
