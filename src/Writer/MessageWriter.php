@@ -86,6 +86,17 @@ final class MessageWriter
     /**
      * Une partie d'email seule, avec ses headers : c'est la forme que l'on signe ou chiffre.
      */
+    /**
+     * Le message morceau par morceau : une pièce jointe lue depuis un fichier n'est jamais
+     * chargée en entier (voir StreamingWriter).
+     *
+     * @return iterable<string>
+     */
+    public function writeChunks(Message $message): iterable
+    {
+        return (new StreamingWriter($this, $this->multipartWriter, $this->headerWriter))->write($message);
+    }
+
     public function writePart(Part $part): string
     {
         return $this->multipartWriter->writePart($part, true);
@@ -172,7 +183,8 @@ final class MessageWriter
         return $chunks . "0\r\n\r\n";
     }
 
-    private function withMimeVersion(HeaderBag $headers): HeaderBag
+    /** RFC 2045 §4 : un email qui a des headers MIME déclare sa version. */
+    public function withMimeVersion(HeaderBag $headers): HeaderBag
     {
         $isMime = $headers->has('Content-Type') || $headers->has('Content-Transfer-Encoding');
 

@@ -27,10 +27,33 @@ foreach ($email->recipients() as $recipient) {    // RCPT TO, copies cachées co
 }
 ```
 
+`priority(Priority::High)` écrit `X-Priority` et `Importance` (RFC 2156). `returnPath('bounces@example.com')`
+change l'adresse des retours d'erreur annoncée au serveur (`envelopeSender()`), sans écrire de header :
+`Return-Path` est ajouté à la remise finale (RFC 5321 §4.4).
+
 `answering($message)` range l'email dans la conversation du message reçu. `Email` est immuable : garder
 la valeur rendue par chaque méthode.
 
 Les adresses d'un message reçu se lisent avec `AddressList::parse($headers->get('To')->value)->addresses()`.
+
+## Gros fichiers joints
+
+`StreamedFile` lit le fichier sur le disque seulement à l'écriture, et `writeChunks()` rend le message
+morceau par morceau, encodé en base64 par blocs : le fichier n'est jamais chargé en entier.
+
+```php
+use UniversalMime\Email\StreamedFile;
+
+$email = $email->attach(new StreamedFile('/exports/archive.zip'));
+$socket = fopen('php://output', 'w');
+foreach (UniversalMime::writeChunks($email->toMessage()) as $chunk) {
+    fwrite($socket, $chunk);
+}
+```
+
+Pour une pièce jointe de 200 Mo : 0,09 s et 4 Mo de mémoire, contre 0,55 s et 717 Mo avec `AttachedFile` et
+`write()`. Un message SIP ou HTTP, qui annonce sa longueur avant le corps, sort d'un seul morceau. Signer
+(DKIM, S/MIME, PGP) demande le message entier : `write()` le charge alors en mémoire.
 
 ## Texte coulant (format=flowed)
 

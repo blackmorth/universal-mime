@@ -15,7 +15,11 @@ use UniversalMime\Attributes\RFC;
 ])]
 final class MediaTypeGuesser
 {
-    private const BY_EXTENSION = [
+    /** Assez pour que fileinfo reconnaisse le format. */
+    private const SNIFFED_BYTES = 65536;
+
+    /** Types enregistrés plus récents que ceux du mime.types d'Apache, ou plus usuels. */
+    private const PREFERRED = [
         '7z' => 'application/x-7z-compressed',
         'aac' => 'audio/aac',
         'avi' => 'video/x-msvideo',
@@ -94,11 +98,32 @@ final class MediaTypeGuesser
      */
     public static function guess(string $filename, string $contents): string
     {
-        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-        $type = self::BY_EXTENSION[$extension] ?? self::fromContents($contents);
+        return self::typed(self::byExtension($filename) ?? self::fromContents($contents), $contents);
+    }
 
-        // Sans charset, un texte est réputé être en us-ascii (RFC 2046 §4.1.2).
-        return str_starts_with($type, 'text/') && preg_match('//u', $contents) ? "{$type}; charset=utf-8" : $type;
+    private static function byExtension(string $filename): ?string
+    {
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+
+        return self::PREFERRED[$extension] ?? MediaTypes::BY_EXTENSION[$extension] ?? null;
+    }
+
+    /** Sans charset, un texte est réputé être en us-ascii (RFC 2046 §4.1.2). */
+    private static function typed(string $type, string $text): string
+    {
+        return str_starts_with($type, 'text/') && preg_match('//u', $text) ? "{$type}; charset=utf-8" : $type;
+    }
+
+    /**
+     * Comme guess(), d'après le nom et les premiers octets du fichier seulement.
+     */
+    public static function guessFile(string $path, string $filename): string
+    {
+        $head = @file_get_contents($path, false, null, 0, self::SNIFFED_BYTES) ?: '';
+        // Le dernier caractère a pu être coupé : il ne doit pas faire croire à un texte non UTF-8.
+        $complete = preg_replace('/[\xC0-\xF7][\x80-\xBF]{0,2}$/D', '', $head) ?? $head;
+
+        return self::typed(self::byExtension($filename) ?? self::fromContents($head), $complete);
     }
 
     private static function fromContents(string $contents): string

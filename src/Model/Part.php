@@ -64,14 +64,18 @@ final class Part
         );
     }
 
+    /**
+     * @param string|Body $contents un Body lu depuis un flux n'est chargé qu'à l'écriture ;
+     *                              UniversalMime::writeChunks() l'encode alors par morceaux
+     */
     public static function attachment(
-        string $contents,
+        string|Body $contents,
         string $filename,
         string $mimeType = 'application/octet-stream'
     ): self {
         // RFC 2046 §5.2.1 : un message joint ne peut pas être encodé en base64.
         $encoding = str_starts_with(strtolower($mimeType), 'message/')
-            ? (Octets::hasEightBit($contents) ? '8bit' : '7bit')
+            ? (Octets::hasEightBit($contents instanceof Body ? $contents->contents() : $contents) ? '8bit' : '7bit')
             : 'base64';
         $disposition = new ContentDisposition('attachment', [new Parameter('filename', $filename)]);
 
@@ -81,7 +85,27 @@ final class Part
                 new Header('Content-Disposition', $disposition->toHeaderValue()),
                 new Header('Content-Transfer-Encoding', $encoding),
             ]),
-            Body::fromString($contents)
+            $contents instanceof Body ? $contents : Body::fromString($contents)
+        );
+    }
+
+    /**
+     * Fichier affiché par le HTML qui le désigne en "cid:" (RFC 2392), en base64.
+     *
+     * @param string $contentId sans les chevrons
+     */
+    public static function inline(Body $contents, string $filename, string $mimeType, string $contentId): self
+    {
+        $disposition = new ContentDisposition('inline', [new Parameter('filename', $filename)]);
+
+        return new self(
+            new HeaderBag([
+                new Header('Content-Type', $mimeType),
+                new Header('Content-Disposition', $disposition->toHeaderValue()),
+                new Header('Content-ID', "<{$contentId}>"),
+                new Header('Content-Transfer-Encoding', 'base64'),
+            ]),
+            $contents
         );
     }
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace UniversalMime\Mhtml;
 
 use UniversalMime\Attributes\RFC;
-use UniversalMime\Email\AttachedFile;
+use UniversalMime\Email\AttachmentSource;
 use UniversalMime\Exception\ParseException;
 use UniversalMime\Model\Body;
 use UniversalMime\Model\ContentType;
@@ -52,7 +52,7 @@ final class RelatedDocument
      * Construit le document : la page, puis chaque ressource sous l'URI qui la désigne
      * dans la page (relative à $location, ou absolue).
      *
-     * @param array<string, AttachedFile> $resources URI => fichier
+     * @param array<string, AttachmentSource> $resources URI => fichier
      * @param ?string $location URI de la page ; les URI relatives se résolvent contre elle.
      *                          Chaque partie reçoit alors une URI absolue (RFC 2557 §9.2) : les
      *                          navigateurs n'ouvrent un .mht que sous cette forme. Sans elle, les
