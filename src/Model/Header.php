@@ -11,8 +11,16 @@ use UniversalMime\Attributes\RFC;
 ])]
 final class Header
 {
-    /** Needed by every lookup and every copy of a HeaderBag. */
-    private ?string $lowerName = null;
+    /**
+     * Lowercase form of the names already met, shared by every header and every HeaderBag
+     * index: a stream of messages repeats the same few names. Bounded, since names come
+     * from the network.
+     *
+     * @var array<string, string>
+     */
+    private static array $lowerNames = [];
+
+    private const MAX_REMEMBERED_NAMES = 1024;
 
     private const ADDRESS_HEADERS = [
         'from', 'sender', 'reply-to', 'to', 'cc', 'bcc',
@@ -28,7 +36,16 @@ final class Header
 
     public function lowerName(): string
     {
-        return $this->lowerName ??= strtolower($this->name);
+        return self::$lowerNames[$this->name] ?? self::lowercase($this->name);
+    }
+
+    private static function lowercase(string $name): string
+    {
+        if (\count(self::$lowerNames) >= self::MAX_REMEMBERED_NAMES) {
+            self::$lowerNames = [];
+        }
+
+        return self::$lowerNames[$name] = strtolower($name);
     }
 
     /**
@@ -54,6 +71,6 @@ final class Header
      */
     public static function holdsAddresses(string $name): bool
     {
-        return \in_array(strtolower($name), self::ADDRESS_HEADERS, true);
+        return \in_array(self::$lowerNames[$name] ?? self::lowercase($name), self::ADDRESS_HEADERS, true);
     }
 }
