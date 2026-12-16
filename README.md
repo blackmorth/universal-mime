@@ -368,7 +368,8 @@ Every point where an application can plug in its own code has a contract:
   §6.6.2): its body is then read whole, since the trailers come after it; unannounced ones are skipped.
   They are written after the last chunk of a `chunked` message. HTTP/2 and HTTP/3 interim responses
   (103…) are not returned.
-- The response to an HTTP `HEAD` request cannot be recognised without the request.
+- The response to an HTTP `HEAD` or `CONNECT` request cannot be recognised without the request: read it
+  with `UniversalMime::parseResponse($stream, 'HEAD')`.
 
 ## Development
 
