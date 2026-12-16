@@ -106,13 +106,13 @@ final class HuffmanCode
                     $length = 0;
                 } elseif ($length >= self::LONGEST_CODE) {
                     // The only code of this length missing from the table is EOS, forbidden here.
-                    throw new ParseException('Code Huffman invalide.');
+                    throw new ParseException('Invalid Huffman code.');
                 }
             }
         }
 
         if ($length > 7 || $code !== (1 << $length) - 1) {
-            throw new ParseException('Fin de texte Huffman invalide.');
+            throw new ParseException('Invalid Huffman padding.');
         }
 
         return $decoded;

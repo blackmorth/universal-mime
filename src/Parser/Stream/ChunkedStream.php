@@ -79,7 +79,7 @@ final class ChunkedStream implements StreamInterface
 
         $size = trim(explode(';', $line, 2)[0]);
         if (!ctype_xdigit($size) || \strlen($size) > self::MAX_SIZE_DIGITS) {
-            throw new ParseException('Taille de chunk invalide.');
+            throw new ParseException('Invalid chunk size.');
         }
 
         $this->remainingInChunk = (int) hexdec($size);

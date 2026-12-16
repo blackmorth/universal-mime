@@ -59,7 +59,7 @@ final class MsrpReassembler implements MessageReassemblerInterface
         }
 
         if (!isset($this->pending[$key]) && \count($this->pending) >= $this->maxPendingMessages) {
-            throw new ParseException('Trop de messages MSRP incomplets.');
+            throw new ParseException('Too many incomplete MSRP messages.');
         }
 
         $assembly = $this->pending[$key] ??= new MsrpAssembly($message, $this->maxMessageLength);

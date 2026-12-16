@@ -138,7 +138,7 @@ final class Email
     public function messageId(string $messageId): self
     {
         if (!preg_match('/^[^\s<>@]+@[^\s<>@]+$/D', $messageId)) {
-            throw new WriteException('Message-ID invalide.');
+            throw new WriteException('Invalid Message-ID.');
         }
 
         return $this->changed(static fn(self $email) => $email->messageId = "<{$messageId}>");

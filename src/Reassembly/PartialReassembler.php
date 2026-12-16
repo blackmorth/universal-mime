@@ -58,14 +58,14 @@ final class PartialReassembler implements MessageReassemblerInterface
         $key = '$' . $id;
 
         if (!isset($this->pending[$key]) && \count($this->pending) >= $this->maxPendingMessages) {
-            throw new ParseException('Trop de messages message/partial incomplets.');
+            throw new ParseException('Too many incomplete message/partial messages.');
         }
 
         // Optional, except on the last fragment.
         $total = $this->positive($type->getParam('total')?->value);
         if ($total !== null) {
             if (($this->totals[$key] ?? $total) !== $total) {
-                throw new ParseException('Nombres de fragments contradictoires.');
+                throw new ParseException('Conflicting fragment totals.');
             }
             $this->totals[$key] = $total;
         }

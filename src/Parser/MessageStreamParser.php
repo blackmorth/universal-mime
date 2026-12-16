@@ -186,14 +186,14 @@ final class MessageStreamParser implements MessageParserInterface
             foreach (explode(',', $header->value) as $length) {
                 $length = trim($length);
                 if (!preg_match('/^\d{1,18}$/D', $length)) {
-                    throw new ParseException('Content-Length invalide.');
+                    throw new ParseException('Invalid Content-Length.');
                 }
                 $lengths[(int) $length] = true;
             }
         }
 
         if (\count($lengths) > 1) {
-            throw new ParseException('Plusieurs Content-Length contradictoires.');
+            throw new ParseException('Conflicting Content-Length values.');
         }
 
         return array_key_first($lengths);

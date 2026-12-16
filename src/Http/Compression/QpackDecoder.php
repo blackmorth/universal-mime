@@ -56,7 +56,7 @@ final class QpackDecoder
 
         // No valid instruction exceeds the table: otherwise memory would grow without end.
         if (\strlen($this->pendingInstructions) > $this->maxTableCapacity + 64) {
-            throw new ParseException('Instruction QPACK trop longue.');
+            throw new ParseException('QPACK instruction too long.');
         }
     }
 
@@ -197,7 +197,7 @@ final class QpackDecoder
 
     private function staticEntry(int $index): Header
     {
-        $entry = QpackStaticTable::ENTRIES[$index] ?? throw new ParseException('Index QPACK statique inconnu.');
+        $entry = QpackStaticTable::ENTRIES[$index] ?? throw new ParseException('Unknown QPACK static index.');
 
         return new Header($entry[0], $entry[1]);
     }
