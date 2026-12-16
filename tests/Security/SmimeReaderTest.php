@@ -159,7 +159,7 @@ final class SmimeReaderTest extends TestCase
             [],
             OPENSSL_CMS_BINARY,
             OPENSSL_ENCODING_SMIME,
-            OPENSSL_CIPHER_AES_256_CBC
+            OPENSSL_CIPHER_AES_256_CBC,
         ));
 
         return UniversalMime::parse($out->contents());
@@ -175,7 +175,7 @@ final class SmimeReaderTest extends TestCase
             self::$certificate,
             self::$privateKey,
             [],
-            PKCS7_BINARY | ($isDetached ? PKCS7_DETACHED : 0)
+            PKCS7_BINARY | ($isDetached ? PKCS7_DETACHED : 0),
         ));
 
         return UniversalMime::parse($out->contents());

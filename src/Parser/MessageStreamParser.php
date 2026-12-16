@@ -35,9 +35,8 @@ final class MessageStreamParser implements MessageParserInterface
         private readonly StartLineParserInterface $startLineParser,
         private readonly HeaderParserInterface $headerParser,
         private readonly TransferDecoderProvider $decoderProvider,
-        private readonly MimeParser $mimeParser
-    ) {
-    }
+        private readonly MimeParser $mimeParser,
+    ) {}
 
     public function parse(StreamInterface $stream): Message
     {

@@ -15,7 +15,7 @@ final class StartLineTest extends TestCase
 
         $this->assertSame(
             "INVITE sip:alice@example.com SIP/2.0",
-            $sl->raw
+            $sl->raw,
         );
     }
 }

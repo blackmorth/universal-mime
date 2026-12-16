@@ -35,8 +35,7 @@ final class HttpFields
     private function __construct(
         public readonly StartLine $startLine,
         public readonly HeaderBag $headers,
-    ) {
-    }
+    ) {}
 
     /**
      * @param Header[] $fields
@@ -65,7 +64,7 @@ final class HttpFields
 
         return new self(
             self::request($pseudo, $version),
-            self::withHost(self::withJoinedCookies($bag), $pseudo[':authority'] ?? null)
+            self::withHost(self::withJoinedCookies($bag), $pseudo[':authority'] ?? null),
         );
     }
 
@@ -218,7 +217,7 @@ final class HttpFields
      */
     private static function withJoinedCookies(HeaderBag $headers): HeaderBag
     {
-        $cookies = array_map(static fn (Header $h): string => $h->value, $headers->all('cookie'));
+        $cookies = array_map(static fn(Header $h): string => $h->value, $headers->all('cookie'));
 
         return \count($cookies) < 2 ? $headers : $headers->with('cookie', implode('; ', $cookies));
     }

@@ -45,7 +45,7 @@ final class DkimSignerTest extends TestCase
             . " b=eYG2HMBDS9pu/NQlOhdLOOY/TcTrvV8X0E/YJ8V7ZbodJLPUPbiRtuaMx1RTgjmbHgRkdR\r\n"
             . " jB9uchnBdfCcJGDQ==\r\n"
             . self::EMAIL,
-            $signed
+            $signed,
         );
     }
 

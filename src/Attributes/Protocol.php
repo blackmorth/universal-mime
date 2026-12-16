@@ -18,6 +18,5 @@ final class Protocol
      */
     public function __construct(
         public array $protocols,
-    ) {
-    }
+    ) {}
 }

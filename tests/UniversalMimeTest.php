@@ -39,7 +39,7 @@ final class UniversalMimeTest extends TestCase
     {
         $cpim = new CpimMessage(
             new HeaderBag([new Header('From', '<sip:alice@example.com>'), new Header('NS', 'imdn <urn:ietf:params:imdn>'), new Header('imdn.Message-ID', '34jk')]),
-            Part::text('Été')
+            Part::text('Été'),
         );
         $written = UniversalMime::write(new Message(
             StartLine::msrpRequest('a786hjs2', 'SEND'),
@@ -76,7 +76,7 @@ final class UniversalMimeTest extends TestCase
         UniversalMime::write(new Message(
             StartLine::msrpRequest('a786hjs2', 'SEND'),
             new HeaderBag([]),
-            Body::fromString("x\r\n-------a786hjs2$")
+            Body::fromString("x\r\n-------a786hjs2$"),
         ));
     }
 
@@ -85,7 +85,7 @@ final class UniversalMimeTest extends TestCase
         $inner = "Subject: inner\r\n\r\nbody";
         $message = UniversalMime::parse(
             "Content-Type: multipart/digest; boundary=b\r\n\r\n--b\r\n\r\n{$inner}\r\n"
-            . "--b\r\nContent-Type: text/plain\r\n\r\nnot a message\r\n--b--"
+            . "--b\r\nContent-Type: text/plain\r\n\r\nnot a message\r\n--b--",
         );
         $opened = UniversalMime::open($message->parts[0]);
 
@@ -100,7 +100,7 @@ final class UniversalMimeTest extends TestCase
     {
         $message = UniversalMime::parse(
             "Content-Type: message/delivery-status\r\n\r\nReporting-MTA: dns; mx\r\n\r\n"
-            . "Final-Recipient: rfc822; a@x\r\nStatus: 5.1.1\r\n\r\nFinal-Recipient: rfc822; b@x\r\nStatus: 2.0.0\r\n"
+            . "Final-Recipient: rfc822; a@x\r\nStatus: 5.1.1\r\n\r\nFinal-Recipient: rfc822; b@x\r\nStatus: 2.0.0\r\n",
         );
         $status = UniversalMime::open($message);
 
@@ -132,7 +132,7 @@ final class UniversalMimeTest extends TestCase
     public function testCharacterSplitBetweenEncodedWords(): void
     {
         $bytes = (string) iconv('UTF-8', 'GB2312', '中文');
-        $words = array_map(static fn (string $b): string => '=?GB2312?B?' . base64_encode($b) . '?=', [substr($bytes, 0, 1), substr($bytes, 1)]);
+        $words = array_map(static fn(string $b): string => '=?GB2312?B?' . base64_encode($b) . '?=', [substr($bytes, 0, 1), substr($bytes, 1)]);
 
         $this->assertSame('a 中文 b', EncodedWordDecoder::decode('a ' . implode("\t", $words) . ' b'));
     }

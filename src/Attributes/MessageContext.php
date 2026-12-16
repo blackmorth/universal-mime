@@ -21,6 +21,5 @@ final class MessageContext
     public function __construct(
         public array $protocols,
         public int $priority = 0,
-    ) {
-    }
+    ) {}
 }

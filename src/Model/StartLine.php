@@ -28,8 +28,7 @@ final class StartLine
         public readonly ?string $reasonPhrase = null, // response only
         public readonly ?string $transactionId = null, // MSRP only
         public readonly ?string $scheme = null,       // HTTP/2 or HTTP/3 request: "https"
-    ) {
-    }
+    ) {}
 
     public static function request(string $method, string $target, string $protocol, string $version): self
     {

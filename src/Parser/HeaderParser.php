@@ -20,9 +20,7 @@ use UniversalMime\Wire\Header\EncodedWordDecoder;
 ])]
 final class HeaderParser implements HeaderParserInterface
 {
-    public function __construct(private readonly HeaderCodec $codec = new HeaderCodec())
-    {
-    }
+    public function __construct(private readonly HeaderCodec $codec = new HeaderCodec()) {}
 
     public function parse(RawHeaderBlock $block): HeaderBag
     {

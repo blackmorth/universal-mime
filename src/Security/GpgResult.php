@@ -13,8 +13,7 @@ final class GpgResult
         private readonly int $exitCode,
         public readonly string $output,
         private readonly string $status,
-    ) {
-    }
+    ) {}
 
     /**
      * gpg fails or omits DECRYPTION_OKAY when the integrity check is missing or wrong:

@@ -27,8 +27,7 @@ final class DkimPublicKey
         public readonly bool $isTest,
         /** The signer cannot act for a subdomain. */
         public readonly bool $isStrict,
-    ) {
-    }
+    ) {}
 
     /**
      * @throws DkimRejection
@@ -59,7 +58,7 @@ final class DkimPublicKey
             strtolower($tags->compact('k') ?? 'rsa'),
             $bytes,
             \in_array('y', $flags, true),
-            \in_array('s', $flags, true)
+            \in_array('s', $flags, true),
         );
     }
 

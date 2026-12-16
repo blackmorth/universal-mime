@@ -24,7 +24,7 @@ final class RelatedDocumentTest extends TestCase
     {
         $document = RelatedDocument::from(UniversalMime::parse(
             "Content-Type: multipart/related; boundary=r\r\n\r\n--r\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\nno part\r\n"
-            . "--r\r\nContent-Location: http://example.com/logo.gif\r\nContent-Type: image/gif\r\n\r\nGIF\r\n--r--\r\n"
+            . "--r\r\nContent-Location: http://example.com/logo.gif\r\nContent-Type: image/gif\r\n\r\nGIF\r\n--r--\r\n",
         ));
 
         $this->assertSame('image/gif', $document->resolve('http://example.com/logo.gif')?->contentType()->mime());

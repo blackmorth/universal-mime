@@ -30,9 +30,7 @@ final class DynamicTable
     private int $oldestIndex = 0;
     private int $size = 0;
 
-    public function __construct(private int $capacity)
-    {
-    }
+    public function __construct(private int $capacity) {}
 
     public static function sizeOf(Header $field): int
     {

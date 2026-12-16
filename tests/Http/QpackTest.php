@@ -40,7 +40,7 @@ final class QpackTest extends TestCase
         $decoder->feedEncoderStream($this->bytes('02'));
         $this->assertSame(
             [':authority=www.example.com', ':path=/', 'custom-key=custom-value'],
-            $this->decode($decoder, 8, '050080c181')
+            $this->decode($decoder, 8, '050080c181'),
         );
 
         // B.5: the oldest entry is evicted
@@ -58,7 +58,7 @@ final class QpackTest extends TestCase
         ];
         $decoded = $this->decode(new QpackDecoder(), 0, bin2hex((new QpackEncoder())->encode($fields)));
 
-        $this->assertSame(array_map(static fn (Header $h): string => "{$h->name}={$h->value}", $fields), $decoded);
+        $this->assertSame(array_map(static fn(Header $h): string => "{$h->name}={$h->value}", $fields), $decoded);
     }
 
     public function testRejectsTableLargerThanAnnounced(): void
@@ -79,8 +79,8 @@ final class QpackTest extends TestCase
     private function decode(QpackDecoder $decoder, int $streamId, string $hex): array
     {
         return array_map(
-            static fn (Header $h): string => "{$h->name}={$h->value}",
-            $decoder->decode($streamId, $this->bytes($hex))
+            static fn(Header $h): string => "{$h->name}={$h->value}",
+            $decoder->decode($streamId, $this->bytes($hex)),
         );
     }
 

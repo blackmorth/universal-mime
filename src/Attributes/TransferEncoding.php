@@ -17,7 +17,6 @@ use Attribute;
 final class TransferEncoding
 {
     public function __construct(
-        public readonly string $encoding
-    ) {
-    }
+        public readonly string $encoding,
+    ) {}
 }

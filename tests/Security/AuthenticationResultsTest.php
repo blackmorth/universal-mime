@@ -30,7 +30,7 @@ final class AuthenticationResultsTest extends TestCase
             (new AuthenticationResults('example.com', [
                 new AuthenticationResult('dkim', 'pass', 'good signature', ['header.i' => '@mail-router.example.net']),
                 new AuthenticationResult('dkim', 'fail', 'bad signature', ['header.i' => '@newyork.example.com']),
-            ]))->toHeader()->value
+            ]))->toHeader()->value,
         );
     }
 
@@ -40,7 +40,7 @@ final class AuthenticationResultsTest extends TestCase
         $this->assertSame('mx.example.org; dkim=none', AuthenticationResults::ofDkim('mx.example.org')->toHeader()->value);
         $this->assertSame(
             'mx.example.org; dkim=fail reason="body hash mismatch" header.d=example.com header.s=sel1',
-            AuthenticationResults::ofDkim('mx.example.org', new DkimResult(DkimStatus::Fail, 'example.com', 'sel1', 'body hash mismatch'))->toHeader()->value
+            AuthenticationResults::ofDkim('mx.example.org', new DkimResult(DkimStatus::Fail, 'example.com', 'sel1', 'body hash mismatch'))->toHeader()->value,
         );
     }
 

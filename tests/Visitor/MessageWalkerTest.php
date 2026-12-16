@@ -71,7 +71,7 @@ final class MessageWalkerTest extends TestCase
             StartLine::response('HTTP', '2', 200, ''),
             new HeaderBag([new Header('content-type', 'application/grpc')]),
             Body::fromString('x'),
-            trailers: new HeaderBag([new Header('Grpc-Status', '0')])
+            trailers: new HeaderBag([new Header('Grpc-Status', '0')]),
         );
         $message = (new Http2Reader())->feed((new Http2Writer())->write($sent, 1))[0]->message;
         $json = $this->json($message)->toArray();
@@ -149,7 +149,7 @@ final class MessageWalkerTest extends TestCase
     {
         $parts = self::at($json, 'parts');
 
-        return \is_array($parts) ? array_values(array_map(static fn (mixed $part): mixed => self::at($part, $key), $parts)) : [];
+        return \is_array($parts) ? array_values(array_map(static fn(mixed $part): mixed => self::at($part, $key), $parts)) : [];
     }
 
     private function sipInvite(): Message

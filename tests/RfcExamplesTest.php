@@ -31,7 +31,7 @@ final class RfcExamplesTest extends TestCase
     {
         $message = UniversalMime::parse(
             "Content-Transfer-Encoding: quoted-printable\r\n\r\n"
-            . "Now's the time =\r\nfor all folk to come=\r\n to the aid of their country."
+            . "Now's the time =\r\nfor all folk to come=\r\n to the aid of their country.",
         );
 
         $this->assertSame("Now's the time for all folk to come to the aid of their country.", $message->body?->contents());
@@ -151,7 +151,7 @@ final class RfcExamplesTest extends TestCase
     {
         $type = ContentType::fromHeaderValue(
             "application/x-stuff; title*0*=us-ascii'en'This%20is%20even%20more%20;"
-            . ' title*1*=%2A%2A%2Afun%2A%2A%2A%20; title*2="isn\'t it!"'
+            . ' title*1*=%2A%2A%2Afun%2A%2A%2A%20; title*2="isn\'t it!"',
         );
 
         $this->assertSame("This is even more ***fun*** isn't it!", $type->getParam('title')?->value);
@@ -162,7 +162,7 @@ final class RfcExamplesTest extends TestCase
     public function testExtendedFilenameIsPreferred(): void
     {
         $disposition = ContentDisposition::fromHeaderValue(
-            'attachment; filename="EURO rates"; filename*=utf-8\'\'%e2%82%ac%20rates'
+            'attachment; filename="EURO rates"; filename*=utf-8\'\'%e2%82%ac%20rates',
         );
 
         $this->assertSame('€ rates', $disposition->filename());
@@ -371,8 +371,8 @@ final class RfcExamplesTest extends TestCase
     {
         $to = AddressList::parse($this->emailExampleHeader('a11', 'To'))->addresses();
         $this->assertSame(['c@public.example', 'joe@example.org', 'jdoe@one.test'], array_map(
-            static fn (Address $address): string => $address->email,
-            $to
+            static fn(Address $address): string => $address->email,
+            $to,
         ));
 
         $this->assertSame('jdoe@machine.example', Address::parse($this->emailExampleHeader('a14', 'From'))->email);
@@ -393,7 +393,7 @@ final class RfcExamplesTest extends TestCase
             "Content-Type: image/jpeg\r\n"
             . "Content-Disposition: attachment; filename=genome.jpeg;\r\n"
             . "  modification-date=\"Wed, 12 Feb 1997 16:29:51 -0500\";\r\n"
-            . "Content-Description: a complete map of the human genome\r\n\r\n<jpeg data>"
+            . "Content-Description: a complete map of the human genome\r\n\r\n<jpeg data>",
         );
         $disposition = $part->headers->contentDisposition();
 
@@ -425,12 +425,12 @@ final class RfcExamplesTest extends TestCase
         $this->assertInstanceOf(Message::class, $status);
         $this->assertSame('dns; cs.utk.edu', $status->headers->get('Reporting-MTA')?->value);
         $this->assertSame(['failed', 'delayed', 'failed'], array_map(
-            static fn (Part $recipient): ?string => $recipient->headers->get('Action')?->value,
-            $status->parts
+            static fn(Part $recipient): ?string => $recipient->headers->get('Action')?->value,
+            $status->parts,
         ));
         $this->assertSame(
             "smtp;  550 'arathib@vnet.IBM.COM' is not a registered gateway user",
-            $status->parts[0]->headers->get('Diagnostic-Code')?->value
+            $status->parts[0]->headers->get('Diagnostic-Code')?->value,
         );
     }
 
@@ -478,10 +478,10 @@ final class RfcExamplesTest extends TestCase
         $this->assertCount($headerCount, $opened->headers);
 
         // Rewritten without adding anything (neither MIME-Version nor Content-Length without a body), folding aside.
-        $unfolded = static fn (string $text): string => preg_replace('/\r\n[ \t]+/', ' ', $text) ?? $text;
+        $unfolded = static fn(string $text): string => preg_replace('/\r\n[ \t]+/', ' ', $text) ?? $text;
         $this->assertSame(
             $unfolded(str_ends_with($fragment, "\r\n") ? $fragment : "{$fragment}\r\n"),
-            $unfolded(UniversalMime::writeSipFragment($opened))
+            $unfolded(UniversalMime::writeSipFragment($opened)),
         );
     }
 
@@ -560,7 +560,7 @@ final class RfcExamplesTest extends TestCase
         $message = UniversalMime::parse("POST /upload HTTP/1.1\r\nHost: example.com\r\n"
             . "Content-Type: multipart/form-data; boundary=AaB03x\r\nContent-Length: " . \strlen($body) . "\r\n\r\n{$body}");
 
-        $names = array_map(static fn (Part $part): ?string => $part->headers->contentDisposition()?->getParam('name')?->value, $message->parts);
+        $names = array_map(static fn(Part $part): ?string => $part->headers->contentDisposition()?->getParam('name')?->value, $message->parts);
         $this->assertSame(['_charset_', 'user', 'files'], $names);
         $this->assertSame('iso-8859-1', $message->parts[0]->body->contents());
         $this->assertSame('Larry', $message->parts[1]->body->contents());

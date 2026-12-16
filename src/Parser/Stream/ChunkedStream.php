@@ -25,9 +25,7 @@ final class ChunkedStream implements StreamInterface
     private int $remainingInChunk = 0;
     private bool $finished = false;
 
-    public function __construct(private readonly StreamInterface $stream)
-    {
-    }
+    public function __construct(private readonly StreamInterface $stream) {}
 
     private function readSource(int $length): ?string
     {

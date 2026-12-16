@@ -65,8 +65,8 @@ final class DkimVerifier
         $time = ($now ?? new \DateTimeImmutable())->getTimestamp();
 
         return array_map(
-            fn (string $field): DkimResult => $this->verifyField($field, $signedEmail, $time),
-            \array_slice($signedEmail->fields('dkim-signature'), 0, self::MAX_SIGNATURES)
+            fn(string $field): DkimResult => $this->verifyField($field, $signedEmail, $time),
+            \array_slice($signedEmail->fields('dkim-signature'), 0, self::MAX_SIGNATURES),
         );
     }
 
@@ -102,7 +102,7 @@ final class DkimVerifier
             $domain,
             $selector,
             signedHeaders: array_values(array_unique($signature->signedHeaders)),
-            isTest: $key->isTest
+            isTest: $key->isTest,
         );
     }
 

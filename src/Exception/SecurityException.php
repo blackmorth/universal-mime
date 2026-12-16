@@ -8,6 +8,4 @@ namespace UniversalMime\Exception;
  * Invalid signature, decryption failure or unprotected content. The content is
  * never returned in that case.
  */
-final class SecurityException extends \RuntimeException
-{
-}
+final class SecurityException extends \RuntimeException {}

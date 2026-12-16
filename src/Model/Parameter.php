@@ -27,8 +27,7 @@ final class Parameter
         public readonly string $value,
         public readonly ?string $charset = null,
         public readonly ?string $language = null,
-    ) {
-    }
+    ) {}
 
     public function lowerName(): string
     {
@@ -212,7 +211,7 @@ final class Parameter
             $name,
             Charset::toUtf8($bytes, $charset),
             $charset === '' ? null : $charset,
-            $language === null || $language === '' ? null : rawurldecode($language)
+            $language === null || $language === '' ? null : rawurldecode($language),
         );
     }
 

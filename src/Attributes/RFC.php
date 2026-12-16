@@ -25,6 +25,5 @@ final class RFC
      */
     public function __construct(
         public array $rfcs,
-    ) {
-    }
+    ) {}
 }

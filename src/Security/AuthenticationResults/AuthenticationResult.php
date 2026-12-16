@@ -22,6 +22,5 @@ final class AuthenticationResult
         public readonly string $result,
         public readonly string $reason = '',
         public readonly array $properties = [],
-    ) {
-    }
+    ) {}
 }

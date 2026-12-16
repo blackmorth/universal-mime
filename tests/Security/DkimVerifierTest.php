@@ -263,9 +263,7 @@ final class DkimVerifierTest extends TestCase
             /**
              * @param array<string, ?string> $records
              */
-            public function __construct(private readonly array $records)
-            {
-            }
+            public function __construct(private readonly array $records) {}
 
             public function txtRecords(string $name): ?array
             {

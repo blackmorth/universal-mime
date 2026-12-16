@@ -41,7 +41,7 @@ final class UuStreamDecoder implements TransferDecoderInterface
     private function decodeLine(string $line): string
     {
         // Each character encodes 6 bits; the first gives the decoded length.
-        $sixBits = static fn (string $c): int => (\ord($c) - 32) & 0x3F;
+        $sixBits = static fn(string $c): int => (\ord($c) - 32) & 0x3F;
         $length = $sixBits($line[0]);
         $values = array_map($sixBits, str_split(substr($line, 1)));
 

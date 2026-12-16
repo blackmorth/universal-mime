@@ -19,9 +19,7 @@ use UniversalMime\Writer\MessageWriter;
 ])]
 final class MsrpChunker implements MessageSplitterInterface
 {
-    public function __construct(private readonly MessageWriter $writer = new MessageWriter())
-    {
-    }
+    public function __construct(private readonly MessageWriter $writer = new MessageWriter()) {}
 
     /**
      * @param int $maxBodyLength 2048: beyond that, a chunk must be interruptible
@@ -53,7 +51,7 @@ final class MsrpChunker implements MessageSplitterInterface
                     $entity->headers->with('Byte-Range', "1-{$total}/{$total}"),
                     $message->body,
                     $message->parts,
-                    '$'
+                    '$',
                 )];
             }
 
@@ -63,7 +61,7 @@ final class MsrpChunker implements MessageSplitterInterface
                 $entity->headers->with('Byte-Range', ($offset + 1) . "-{$end}/{$total}"),
                 Body::fromString($bytes),
                 [],
-                $isLast ? '$' : '+'
+                $isLast ? '$' : '+',
             );
         }
 

@@ -20,19 +20,19 @@ final class MimeParserTest extends TestCase
             'multipart',
             'mixed',
             null,
-            [new Parameter('boundary', 'abc')]
+            [new Parameter('boundary', 'abc')],
         );
 
-        $raw =
-            "--abc" . Line::CRLF .
-            "X-A: 1" . Line::CRLF .
-            Line::CRLF .
-            "BODY1" . Line::CRLF .
-            "--abc" . Line::CRLF .
-            "X-B: 2" . Line::CRLF .
-            Line::CRLF .
-            "BODY2" . Line::CRLF .
-            "--abc--" . Line::CRLF;
+        $raw
+            = "--abc" . Line::CRLF
+            . "X-A: 1" . Line::CRLF
+            . Line::CRLF
+            . "BODY1" . Line::CRLF
+            . "--abc" . Line::CRLF
+            . "X-B: 2" . Line::CRLF
+            . Line::CRLF
+            . "BODY2" . Line::CRLF
+            . "--abc--" . Line::CRLF;
 
         $stream = new MemoryStream();
         $stream->write($raw);
@@ -48,15 +48,15 @@ final class MimeParserTest extends TestCase
 
     public function testMimeParserDecodesBase64(): void
     {
-        $raw =
-            "--abc" . Line::CRLF .
-            "Content-Transfer-Encoding: base64" . Line::CRLF .
-            Line::CRLF .
-            base64_encode("HELLO") . Line::CRLF .
-            "--abc--" . Line::CRLF;
+        $raw
+            = "--abc" . Line::CRLF
+            . "Content-Transfer-Encoding: base64" . Line::CRLF
+            . Line::CRLF
+            . base64_encode("HELLO") . Line::CRLF
+            . "--abc--" . Line::CRLF;
 
         $ctype = new ContentType('multipart', 'mixed', null, [
-            new Parameter('boundary', 'abc')
+            new Parameter('boundary', 'abc'),
         ]);
 
         $parser = UniversalMime::defaultParser();
@@ -70,12 +70,12 @@ final class MimeParserTest extends TestCase
 
     public function testParseMultipartFromResourceStream(): void
     {
-        $raw =
-            "--abc" . Line::CRLF .
-            "X-A: 1" . Line::CRLF .
-            Line::CRLF .
-            "BODY1" . Line::CRLF .
-            "--abc--" . Line::CRLF;
+        $raw
+            = "--abc" . Line::CRLF
+            . "X-A: 1" . Line::CRLF
+            . Line::CRLF
+            . "BODY1" . Line::CRLF
+            . "--abc--" . Line::CRLF;
 
         $handle = fopen('php://temp', 'r+');
         self::assertIsResource($handle);
@@ -86,7 +86,7 @@ final class MimeParserTest extends TestCase
         $parser = UniversalMime::defaultParser();
 
         $ctype = new ContentType('multipart', 'mixed', null, [
-            new Parameter('boundary', 'abc')
+            new Parameter('boundary', 'abc'),
         ]);
 
         $parts = $parser->parse($ctype, $stream);
@@ -99,15 +99,15 @@ final class MimeParserTest extends TestCase
 
     public function testParseMultipartWithTrailingWhitespaceAfterBoundary(): void
     {
-        $raw =
-            "--abc  " . Line::CRLF .
-            "X-A: 1" . Line::CRLF .
-            Line::CRLF .
-            "BODY1" . Line::CRLF .
-            "--abc--\t " . Line::CRLF;
+        $raw
+            = "--abc  " . Line::CRLF
+            . "X-A: 1" . Line::CRLF
+            . Line::CRLF
+            . "BODY1" . Line::CRLF
+            . "--abc--\t " . Line::CRLF;
 
         $ctype = new ContentType('multipart', 'mixed', null, [
-            new Parameter('boundary', 'abc')
+            new Parameter('boundary', 'abc'),
         ]);
 
         $parser = UniversalMime::defaultParser();

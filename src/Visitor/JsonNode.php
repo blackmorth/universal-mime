@@ -27,8 +27,7 @@ final class JsonNode
         public readonly string $type,
         public readonly string $contentType,
         public readonly ?string $msrpFlag = null,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -40,7 +39,7 @@ final class JsonNode
             $node += ['start_line' => $this->startLine];
         }
         $node += ['headers' => $this->headers, 'content_type' => $this->contentType, 'body' => $this->body,
-            'parts' => array_map(static fn (self $part): array => $part->toArray(), $this->parts)];
+            'parts' => array_map(static fn(self $part): array => $part->toArray(), $this->parts)];
         if ($this->type === 'message') {
             $node += ['trailers' => $this->trailers, 'msrp_flag' => $this->msrpFlag];
         }

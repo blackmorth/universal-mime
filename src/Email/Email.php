@@ -62,7 +62,7 @@ final class Email
 
     public function from(Address|AddressGroup|string ...$addresses): self
     {
-        return $this->changed(static fn (self $email) => $email->from = AddressList::of(...$addresses));
+        return $this->changed(static fn(self $email) => $email->from = AddressList::of(...$addresses));
     }
 
     /**
@@ -73,12 +73,12 @@ final class Email
     {
         $address = \is_string($sender) ? Address::parse($sender) : $sender;
 
-        return $this->changed(static fn (self $email) => $email->sender = $address);
+        return $this->changed(static fn(self $email) => $email->sender = $address);
     }
 
     public function replyTo(Address|AddressGroup|string ...$addresses): self
     {
-        return $this->changed(static fn (self $email) => $email->replyTo = AddressList::of(...$addresses));
+        return $this->changed(static fn(self $email) => $email->replyTo = AddressList::of(...$addresses));
     }
 
     /**
@@ -86,12 +86,12 @@ final class Email
      */
     public function to(Address|AddressGroup|string ...$addresses): self
     {
-        return $this->changed(static fn (self $email) => $email->to = $email->to->with(AddressList::of(...$addresses)));
+        return $this->changed(static fn(self $email) => $email->to = $email->to->with(AddressList::of(...$addresses)));
     }
 
     public function cc(Address|AddressGroup|string ...$addresses): self
     {
-        return $this->changed(static fn (self $email) => $email->cc = $email->cc->with(AddressList::of(...$addresses)));
+        return $this->changed(static fn(self $email) => $email->cc = $email->cc->with(AddressList::of(...$addresses)));
     }
 
     /**
@@ -99,7 +99,7 @@ final class Email
      */
     public function bcc(Address|AddressGroup|string ...$addresses): self
     {
-        return $this->changed(static fn (self $email) => $email->bcc = $email->bcc->with(AddressList::of(...$addresses)));
+        return $this->changed(static fn(self $email) => $email->bcc = $email->bcc->with(AddressList::of(...$addresses)));
     }
 
     /**
@@ -111,17 +111,17 @@ final class Email
     {
         $address = $address instanceof Address ? $address : Address::parse($address);
 
-        return $this->changed(static fn (self $email) => $email->returnPath = $address);
+        return $this->changed(static fn(self $email) => $email->returnPath = $address);
     }
 
     public function priority(Priority $priority): self
     {
-        return $this->changed(static fn (self $email) => $email->priority = $priority);
+        return $this->changed(static fn(self $email) => $email->priority = $priority);
     }
 
     public function subject(string $subject): self
     {
-        return $this->changed(static fn (self $email) => $email->subject = $subject);
+        return $this->changed(static fn(self $email) => $email->subject = $subject);
     }
 
     /**
@@ -129,7 +129,7 @@ final class Email
      */
     public function date(\DateTimeInterface $date): self
     {
-        return $this->changed(static fn (self $email) => $email->date = $date);
+        return $this->changed(static fn(self $email) => $email->date = $date);
     }
 
     /**
@@ -141,7 +141,7 @@ final class Email
             throw new WriteException('Message-ID invalide.');
         }
 
-        return $this->changed(static fn (self $email) => $email->messageId = "<{$messageId}>");
+        return $this->changed(static fn(self $email) => $email->messageId = "<{$messageId}>");
     }
 
     /**
@@ -185,12 +185,12 @@ final class Email
      */
     public function html(string $html): self
     {
-        return $this->changed(static fn (self $email) => $email->html = $html);
+        return $this->changed(static fn(self $email) => $email->html = $html);
     }
 
     public function attach(AttachmentSource $file): self
     {
-        return $this->changed(static fn (self $email) => $email->attachments[] = $file);
+        return $this->changed(static fn(self $email) => $email->attachments[] = $file);
     }
 
     /**
@@ -204,7 +204,7 @@ final class Email
             }
         }
 
-        return $this->changed(static fn (self $email) => $email->embedded[] = $file);
+        return $this->changed(static fn(self $email) => $email->embedded[] = $file);
     }
 
     /**
@@ -217,7 +217,7 @@ final class Email
             throw new WriteException("The {$name} header is managed by the Email class.");
         }
 
-        return $this->changed(static fn (self $email) => $email->extraHeaders[] = new Header($name, $value));
+        return $this->changed(static fn(self $email) => $email->extraHeaders[] = new Header($name, $value));
     }
 
     /**
@@ -288,7 +288,7 @@ final class Email
 
     private function content(Address $sender): Part
     {
-        $attachments = array_map(static fn (AttachmentSource $file): Part => $file->asAttachment(), $this->attachments);
+        $attachments = array_map(static fn(AttachmentSource $file): Part => $file->asAttachment(), $this->attachments);
 
         $bodies = [];
         if ($this->text !== null || $this->html === null) {
@@ -328,11 +328,11 @@ final class Email
         }
 
         // The quote, space… that follows avoids confusing "a.png" with "a.png.jpg".
-        $names = implode('|', array_map(static fn (string $name): string => preg_quote($name, '/'), array_keys($contentIds)));
+        $names = implode('|', array_map(static fn(string $name): string => preg_quote($name, '/'), array_keys($contentIds)));
         $html = preg_replace_callback(
             "/(?:{$names})(?=[\"'\\s)<>&]|\$)/D",
-            static fn (array $match): string => $contentIds[$match[0]],
-            $html
+            static fn(array $match): string => $contentIds[$match[0]],
+            $html,
         ) ?? $html;
 
         $related = Part::multipart('related', Part::text($html, 'html'), ...$images);
@@ -342,7 +342,7 @@ final class Email
         return new Part(
             $related->headers->with('Content-Type', $contentType->toHeaderValue()),
             $related->body,
-            $related->children
+            $related->children,
         );
     }
 

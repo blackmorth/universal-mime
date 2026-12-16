@@ -31,8 +31,7 @@ abstract class MultipartReport
         public readonly string $humanText,
         public readonly ?Message $original,
         public readonly bool $headersOnly,
-    ) {
-    }
+    ) {}
 
     /** "delivery-status" or "disposition-notification" */
     abstract protected function reportType(): string;
@@ -55,7 +54,7 @@ abstract class MultipartReport
         return new Part(
             new HeaderBag([new Header('Content-Type', "multipart/report; report-type={$this->reportType()}")]),
             Body::fromString(''),
-            $children
+            $children,
         );
     }
 
@@ -71,7 +70,7 @@ abstract class MultipartReport
             $global = $global || Octets::hasEightBit($field->value);
         }
         $writer = new HeaderWriter();
-        $body = implode("\r\n", array_map(static fn (array $fields): string => $writer->write(new HeaderBag($fields), !$global), $blocks));
+        $body = implode("\r\n", array_map(static fn(array $fields): string => $writer->write(new HeaderBag($fields), !$global), $blocks));
 
         return self::part($global ? "message/global-{$this->reportType()}" : "message/{$this->reportType()}", $body);
     }

@@ -16,35 +16,19 @@ use UniversalMime\Model\StartLine;
  */
 abstract class AbstractMessageVisitor implements MessageVisitor
 {
-    public function enterMessage(Message $message): void
-    {
-    }
+    public function enterMessage(Message $message): void {}
 
-    public function leaveMessage(Message $message): void
-    {
-    }
+    public function leaveMessage(Message $message): void {}
 
-    public function visitStartLine(StartLine $startLine): void
-    {
-    }
+    public function visitStartLine(StartLine $startLine): void {}
 
-    public function visitHeader(Header $header): void
-    {
-    }
+    public function visitHeader(Header $header): void {}
 
-    public function enterPart(Part $part): void
-    {
-    }
+    public function enterPart(Part $part): void {}
 
-    public function leavePart(Part $part): void
-    {
-    }
+    public function leavePart(Part $part): void {}
 
-    public function visitBody(Body $body, Entity $entity): void
-    {
-    }
+    public function visitBody(Body $body, Entity $entity): void {}
 
-    public function visitTrailer(Header $trailer): void
-    {
-    }
+    public function visitTrailer(Header $trailer): void {}
 }

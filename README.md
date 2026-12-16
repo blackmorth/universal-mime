@@ -331,5 +331,5 @@ Every point where an application can plug in its own code has a contract:
 
 ```sh
 composer install
-composer check   # formatting, PHPStan level max, tests
+composer check   # PSR-4 autoloading, PER Coding Style 3.0, PHPStan level max, tests
 ```

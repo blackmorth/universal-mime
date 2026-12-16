@@ -28,7 +28,7 @@ final class ContentDispositionTest extends TestCase
     public function testDispositionFromHeaderValueWithExtendedFilename(): void
     {
         $cd = ContentDisposition::fromHeaderValue(
-            "attachment; filename*=utf-8'en'%E2%82%AC%20rates.pdf"
+            "attachment; filename*=utf-8'en'%E2%82%AC%20rates.pdf",
         );
 
         $filename = $cd->getParam('filename');
@@ -40,7 +40,7 @@ final class ContentDispositionTest extends TestCase
     public function testDispositionFromHeaderValueWithContinuation(): void
     {
         $cd = ContentDisposition::fromHeaderValue(
-            "attachment; filename*0*=utf-8''hello%20; filename*1*=world.txt"
+            "attachment; filename*0*=utf-8''hello%20; filename*1*=world.txt",
         );
 
         $filename = $cd->getParam('filename');

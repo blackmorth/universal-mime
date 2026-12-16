@@ -15,6 +15,5 @@ final class WrittenEntity
     public function __construct(
         public readonly HeaderBag $headers,
         public readonly string $body,
-    ) {
-    }
+    ) {}
 }

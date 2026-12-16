@@ -38,15 +38,14 @@ final class DkimSignature
         public readonly string $signature,
         public readonly ?int $bodyLength,
         public readonly ?int $expiration,
-    ) {
-    }
+    ) {}
 
     /**
      * @throws DkimRejection
      */
     public static function parse(string $field, TagList $tags): self
     {
-        $value = static fn (string $name): string => $tags->compact($name)
+        $value = static fn(string $name): string => $tags->compact($name)
             ?? throw new DkimRejection(DkimStatus::PermanentError, "Missing {$name}= tag.");
 
         if ($value('v') !== '1') {
@@ -110,7 +109,7 @@ final class DkimSignature
             $bodyHash,
             $signature,
             self::number($tags, 'l'),
-            $expiration
+            $expiration,
         );
     }
 
@@ -141,7 +140,7 @@ final class DkimSignature
     private function othersNamed(string $name, SignedEmail $email): array
     {
         return $name === 'dkim-signature'
-            ? array_values(array_filter($email->fields($name), fn (string $field): bool => $field !== $this->field))
+            ? array_values(array_filter($email->fields($name), fn(string $field): bool => $field !== $this->field))
             : $email->fields($name);
     }
 

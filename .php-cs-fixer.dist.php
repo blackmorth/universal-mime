@@ -8,7 +8,7 @@ use PhpCsFixer\Finder;
 return (new Config())
     ->setRiskyAllowed(true)
     ->setRules([
-        '@PSR12' => true, 'no_unused_imports' => true,
+        '@PER-CS3x0' => true, 'no_unused_imports' => true,
         // Without "\", PHP cannot replace these functions (strlen, in_array…) with their fast opcode.
         'native_function_invocation' => ['include' => ['@compiler_optimized'], 'scope' => 'namespaced', 'strict' => true],
     ])

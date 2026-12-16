@@ -27,9 +27,7 @@ final class PartialSplitter implements MessageSplitterInterface
     /** RFC 5322 §2.1.1: a line fits in 998 octets plus CRLF; a fragment must hold one. */
     private const MIN_FRAGMENT_LENGTH = 1000;
 
-    public function __construct(private readonly MessageWriter $writer = new MessageWriter())
-    {
-    }
+    public function __construct(private readonly MessageWriter $writer = new MessageWriter()) {}
 
     /**
      * @param int $maxFragmentLength octets of the enclosed message per fragment
@@ -56,7 +54,7 @@ final class PartialSplitter implements MessageSplitterInterface
 
         $pieces = $this->pieces($enclosed, $maxFragmentLength);
         $id ??= $this->defaultId($message);
-        $outer = array_values(array_filter($message->headers->headers(), static fn (Header $h): bool => !EnclosedHeaders::belongToEnclosedMessage($h)));
+        $outer = array_values(array_filter($message->headers->headers(), static fn(Header $h): bool => !EnclosedHeaders::belongToEnclosedMessage($h)));
         $subject = $message->headers->get('Subject')?->value;
 
         $fragments = [];

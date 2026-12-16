@@ -23,8 +23,7 @@ final class SignedParts
         public readonly Part $content,
         public readonly string $signedBytes,
         public readonly string $signature,
-    ) {
-    }
+    ) {}
 
     /**
      * @param string[] $signatureTypes

@@ -16,9 +16,8 @@ final class LengthLimitedStream implements StreamInterface
 
     public function __construct(
         private readonly StreamInterface $stream,
-        private readonly int $limit
-    ) {
-    }
+        private readonly int $limit,
+    ) {}
 
     public function close(): void
     {

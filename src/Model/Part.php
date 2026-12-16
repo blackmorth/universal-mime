@@ -35,8 +35,7 @@ final class Part implements Entity
         public readonly array $children = [],
         public readonly ?string $raw = null,
         private readonly string $defaultType = 'text/plain; charset=us-ascii',
-    ) {
-    }
+    ) {}
 
     public function bodyParts(): array
     {
@@ -70,7 +69,7 @@ final class Part implements Entity
                 new Header('Content-Type', "text/{$subtype}; charset=utf-8" . ($flowed ? '; format=flowed' : '')),
                 new Header('Content-Transfer-Encoding', $fits7Bit ? '7bit' : 'quoted-printable'),
             ]),
-            Body::fromString($text)
+            Body::fromString($text),
         );
     }
 
@@ -81,7 +80,7 @@ final class Part implements Entity
     public static function attachment(
         string|Body $contents,
         string $filename,
-        string $mimeType = 'application/octet-stream'
+        string $mimeType = 'application/octet-stream',
     ): self {
         // RFC 2046 §5.2.1: an attached message cannot be base64-encoded.
         $encoding = str_starts_with(strtolower($mimeType), 'message/')
@@ -95,7 +94,7 @@ final class Part implements Entity
                 new Header('Content-Disposition', $disposition->toHeaderValue()),
                 new Header('Content-Transfer-Encoding', $encoding),
             ]),
-            $contents instanceof Body ? $contents : Body::fromString($contents)
+            $contents instanceof Body ? $contents : Body::fromString($contents),
         );
     }
 
@@ -115,7 +114,7 @@ final class Part implements Entity
                 new Header('Content-ID', "<{$contentId}>"),
                 new Header('Content-Transfer-Encoding', 'base64'),
             ]),
-            $contents
+            $contents,
         );
     }
 
@@ -127,7 +126,7 @@ final class Part implements Entity
         return new self(
             new HeaderBag([new Header('Content-Type', "multipart/{$subtype}")]),
             Body::fromString(''),
-            array_values($children)
+            array_values($children),
         );
     }
 }

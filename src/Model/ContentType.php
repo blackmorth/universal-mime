@@ -21,9 +21,8 @@ final class ContentType
         public readonly string $type,          // "application"
         public readonly string $subtype,       // "json"
         public readonly ?string $suffix = null, // "xml" for "application/soap+xml"
-        public readonly array $parameters = [] // regular or extended MIME parameters
-    ) {
-    }
+        public readonly array $parameters = [], // regular or extended MIME parameters
+    ) {}
 
     public function mime(): string
     {
@@ -103,7 +102,7 @@ final class ContentType
     {
         $others = array_filter(
             $this->parameters,
-            static fn (Parameter $p): bool => $p->lowerName() !== strtolower($name)
+            static fn(Parameter $p): bool => $p->lowerName() !== strtolower($name),
         );
 
         return new self($this->type, $this->subtype, $this->suffix, [...$others, new Parameter($name, $value)]);

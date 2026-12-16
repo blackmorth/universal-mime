@@ -37,7 +37,7 @@ final class UniversalMime
         self::$messageParser ??= ParserFactory::message();
 
         return self::$messageParser->parse(
-            \is_string($message) ? new MemoryStream($message) : $message
+            \is_string($message) ? new MemoryStream($message) : $message,
         );
     }
 

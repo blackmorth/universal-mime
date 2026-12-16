@@ -47,6 +47,6 @@ final class DeliveryStatusNotification extends MultipartReport
             ReportFields::date('Arrival-Date', $this->arrivalDate),
         );
 
-        return [$perMessage, ...array_map(static fn (RecipientDeliveryStatus $recipient): array => $recipient->fields(), $this->recipients)];
+        return [$perMessage, ...array_map(static fn(RecipientDeliveryStatus $recipient): array => $recipient->fields(), $this->recipients)];
     }
 }

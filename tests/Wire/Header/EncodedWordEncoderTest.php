@@ -39,13 +39,13 @@ final class EncodedWordEncoderTest extends TestCase
     public function testOnlyDisplayNamesAreEncodedInAddresses(): void
     {
         $encoded = EncodedWordEncoder::encodeAddresses(
-            '"Dupont, Élodie" <elodie@example.com>, "Smith, J." <j@example.com>, Zoé Noël <zoé@example.com>'
+            '"Dupont, Élodie" <elodie@example.com>, "Smith, J." <j@example.com>, Zoé Noël <zoé@example.com>',
         );
 
         $this->assertSame(
             '=?UTF-8?B?RHVwb250LCDDiWxvZGll?= <elodie@example.com>, "Smith, J." <j@example.com>, '
                 . EncodedWordEncoder::encode('Zoé Noël') . ' <zoé@example.com>',
-            $encoded
+            $encoded,
         );
     }
 

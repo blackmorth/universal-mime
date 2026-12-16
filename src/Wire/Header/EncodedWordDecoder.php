@@ -23,7 +23,7 @@ final class EncodedWordDecoder
             return $value;
         }
 
-        return self::replaceWords($value, static fn (string $text): string => $text);
+        return self::replaceWords($value, static fn(string $text): string => $text);
     }
 
     /**
@@ -36,8 +36,8 @@ final class EncodedWordDecoder
         if (!str_contains($value, '=?')) {
             return $value;
         }
-        $quote = static fn (string $text): string => '"' . addcslashes($text, '"\\') . '"';
-        $quoteIfNeeded = static fn (string $text): string => preg_match('/[()<>\[\]:;@\\\\,."]/', $text) ? $quote($text) : $text;
+        $quote = static fn(string $text): string => '"' . addcslashes($text, '"\\') . '"';
+        $quoteIfNeeded = static fn(string $text): string => preg_match('/[()<>\[\]:;@\\\\,."]/', $text) ? $quote($text) : $text;
 
         return preg_replace_callback(
             '/"(?:[^"\\\\]++|\\\\.)*+"|[^"]++/s',
@@ -51,7 +51,7 @@ final class EncodedWordDecoder
                     ? $quote(self::decode(preg_replace('/\\\\(.)/s', '$1', substr($match[0], 1, -1)) ?? ''))
                     : $match[0];
             },
-            $value
+            $value,
         ) ?? $value;
     }
 
@@ -67,7 +67,7 @@ final class EncodedWordDecoder
             return $value;
         }
         if ($wholeWordsOnly) {
-            $words = array_filter($words, static fn (array $word): bool => self::standsAlone($value, $word[0][1], \strlen($word[0][0])));
+            $words = array_filter($words, static fn(array $word): bool => self::standsAlone($value, $word[0][1], \strlen($word[0][0])));
         }
 
         $result = '';
@@ -117,7 +117,7 @@ final class EncodedWordDecoder
     /** Bounded by spaces, special characters (RFC 5322 §3.2.3) or the ends of the value. */
     private static function standsAlone(string $value, int $offset, int $length): bool
     {
-        $isBoundary = static fn (string $character): bool => $character === '' || strpbrk($character, " \t\r\n()<>[]:;@\\,\"") !== false;
+        $isBoundary = static fn(string $character): bool => $character === '' || strpbrk($character, " \t\r\n()<>[]:;@\\,\"") !== false;
 
         return $isBoundary(substr($value, $offset - 1, $offset > 0 ? 1 : 0)) && $isBoundary(substr($value, $offset + $length, 1));
     }

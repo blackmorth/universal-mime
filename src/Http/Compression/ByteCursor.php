@@ -20,9 +20,7 @@ final class ByteCursor
 {
     public int $position = 0;
 
-    public function __construct(private readonly string $bytes)
-    {
-    }
+    public function __construct(private readonly string $bytes) {}
 
     public function isAtEnd(): bool
     {

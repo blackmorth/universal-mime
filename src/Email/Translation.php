@@ -23,6 +23,5 @@ final class Translation
         public readonly string $subject,
         public readonly Part $content,
         public readonly ?TranslationType $type = null,
-    ) {
-    }
+    ) {}
 }

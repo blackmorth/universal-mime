@@ -37,7 +37,7 @@ final class ReportFields
      */
     public static function present(?Header ...$fields): array
     {
-        return array_values(array_filter($fields, static fn (?Header $field): bool => $field !== null));
+        return array_values(array_filter($fields, static fn(?Header $field): bool => $field !== null));
     }
 
     /** Champ optionnel de date (RFC 3464 §2.2.5, §2.3.7) : format RFC 5322. */

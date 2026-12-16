@@ -16,8 +16,8 @@ final class HeaderValueTokenizer
     {
         if (!str_contains($value, '"')) {
             $parts = array_map(
-                static fn (string $part): string => self::withoutTrailingComment(trim($part)),
-                explode(';', $value)
+                static fn(string $part): string => self::withoutTrailingComment(trim($part)),
+                explode(';', $value),
             );
 
             return [$parts[0], self::withMissingSemicolons(\array_slice($parts, 1))];

@@ -27,7 +27,7 @@ final class MessageWriterTest extends TestCase
                 'mixed',
                 Part::multipart('alternative', Part::text("Été\nfin "), Part::text('<p>Été</p>', 'html')),
                 Part::attachment("\0\xFF\r\n", 'résumé "1".pdf', 'application/pdf'),
-            )
+            ),
         ));
 
         $this->assertDoesNotMatchRegularExpression('/[^\x20-\x7E\r\n]|(?<!\r)\n|[^\r\n]{79}/', $written);
@@ -48,12 +48,12 @@ final class MessageWriterTest extends TestCase
     {
         $message = new Message(
             StartLine::request('OPTIONS', 'sip:bob@example.com', 'SIP', '2.0'),
-            new HeaderBag([new Header('Subject', 'é')])
+            new HeaderBag([new Header('Subject', 'é')]),
         );
 
         $this->assertSame(
             "OPTIONS sip:bob@example.com SIP/2.0\r\nSubject: é\r\nContent-Length: 0\r\n\r\n",
-            UniversalMime::write($message)
+            UniversalMime::write($message),
         );
     }
 
@@ -62,7 +62,7 @@ final class MessageWriterTest extends TestCase
         $message = new Message(
             StartLine::response('HTTP', '1.1', 200, 'OK'),
             new HeaderBag([new Header('Content-Length', '99'), new Header('Content-Length', '98')]),
-            Body::fromString('hello')
+            Body::fromString('hello'),
         );
 
         $this->assertSame("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello", UniversalMime::write($message));
@@ -109,7 +109,7 @@ final class MessageWriterTest extends TestCase
             null,
             new HeaderBag([new Header('Content-Type', 'multipart/mixed; boundary=b; x=1')]),
             null,
-            [new Part(new HeaderBag([]), Body::fromString("a\r\n--b\r\nc")), new Part(new HeaderBag([]), Body::fromString(''))]
+            [new Part(new HeaderBag([]), Body::fromString("a\r\n--b\r\nc")), new Part(new HeaderBag([]), Body::fromString(''))],
         );
         $read = UniversalMime::parse(UniversalMime::write($message));
 
@@ -126,7 +126,7 @@ final class MessageWriterTest extends TestCase
             StartLine::request('POST', '/', 'HTTP', '1.1'),
             new HeaderBag([new Header('Content-Type', 'multipart/form-data')]),
             null,
-            [new Part(new HeaderBag([new Header('Content-Disposition', $disposition)]), Body::fromString('x'))]
+            [new Part(new HeaderBag([new Header('Content-Disposition', $disposition)]), Body::fromString('x'))],
         ));
 
         $this->assertStringContainsString("Content-Disposition: {$disposition}\r\n", $written);

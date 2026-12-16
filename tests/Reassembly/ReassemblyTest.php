@@ -48,7 +48,7 @@ final class ReassemblyTest extends TestCase
         $message = Message::withContent(
             StartLine::msrpRequest('a786hjs2', 'SEND'),
             new HeaderBag([new Header('Message-ID', '1')]),
-            Part::multipart('mixed', Part::text('Été'), Part::attachment($file, 'a.bin'))
+            Part::multipart('mixed', Part::text('Été'), Part::attachment($file, 'a.bin')),
         );
 
         $chunks = (new MsrpChunker())->split($message);
@@ -101,10 +101,10 @@ final class ReassemblyTest extends TestCase
     /** RFC 2046 §5.2.2.2, with a third fragment and out of order. */
     public function testPartialEmail(): void
     {
-        $fragment = static fn (int $number, string $total, string $subject, string $body): Message => UniversalMime::parse(
+        $fragment = static fn(int $number, string $total, string $subject, string $body): Message => UniversalMime::parse(
             "X-Weird-Header-1: Foo\r\nFrom: Bill@host.com\r\nTo: joe@otherhost.com\r\n"
             . "Subject: {$subject}\r\nMessage-ID: <id{$number}@host.com>\r\nMIME-Version: 1.0\r\n"
-            . "Content-type: message/partial; id=\"ABC@host.com\"; number={$number}{$total}\r\n\r\n{$body}"
+            . "Content-type: message/partial; id=\"ABC@host.com\"; number={$number}{$total}\r\n\r\n{$body}",
         );
         $first = "X-Weird-Header-1: Bar\r\nX-Weird-Header-2: Hello\r\nMessage-ID: <anotherid@foo.com>\r\nSubject: Audio mail\r\n"
             . "MIME-Version: 1.0\r\nContent-type: audio/basic\r\nContent-transfer-encoding: base64\r\n\r\nAAEC\r\n";
@@ -137,7 +137,7 @@ final class ReassemblyTest extends TestCase
     {
         $this->expectExceptionMessage('maxFragments');
         (new PartialReassembler(maxFragments: 2))->add(
-            UniversalMime::parse("Content-Type: message/partial; id=a; number=3\r\n\r\nx")
+            UniversalMime::parse("Content-Type: message/partial; id=a; number=3\r\n\r\nx"),
         );
     }
 
@@ -145,7 +145,7 @@ final class ReassemblyTest extends TestCase
     {
         return UniversalMime::parse(
             "MSRP dkei38sd SEND\r\nMessage-ID: {$id}\r\nByte-Range: {$range}\r\nContent-Type: text/plain\r\n\r\n"
-            . "{$body}\r\n-------dkei38sd{$flag}\r\n"
+            . "{$body}\r\n-------dkei38sd{$flag}\r\n",
         );
     }
 }

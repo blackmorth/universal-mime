@@ -50,7 +50,7 @@ final class SipCompactForms
 
                 return $longName === null ? $header : new Header($longName, $header->value);
             },
-            $headers->headers()
+            $headers->headers(),
         ));
     }
 }

@@ -110,7 +110,7 @@ final class PartialReassembler implements MessageReassemblerInterface
         $enclosed = $this->parser->parse(new MemoryStream($contents));
 
         $headers = new HeaderBag([
-            ...array_filter($fragments[0]->headers->headers(), fn (Header $h): bool => !EnclosedHeaders::belongToEnclosedMessage($h)),
+            ...array_filter($fragments[0]->headers->headers(), fn(Header $h): bool => !EnclosedHeaders::belongToEnclosedMessage($h)),
             ...array_filter($enclosed->headers->headers(), EnclosedHeaders::belongToEnclosedMessage(...)),
         ]);
 

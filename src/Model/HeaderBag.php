@@ -133,7 +133,7 @@ final class HeaderBag implements \IteratorAggregate, \Countable
 
         return new self(array_values(array_filter(
             $this->headers,
-            static fn (Header $header): bool => $header->lowerName() !== $lowerName
+            static fn(Header $header): bool => $header->lowerName() !== $lowerName,
         )));
     }
 

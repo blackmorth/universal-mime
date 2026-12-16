@@ -19,8 +19,7 @@ final class GpgCommand
     public function __construct(
         private readonly string $homeDirectory,
         private readonly string $binary = 'gpg',
-    ) {
-    }
+    ) {}
 
     /**
      * @param string[] $arguments
@@ -40,7 +39,7 @@ final class GpgCommand
                 '--pinentry-mode', 'loopback', '--passphrase-fd', '4', ...array_values($arguments),
             ],
             $files + [4 => ['pipe', 'r']],
-            $pipes
+            $pipes,
         );
         if ($process === false) {
             throw new SecurityException("Impossible de lancer {$this->binary}.");

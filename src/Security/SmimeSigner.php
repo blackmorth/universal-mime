@@ -76,7 +76,7 @@ final class SmimeSigner
             [],
             OPENSSL_CMS_DETACHED | OPENSSL_CMS_BINARY,
             OPENSSL_ENCODING_DER,
-            $intermediates?->path
+            $intermediates?->path,
         );
         if (!$isSigned) {
             throw OpensslFailure::because('Signature S/MIME impossible');
@@ -88,7 +88,7 @@ final class SmimeSigner
                 new Header('Content-Disposition', 'attachment; filename=smime.p7s'),
                 new Header('Content-Transfer-Encoding', 'base64'),
             ]),
-            Body::fromString($output->contents())
+            Body::fromString($output->contents()),
         ), 'sha-256');
     }
 }

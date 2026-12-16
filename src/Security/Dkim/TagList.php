@@ -19,9 +19,7 @@ final class TagList
     /**
      * @param array<string, string> $tags
      */
-    private function __construct(private readonly array $tags)
-    {
-    }
+    private function __construct(private readonly array $tags) {}
 
     /**
      * @return ?self null if the list is malformed or names the same tag twice

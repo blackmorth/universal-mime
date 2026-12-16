@@ -10,6 +10,4 @@ namespace UniversalMime\Http\Compression;
  *
  * @internal
  */
-final class TruncatedDataException extends \RuntimeException
-{
-}
+final class TruncatedDataException extends \RuntimeException {}

@@ -55,7 +55,7 @@ final class HttpFramingTest extends TestCase
         $written = UniversalMime::write(new Message(
             StartLine::request('POST', '/a', 'HTTP', '1.1'),
             $received->headers,
-            $received->body
+            $received->body,
         ));
 
         $this->assertSame(strtolower($raw), strtolower($written));
@@ -68,7 +68,7 @@ final class HttpFramingTest extends TestCase
         $long = new Message(
             StartLine::response('HTTP', '2', 200, ''),
             new HeaderBag([new Header('X-Long', str_repeat('é', 20000))]),
-            Body::fromString('first')
+            Body::fromString('first'),
         );
         $padded = new Http2Frame(Http2Frame::DATA, Http2Frame::PADDED | Http2Frame::END_STREAM, 3, "\x02ok\0\0");
 
@@ -78,11 +78,11 @@ final class HttpFramingTest extends TestCase
                 Http2Frame::HEADERS,
                 Http2Frame::END_HEADERS | Http2Frame::PRIORITY,
                 3,
-                "\0\0\0\0\0" . $hpack->encode([new Header(':status', '404')])
+                "\0\0\0\0\0" . $hpack->encode([new Header(':status', '404')]),
             ))->toBytes()
             . (new Http2Writer())->write($long, 1)
             . (new Http2Frame(0x6, 0, 0, '12345678'))->toBytes()
-            . $padded->toBytes()
+            . $padded->toBytes(),
         );
 
         $this->assertSame([1, 3], array_column($received, 'streamId'));
@@ -97,7 +97,7 @@ final class HttpFramingTest extends TestCase
             StartLine::response('HTTP', '2', 200, ''),
             new HeaderBag([new Header('content-type', 'application/grpc')]),
             Body::fromString('x'),
-            trailers: new HeaderBag([new Header('Grpc-Status', '0')])
+            trailers: new HeaderBag([new Header('Grpc-Status', '0')]),
         );
 
         $http2 = (new Http2Reader())->feed((new Http2Writer())->write($message, 1))[0]->message;
@@ -113,7 +113,7 @@ final class HttpFramingTest extends TestCase
     #[DataProvider('malformedFields')]
     public function testRejectsMalformedFields(array $fields): void
     {
-        $block = (new HpackEncoder())->encode(array_map(static fn (array $f): Header => new Header(...$f), $fields));
+        $block = (new HpackEncoder())->encode(array_map(static fn(array $f): Header => new Header(...$f), $fields));
         $flags = Http2Frame::END_HEADERS | Http2Frame::END_STREAM;
 
         $this->expectException(ParseException::class);
@@ -147,7 +147,7 @@ final class HttpFramingTest extends TestCase
     {
         $this->expectException(ParseException::class);
         (new Http2Reader(maxHeaderListSize: 1000))->feed(
-            implode('', array_map(static fn (Http2Frame $f): string => $f->toBytes(), $frames))
+            implode('', array_map(static fn(Http2Frame $f): string => $f->toBytes(), $frames)),
         );
     }
 
@@ -209,7 +209,7 @@ final class HttpFramingTest extends TestCase
                 new Header('Content-Encoding', 'gzip'),
             ]),
             null,
-            [Part::attachment(random_bytes(40000), 'é.bin'), Part::text('end')]
+            [Part::attachment(random_bytes(40000), 'é.bin'), Part::text('end')],
         );
     }
 

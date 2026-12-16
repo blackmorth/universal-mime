@@ -28,8 +28,7 @@ final class Http3Frame
     public function __construct(
         public readonly int $type,
         public readonly string $payload,
-    ) {
-    }
+    ) {}
 
     /**
      * @return list<self>
