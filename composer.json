@@ -54,7 +54,9 @@
   },
   "autoload-dev": {
     "psr-4": {
-      "UniversalMime\\Tests\\": "tests/"
+      "UniversalMime\\Tests\\": "tests/",
+      "UniversalMime\\Tools\\": "tools/",
+      "UniversalMime\\Benchmarks\\": "benchmarks/"
     }
   },
   "scripts": {
@@ -62,6 +64,9 @@
     "stan": "phpstan analyse",
     "rector": "rector process",
     "phpcs": "php-cs-fixer fix",
+    "fuzz": "php tools/fuzz.php",
+    "bench": "phpbench run --report=aggregate",
+    "mutation": "infection --threads=max",
     "psr4": "@composer dump-autoload --optimize --strict-psr --dry-run",
     "check": [
       "@psr4",

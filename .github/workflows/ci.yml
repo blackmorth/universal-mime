@@ -5,6 +5,10 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  # Weekly: the whole mutation run, and new fuzz seeds.
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,3 +29,71 @@ jobs:
         extensions: zlib, mbstring, iconv, openssl, sodium, intl, fileinfo
     - run: composer install --no-interaction --no-progress --prefer-dist
     - run: composer check
+
+  fuzz:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ 'mime', 'cpim', 'dkim', 'h2', 'hpack', 'h3' ]
+    steps:
+    - uses: actions/checkout@v4
+    - uses: shivammathur/setup-php@2cb9b829437ee246e9b3cac53555a39208ca6d28
+      with:
+        php-version: '8.5'
+        extensions: zlib, mbstring, iconv, openssl, sodium, intl, fileinfo
+    - run: composer install --no-interaction --no-progress --prefer-dist
+    # A new seed on every run widens what is explored; it is printed to replay a finding.
+    - run: php tools/fuzz.php ${{ matrix.target }} ${{ github.run_id }}${{ github.run_attempt }} 60 build/fuzz
+    - if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: fuzz-findings-${{ matrix.target }}
+        path: build/fuzz
+
+  benchmark:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - uses: shivammathur/setup-php@2cb9b829437ee246e9b3cac53555a39208ca6d28
+      with:
+        php-version: '8.5'
+        extensions: zlib, mbstring, iconv, openssl, sodium, intl, fileinfo
+        tools: phpbench
+    # The base and the pull request run the pull request's benchmarks on the same machine, one
+    # after the other. Shared runners are noisy: only a slowdown beyond 25 % fails.
+    - run: |
+        cp -r benchmarks phpbench.json "$RUNNER_TEMP"
+        git checkout --quiet ${{ github.event.pull_request.base.sha }}
+        rm -rf benchmarks phpbench.json
+        cp -r "$RUNNER_TEMP/benchmarks" "$RUNNER_TEMP/phpbench.json" .
+        composer install --no-interaction --no-progress --prefer-dist
+        phpbench run --tag=base --report=aggregate
+        rm -rf benchmarks phpbench.json
+        git checkout --quiet --force ${{ github.event.pull_request.head.sha }}
+        composer install --no-interaction --no-progress --prefer-dist
+        phpbench run --ref=base --report=aggregate --assert="mode(variant.time.avg) <= mode(baseline.time.avg) +/- 25%"
+
+  mutation:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - uses: shivammathur/setup-php@2cb9b829437ee246e9b3cac53555a39208ca6d28
+      with:
+        php-version: '8.5'
+        extensions: zlib, mbstring, iconv, openssl, sodium, intl, fileinfo
+        coverage: pcov
+        tools: infection
+    - run: composer install --no-interaction --no-progress --prefer-dist
+    # A pull request mutates only the lines it changes. The weekly run mutates everything and
+    # fails if the score falls below the one reached (80.3 % on 2026-12-16).
+    - if: github.event_name == 'pull_request'
+      run: infection --threads=max --git-diff-lines --git-diff-base=origin/${{ github.base_ref }} --min-covered-msi=80 --no-progress
+    - if: github.event_name != 'pull_request'
+      run: infection --threads=max --min-msi=80 --no-progress

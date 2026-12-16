@@ -333,3 +333,15 @@ Every point where an application can plug in its own code has a contract:
 composer install
 composer check   # PSR-4 autoloading, PER Coding Style 3.0, PHPStan level max, tests
 ```
+
+Beyond the gate, with PHP 8.3 or later (Infection and PhpBench are installed apart, for instance with
+`phive` or as PHARs):
+
+```sh
+composer fuzz -- mime 1 60 build/fuzz   # mutation fuzzing: target (mime, cpim, dkim, h2, hpack, h3), seed, seconds, findings
+composer mutation                       # mutation testing (Infection), score 80.3 % on 2026-12-16
+composer bench                          # benchmarks (PhpBench)
+```
+
+The CI runs every target of the fuzz for a minute on each push, mutation testing on the lines a pull request
+changes, and the benchmarks of a pull request against its base. A weekly run mutates the whole library.
