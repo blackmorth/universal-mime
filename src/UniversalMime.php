@@ -62,6 +62,16 @@ final class UniversalMime
         return ParserFactory::embedded()->open($container);
     }
 
+    /**
+     * Écrit un message/sipfrag (RFC 3420) : un sous-ensemble de message SIP, sans rien d'ajouté.
+     *
+     * @throws WriteException
+     */
+    public static function writeSipFragment(Message $fragment): string
+    {
+        return (new MessageWriter())->writeSipFragment($fragment);
+    }
+
     public static function parseCpim(string $contents): CpimMessage
     {
         return ParserFactory::embedded()->cpim($contents);

@@ -98,6 +98,21 @@ final class MessageWriter
             . $this->multipartWriter->writePart($message->content, false);
     }
 
+    /**
+     * Un message/sipfrag (RFC 3420 §2) : start-line et headers seulement s'ils sont là,
+     * sans MIME-Version. Ligne vide et Content-Length seulement avec un corps (§2, RFC 3261 §7.4).
+     */
+    public function writeSipFragment(Message $fragment): string
+    {
+        $entity = $this->assemble($fragment);
+        $hasBody = $entity->body !== '';
+        $headers = $hasBody ? $entity->headers->with('Content-Length', (string) \strlen($entity->body)) : $entity->headers;
+
+        return ($fragment->startLine === null ? '' : $this->startLine($fragment->startLine))
+            . $this->headerWriter->write($headers, false, true)
+            . ($hasBody ? "\r\n" . $entity->body : '');
+    }
+
     private function startLine(StartLine $startLine): string
     {
         if ($startLine->raw === '' || preg_match('/[\r\n\x00]/', $startLine->raw)) {

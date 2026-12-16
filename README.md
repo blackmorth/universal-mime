@@ -118,6 +118,9 @@ $notify = UniversalMime::parse(
 UniversalMime::open($notify)?->startLine?->statusCode; // 200 : le transfert a abouti
 ```
 
+Pour en écrire un, `UniversalMime::writeSipFragment($fragment)` rend la start-line et les headers donnés, sans
+rien ajouter : ni `MIME-Version`, ni `Content-Length` sans corps (RFC 3420).
+
 ## MSRP et CPIM
 
 Un message de chat dans son enveloppe CPIM, transporté par MSRP :

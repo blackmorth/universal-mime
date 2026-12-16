@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UniversalMime\Model;
 
 use UniversalMime\Text\FlowedText;
+use UniversalMime\Text\XmlText;
 use UniversalMime\Wire\Header\Charset;
 
 /**
@@ -21,13 +22,16 @@ trait HasContent
     }
 
     /**
-     * Le corps converti en UTF-8 d'après son charset. À réserver aux contenus texte.
+     * Le corps converti en UTF-8 d'après son charset. À réserver aux contenus texte. Pour du XML,
+     * la BOM et la déclaration d'encodage comptent aussi (RFC 7303 §3.2).
      */
     public function textContents(): string
     {
         $contents = $this->body === null ? '' : $this->body->contents();
+        $type = $this->contentType();
+        $charset = $type->getParam('charset')?->value;
 
-        return Charset::toUtf8($contents, $this->contentType()->getParam('charset')?->value);
+        return XmlText::isXml($type) ? XmlText::toUtf8($contents, $charset) : Charset::toUtf8($contents, $charset);
     }
 
     /**

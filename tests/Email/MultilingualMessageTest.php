@@ -6,8 +6,12 @@ namespace UniversalMime\Tests\Email;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use UniversalMime\Email\Email;
 use UniversalMime\Email\MultilingualMessage;
+use UniversalMime\Email\Translation;
+use UniversalMime\Email\TranslationType;
 use UniversalMime\Exception\ParseException;
+use UniversalMime\Exception\WriteException;
 use UniversalMime\Model\Body;
 use UniversalMime\Model\Part;
 use UniversalMime\UniversalMime;
@@ -63,6 +67,33 @@ final class MultilingualMessageTest extends TestCase
 
         $this->assertSame('multipart/alternative', $chosen->contentType()->mime());
         $this->assertStringContainsString('espa', (string) $chosen->headers->get('Subject')?->value);
+    }
+
+    public function testBuiltMessageIsReadBack(): void
+    {
+        $content = MultilingualMessage::build(
+            "Ce message est en plusieurs langues.\nThis message is in several languages.",
+            new Translation('fr', 'Réunion décalée', Part::text('La réunion passe à 15 h.'), TranslationType::Original),
+            new Translation('en', 'Meeting moved', Part::text('The meeting moves to 3 pm.'), TranslationType::Automated),
+            new Translation('zxx', 'Réunion / Meeting', Part::text('15:00')),
+        );
+        $email = (new Email())->from('a@example.com')->to('b@example.com')->subject('Réunion / Meeting')->toMessage();
+        $message = MultilingualMessage::from(UniversalMime::parse(UniversalMime::write($email->withReplacedContent($content))));
+
+        $this->assertSame(['fr', 'en'], $message->languages());
+        $this->assertStringContainsString('plusieurs langues', $message->preface->textContents());
+        $english = $message->bestFor(['en']);
+        $this->assertSame('Meeting moved', $english->headers->get('Subject')?->value);
+        $this->assertSame('The meeting moves to 3 pm.', $english->textContents());
+        $this->assertSame('La réunion passe à 15 h.', $message->bestFor(['en', 'fr'], avoidMachineTranslation: true)->textContents());
+        $this->assertSame('15:00', $message->bestFor(['ja'])->textContents());
+    }
+
+    /** RFC 8255 §3.3 : la partie sans langue est unique et vient en dernier. */
+    public function testLanguageIndependentPartMustBeLast(): void
+    {
+        $this->expectException(WriteException::class);
+        MultilingualMessage::build('p', new Translation('zxx', 's', Part::text('x')), new Translation('fr', 's', Part::text('x')));
     }
 
     /** Trouvé par le stress test : une étiquette numérique ne doit pas devenir un entier. */
