@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UniversalMime\Wire\Header;
 
 use UniversalMime\Attributes\RFC;
+use UniversalMime\Wire\Line;
 
 #[RFC([
     ['5322', 'Header Field Syntax, Folding and Unfolding'],
@@ -33,8 +34,7 @@ final class HeaderCodec
             $line = $lines[$i];
 
             if ($line->isContinuation()) {
-                // CRLF + WSP becomes a space; WSP = space and tab only (a vertical tab stays in the value).
-                $buffer .= ' ' . ltrim($line->withoutCrlf(), " \t");
+                $buffer .= $this->unfoldedContinuation($line->raw);
             } else {
                 // A non-continuation line here is a logic error,
                 // but no exception is thrown: the parser handles it
@@ -43,6 +43,15 @@ final class HeaderCodec
         }
 
         return $buffer;
+    }
+
+    /**
+     * What a continuation line adds to its field: CRLF + WSP becomes a space; WSP = space and
+     * tab only (a vertical tab stays in the value).
+     */
+    public function unfoldedContinuation(string $line): string
+    {
+        return ' ' . ltrim(rtrim($line, Line::CRLF), " \t");
     }
 
     /**

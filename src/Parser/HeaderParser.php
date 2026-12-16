@@ -49,7 +49,7 @@ final class HeaderParser implements HeaderParserInterface
 
             // Trimmed after decoding: an encoded word ending with "_" must not leave a
             // trailing space, which a reread would remove (a different value on each pass).
-            $headers[] = new Header($name, trim(Header::holdsAddresses($name)
+            $headers[] = new Header(Header::sharedName($name), trim(Header::holdsAddresses($name)
                 ? EncodedWordDecoder::decodeAddresses($value)
                 : EncodedWordDecoder::decode($value), " \t"));
         }

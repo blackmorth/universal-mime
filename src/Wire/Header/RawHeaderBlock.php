@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace UniversalMime\Wire\Header;
 
 use UniversalMime\Attributes\RFC;
+use UniversalMime\Wire\Line;
 
 /**
  * A complete block of RAW headers according to RFC 5322.
@@ -15,11 +16,11 @@ use UniversalMime\Attributes\RFC;
 ])]
 final class RawHeaderBlock
 {
-    /** @var RawHeaderLine[] */
-    private array $lines = [];
+    /** @var list<string> */
+    private array $rawLines = [];
 
-    /** @var array<int, RawHeaderLine[]> lines grouped by header field */
-    private array $groups = [];
+    /** @var list<string> fields unfolded as their lines arrive */
+    private array $fields = [];
 
     private bool $complete = false;
 
@@ -33,27 +34,33 @@ final class RawHeaderBlock
      */
     public function addLine(RawHeaderLine $line): void
     {
+        $this->addRawLine($line->raw);
+    }
+
+    /**
+     * Same as addLine(), straight from the line read: the parsers call it once per header line.
+     */
+    public function addRawLine(string $line): void
+    {
         if ($this->complete) {
             return; // headers already complete, ignored
         }
 
-        $this->lines[] = $line;
+        $this->rawLines[] = $line;
 
         // End of headers: empty line
-        if ($line->isBlank()) {
+        if ($line === Line::CRLF || $line === Line::LF || $line === '') {
             $this->complete = true;
             return;
         }
 
-        // New group or continuation
-        $isContinuation = $line->isContinuation();
-
-        if ($isContinuation && !empty($this->groups)) {
-            $index = array_key_last($this->groups);
-            $this->groups[$index][] = $line;
+        // Fields are unfolded as lines arrive, without an object per line. A continuation with
+        // no field before it starts a field of its own.
+        $last = array_key_last($this->fields);
+        if (($line[0] === ' ' || $line[0] === "\t") && $last !== null) {
+            $this->fields[$last] .= $this->codec->unfoldedContinuation($line);
         } else {
-            // New entry
-            $this->groups[] = [$line];
+            $this->fields[] = rtrim($line, Line::CRLF);
         }
     }
 
@@ -68,7 +75,7 @@ final class RawHeaderBlock
      */
     public function rawLines(): array
     {
-        return $this->lines;
+        return array_map(static fn (string $line): RawHeaderLine => new RawHeaderLine($line), $this->rawLines);
     }
 
     /**
@@ -78,12 +85,6 @@ final class RawHeaderBlock
      */
     public function unfoldedFields(): array
     {
-        $out = [];
-
-        foreach ($this->groups as $group) {
-            $out[] = $this->codec->unfold($group);
-        }
-
-        return $out;
+        return $this->fields;
     }
 }

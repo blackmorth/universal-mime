@@ -14,7 +14,7 @@ final class Body
 
     public function __construct(
         public readonly StreamInterface $stream,
-        public readonly ?string $cached = null, // buffer optionnel
+        public readonly ?string $cached = null, // optional buffer
     ) {
         $this->contents = $cached;
     }

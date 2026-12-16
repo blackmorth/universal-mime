@@ -18,6 +18,11 @@ final class EncodedWordDecoder
 
     public static function decode(string $value): string
     {
+        // Almost every value holds no encoded-word: skip the regular expressions.
+        if (!str_contains($value, '=?')) {
+            return $value;
+        }
+
         return self::replaceWords($value, static fn (string $text): string => $text);
     }
 
@@ -28,6 +33,9 @@ final class EncodedWordDecoder
      */
     public static function decodeAddresses(string $value): string
     {
+        if (!str_contains($value, '=?')) {
+            return $value;
+        }
         $quote = static fn (string $text): string => '"' . addcslashes($text, '"\\') . '"';
         $quoteIfNeeded = static fn (string $text): string => preg_match('/[()<>\[\]:;@\\\\,."]/', $text) ? $quote($text) : $text;
 
