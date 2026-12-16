@@ -196,6 +196,6 @@ final class AddressListParser
 
     private function invalid(): InvalidAddressException
     {
-        return new InvalidAddressException('Liste d\'adresses invalide.');
+        return new InvalidAddressException('Invalid address list.');
     }
 }

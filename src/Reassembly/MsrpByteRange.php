@@ -27,7 +27,7 @@ final class MsrpByteRange
         }
 
         if (!preg_match('/^(\d{1,15})-(?:\d{1,15}|\*)\/(?:\d{1,15}|\*)$/D', $value, $match) || (int) $match[1] < 1) {
-            throw new ParseException('Byte-Range invalide.');
+            throw new ParseException('Invalid Byte-Range.');
         }
 
         return new self((int) $match[1]);

@@ -210,7 +210,7 @@ final class Http2Reader
         $fields = $this->hpack->decode($block);
 
         if (!isset($this->exchanges[$start->streamId]) && \count($this->exchanges) >= $this->maxConcurrentStreams) {
-            throw new ParseException('Trop de flux HTTP/2 ouverts.');
+            throw new ParseException('Too many open HTTP/2 streams.');
         }
 
         $exchange = $this->exchanges[$start->streamId] ??= new HttpExchange('2', $this->maxBodyLength);
@@ -255,14 +255,14 @@ final class Http2Reader
     private function skip(string $bytes, int $length): string
     {
         return \strlen($bytes) < $length
-            ? throw new ParseException('Trame HTTP/2 trop courte.')
+            ? throw new ParseException('HTTP/2 frame too short.')
             : substr($bytes, $length);
     }
 
     private function uint32(string $bytes): int
     {
         if (\strlen($bytes) !== 4) {
-            throw new ParseException('Trame HTTP/2 trop courte.');
+            throw new ParseException('HTTP/2 frame too short.');
         }
 
         return \ord($bytes[0]) << 24 | \ord($bytes[1]) << 16 | \ord($bytes[2]) << 8 | \ord($bytes[3]);

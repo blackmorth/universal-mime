@@ -164,7 +164,7 @@ final class MessageWriter
     private function msrpEnd(string $transactionId, string $body, string $flag): string
     {
         if (!\in_array($flag, ['$', '+', '#'], true)) {
-            throw new WriteException('Drapeau de fin MSRP invalide.');
+            throw new WriteException('Invalid MSRP end flag.');
         }
 
         // Changing the identifier would break the link with the response: that is up to the caller.

@@ -135,7 +135,7 @@ final class HttpFields
 
             $field = new Header($name, trim($header->value, " \t"));
             if (!preg_match(self::TOKEN, $name)) {
-                throw new WriteException('Nom de header invalide : ' . json_encode($header->name));
+                throw new WriteException('Invalid header name: ' . json_encode($header->name));
             }
             self::checkWritable($field);
             $fields[] = $field;
@@ -225,7 +225,7 @@ final class HttpFields
     private static function checked(Header $field): Header
     {
         if (!preg_match(self::TOKEN, $field->name)) {
-            throw new ParseException('Nom de header HTTP invalide : ' . json_encode($field->name, JSON_INVALID_UTF8_SUBSTITUTE));
+            throw new ParseException('Invalid HTTP field name: ' . json_encode($field->name, JSON_INVALID_UTF8_SUBSTITUTE));
         }
         if (
             \in_array($field->name, self::CONNECTION_FIELDS, true)

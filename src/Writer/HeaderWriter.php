@@ -47,7 +47,7 @@ final class HeaderWriter
     private function writeField(Header $header, bool $isEmail, bool $allowsEscapedNul): string
     {
         if (!Header::isValidName($header->name)) {
-            throw new WriteException('Nom de header invalide : ' . json_encode($header->name));
+            throw new WriteException('Invalid header name: ' . json_encode($header->name));
         }
 
         // A line break in a value would allow injecting other headers, and a

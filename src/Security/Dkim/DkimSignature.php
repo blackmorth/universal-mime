@@ -57,7 +57,7 @@ final class DkimSignature
             'ed25519-sha256' => 'ed25519',
             // RFC 8301 §3.1: SHA-1 must no longer be accepted.
             'rsa-sha1' => throw new DkimRejection(DkimStatus::Policy, 'Signature en SHA-1.'),
-            default => throw new DkimRejection(DkimStatus::PermanentError, 'Algorithme inconnu.'),
+            default => throw new DkimRejection(DkimStatus::PermanentError, 'Unknown algorithm.'),
         };
 
         $domain = strtolower($value('d'));

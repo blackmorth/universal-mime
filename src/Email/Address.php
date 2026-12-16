@@ -26,7 +26,7 @@ final class Address
         public readonly string $name = '',
     ) {
         if (!self::isValidEmail($email)) {
-            throw new InvalidAddressException('Adresse invalide : ' . json_encode($email, JSON_INVALID_UTF8_SUBSTITUTE));
+            throw new InvalidAddressException('Invalid address: ' . json_encode($email, JSON_INVALID_UTF8_SUBSTITUTE));
         }
         self::assertDisplayable($name);
     }
@@ -105,7 +105,7 @@ final class Address
 
         $ascii = idn_to_ascii($domain, IDNA_NONTRANSITIONAL_TO_ASCII, INTL_IDNA_VARIANT_UTS46);
         if ($ascii === false) {
-            throw new InvalidAddressException("Domaine invalide : {$domain}");
+            throw new InvalidAddressException("Invalid domain: {$domain}");
         }
 
         return $ascii;
