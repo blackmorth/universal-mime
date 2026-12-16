@@ -17,17 +17,20 @@ use UniversalMime\Parser\Stream\StreamReader;
 #[TransferEncoding('deflate')]
 final class DeflateStreamDecoder implements TransferDecoderInterface
 {
+    /**
+     * @param int $maxInflatedSize ceiling on the decompressed body, in octets
+     */
+    public function __construct(private readonly int $maxInflatedSize = Inflater::DEFAULT_LIMIT) {}
+
+    /**
+     * @throws \UniversalMime\Exception\SecurityException beyond the ceiling
+     */
     public function decode(StreamInterface $encoded): StreamInterface
     {
-        $compressed = StreamReader::readAll($encoded);
+        // RFC 9110 §8.4.1.2: some implementations omit the zlib wrapper.
+        $decoded = Inflater::inflate(StreamReader::readAll($encoded), [ZLIB_ENCODING_DEFLATE, ZLIB_ENCODING_RAW], $this->maxInflatedSize);
 
-        $decoded = @gzuncompress($compressed);
-        if ($decoded === false) {
-            // RFC 9110 §8.4.1.2: some implementations omit the zlib wrapper
-            $decoded = @gzinflate($compressed);
-        }
-
-        // Invalid data => empty body, as for gzip
-        return new MemoryStream($decoded === false ? '' : $decoded);
+        // Invalid data => empty body
+        return new MemoryStream($decoded ?? '');
     }
 }

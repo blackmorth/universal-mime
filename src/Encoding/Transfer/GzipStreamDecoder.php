@@ -18,17 +18,20 @@ use UniversalMime\Parser\Stream\StreamReader;
 #[TransferEncoding('x-gzip')]
 final class GzipStreamDecoder implements TransferDecoderInterface
 {
+    /**
+     * @param int $maxInflatedSize ceiling on the decompressed body, in octets
+     */
+    public function __construct(private readonly int $maxInflatedSize = Inflater::DEFAULT_LIMIT) {}
+
+    /**
+     * @throws \UniversalMime\Exception\SecurityException beyond the ceiling
+     */
     public function decode(StreamInterface $encoded): StreamInterface
     {
-        $compressed = StreamReader::readAll($encoded);
-
-        $decoded = @gzdecode($compressed);
-        if ($decoded === false) {
-            // Fallback: some 3GPP/SIP servers send raw deflate without a gzip header
-            $decoded = @gzinflate($compressed);
-        }
+        // Raw deflate as a fallback: some 3GPP/SIP servers send it without a gzip header.
+        $decoded = Inflater::inflate(StreamReader::readAll($encoded), [ZLIB_ENCODING_GZIP, ZLIB_ENCODING_RAW], $this->maxInflatedSize);
 
         // Invalid data => empty body
-        return new MemoryStream($decoded === false ? '' : $decoded);
+        return new MemoryStream($decoded ?? '');
     }
 }
