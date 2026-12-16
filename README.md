@@ -112,6 +112,25 @@ $raw = UniversalMime::write($invite);
 
 Compact forms are read like long ones: `$headers->get('Call-ID')` also finds `i:`.
 
+The SIP headers read as values, on demand, from the same `HeaderBag`:
+
+```php
+use UniversalMime\Sip\SipHeaders;
+
+$sip = SipHeaders::of($message);
+$sip->topVia()?->branch();          // "z9hG4bKnashds8": the transaction
+$sip->vias();                       // every hop, nearest first, across Via headers and commas
+$sip->cseq()?->sequence;            // 314159, with ->method
+$sip->from()?->tag();               // the dialog, with $sip->to()?->tag() and $sip->callId()
+$sip->contacts();                   // SipAddress: uri, displayName, parameters
+$sip->recordRoutes();               // also routes()
+$sip->authentication('Proxy-Authorization')[0]?->parameter('nonce');
+```
+
+`Via`, `CSeq`, `SipAddress` and `Authentication` also build values, written back as read
+(`toHeaderValue()`): quoting is kept, which Digest servers check. A malformed header throws a
+`ParseException` only when asked for.
+
 After a call transfer, the `NOTIFY` holds a fragment of a SIP response, which opens on its own:
 
 ```php
