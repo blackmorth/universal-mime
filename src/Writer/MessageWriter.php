@@ -55,7 +55,7 @@ final class MessageWriter
                 . $this->msrpEnd($message->startLine->transactionId, $body, $message->msrpFlag ?? '$');
         }
 
-        $framed = $this->frame($message->startLine, $headers, $body);
+        $framed = $this->frame($message->startLine, $headers, $body, $message->trailers);
 
         return $this->startLine($message->startLine)
             . $this->headerWriter->write($framed->headers, false, $message->startLine->protocol === 'SIP')
@@ -84,9 +84,6 @@ final class MessageWriter
     }
 
     /**
-     * A lone email part, with its headers: the form that gets signed or encrypted.
-     */
-    /**
      * The message piece by piece: an attachment read from a file is never
      * loaded whole (see StreamingWriter).
      *
@@ -97,6 +94,9 @@ final class MessageWriter
         return (new StreamingWriter($this, $this->multipartWriter, $this->headerWriter))->write($message);
     }
 
+    /**
+     * A lone email part, with its headers: the form that gets signed or encrypted.
+     */
     public function writePart(Part $part): string
     {
         return $this->multipartWriter->writePart($part, true);
@@ -133,14 +133,17 @@ final class MessageWriter
         return $startLine->raw . "\r\n";
     }
 
-    private function frame(StartLine $startLine, HeaderBag $headers, string $body): WrittenEntity
+    /**
+     * @param ?HeaderBag $trailers sent only with chunked framing, the only one that carries them in HTTP/1.1
+     */
+    private function frame(StartLine $startLine, HeaderBag $headers, string $body, ?HeaderBag $trailers): WrittenEntity
     {
         if ($headers->has('Transfer-Encoding')) {
             $body = EncodingLayers::ofTransfer($headers)->encode($body, $this->encoders);
 
             return new WrittenEntity(
                 $headers->without('Content-Length'),
-                EncodingLayers::isChunked($headers) ? $this->chunk($body) : $body,
+                EncodingLayers::isChunked($headers) ? $this->chunk($body, $trailers) : $body,
             );
         }
 
@@ -176,11 +179,12 @@ final class MessageWriter
         return ($body === '' ? '' : "\r\n{$body}\r\n") . "{$endLine}{$flag}\r\n";
     }
 
-    private function chunk(string $body): string
+    private function chunk(string $body, ?HeaderBag $trailers): string
     {
         $chunks = $body === '' ? '' : dechex(\strlen($body)) . "\r\n" . $body . "\r\n";
+        $trailerSection = $trailers === null ? '' : $this->headerWriter->write($trailers, false);
 
-        return $chunks . "0\r\n\r\n";
+        return $chunks . "0\r\n" . $trailerSection . "\r\n";
     }
 
     /** RFC 2045 §4: an email with MIME headers declares its version. */

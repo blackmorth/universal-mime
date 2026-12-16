@@ -6,11 +6,12 @@ namespace UniversalMime\Parser\Stream;
 
 use UniversalMime\Attributes\RFC;
 use UniversalMime\Exception\ParseException;
+use UniversalMime\Wire\Header\RawHeaderBlock;
 
 /**
  * Decodes a "Transfer-Encoding: chunked" body as it is read.
- * Chunk extensions and trailers are read then ignored; the underlying
- * stream is left right after the message.
+ * Chunk extensions are ignored; the trailer section is kept, unparsed, for trailerBlock().
+ * The underlying stream is left right after the message.
  */
 #[RFC([
     ['9112', 'HTTP/1.1: Chunked Transfer Coding (section 7.1)'],
@@ -24,6 +25,7 @@ final class ChunkedStream implements StreamInterface
 
     private int $remainingInChunk = 0;
     private bool $finished = false;
+    private ?RawHeaderBlock $trailerBlock = null;
 
     public function __construct(private readonly StreamInterface $stream) {}
 
@@ -55,6 +57,12 @@ final class ChunkedStream implements StreamInterface
         return $this->finished;
     }
 
+    /** The trailer section, once the last chunk has been read; null before. */
+    public function trailerBlock(): ?RawHeaderBlock
+    {
+        return $this->trailerBlock;
+    }
+
     public function close(): void
     {
         $this->stream->close();
@@ -84,7 +92,7 @@ final class ChunkedStream implements StreamInterface
 
         $this->remainingInChunk = (int) hexdec($size);
         if ($this->remainingInChunk === 0) {
-            $this->skipTrailers();
+            $this->readTrailers();
             $this->finished = true;
         }
     }
@@ -97,10 +105,12 @@ final class ChunkedStream implements StreamInterface
         }
     }
 
-    private function skipTrailers(): void
+    private function readTrailers(): void
     {
-        do {
-            $line = $this->stream->readLine();
-        } while ($line !== null && $line !== "\r\n" && $line !== "\n");
+        $block = new RawHeaderBlock();
+        while (!$block->isComplete() && ($line = $this->stream->readLine()) !== null) {
+            $block->addRawLine($line);
+        }
+        $this->trailerBlock = $block;
     }
 }
