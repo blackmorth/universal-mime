@@ -104,10 +104,12 @@ final class EncodedWordEncoder
      */
     public static function encodeAddresses(string $addresses): string
     {
+        // Words are split on space and tab only, as the decoder reads them (RFC 2047 §5): "\s"
+        // would also split on a vertical tab and leave an encoded-word glued to it.
         // A quote never closed opens a quoted-string up to the end, kept as is:
         // encoding it without its quote would change how names split on rereading.
         return preg_replace_callback(
-            '/([^\s<>(),;:"]*+)"((?:[^"\\\\]++|\\\\.)*+)("|$)([^\s<>(),;:"]*+)|[^\s<>(),;:"]++(?:[ \t]++[^\s<>(),;:"]++)*+/s',
+            '/([^ \t\r\n<>(),;:"]*+)"((?:[^"\\\\]++|\\\\.)*+)("|$)([^ \t\r\n<>(),;:"]*+)|[^ \t\r\n<>(),;:"]++(?:[ \t]++[^ \t\r\n<>(),;:"]++)*+/s',
             static function (array $match): string {
                 $token = $match[0];
                 if (!Octets::hasEightBit($token) || ($token[0] !== '"' && str_contains($token, '@'))) {

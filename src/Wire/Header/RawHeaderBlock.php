@@ -79,6 +79,14 @@ final class RawHeaderBlock
     }
 
     /**
+     * The lines as read, line endings included.
+     */
+    public function text(): string
+    {
+        return implode('', $this->rawLines);
+    }
+
+    /**
      * Returns the unfolded fields, ready for splitField().
      *
      * @return string[] list of unfolded fields ("Subject: hello world")

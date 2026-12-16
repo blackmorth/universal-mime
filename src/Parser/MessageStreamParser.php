@@ -54,7 +54,15 @@ final class MessageStreamParser implements MessageParserInterface
             return $this->build($startLine, $headers, $msrp->body, $msrp->flag);
         }
 
-        $headers = $this->headerParser->parse($this->readHeaderBlock($stream));
+        $block = $this->readHeaderBlock($stream);
+        $headers = $this->headerParser->parse($block);
+
+        if ($startLine === null && \count($headers) === 0 && $block->unfoldedFields() !== []) {
+            // Lines that hold no valid header are not a header section but the start of the body,
+            // as in Python's email package. Dropping them would lose data, and the body written
+            // after an empty line could then be read back as a SIP, RTSP or HTTP message.
+            $stream->unshift($block->text());
+        }
 
         if ($startLine?->protocol === 'SIP') {
             $headers = SipCompactForms::expand($headers);

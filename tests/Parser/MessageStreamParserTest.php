@@ -7,6 +7,7 @@ namespace UniversalMime\Tests\Parser;
 use PHPUnit\Framework\TestCase;
 use UniversalMime\Parser\ParserFactory;
 use UniversalMime\Parser\Stream\ResourceStream;
+use UniversalMime\UniversalMime;
 use UniversalMime\Wire\Line;
 
 final class MessageStreamParserTest extends TestCase
@@ -53,5 +54,22 @@ final class MessageStreamParserTest extends TestCase
         $this->assertNull($msg->startLine);
         $this->assertSame("Hello", $msg->headers->get("Subject")?->value);
         $this->assertSame("alice@example.com", $msg->headers->get("From")?->value);
+    }
+
+    /**
+     * Found by the fuzz: the lines were dropped, and the body written after an empty line was
+     * read back as an RTSP response.
+     */
+    public function testLinesWithoutAValidHeaderStayInTheBody(): void
+    {
+        $raw = "garbled line\n\nRTSP/2.0 200 OK\r\n\r\n";
+
+        $message = UniversalMime::parse($raw);
+        $written = UniversalMime::write($message);
+
+        $this->assertNull($message->startLine);
+        $this->assertSame(0, \count($message->headers));
+        $this->assertSame($raw, $message->body?->contents());
+        $this->assertSame($written, UniversalMime::write(UniversalMime::parse($written)));
     }
 }
