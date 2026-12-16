@@ -62,7 +62,10 @@ jobs:
       with:
         php-version: '8.5'
         extensions: zlib, mbstring, iconv, openssl, sodium, intl, fileinfo
-        tools: phpbench
+    # Outside the project: PhpBench needs PHP 8.3, the library supports 8.2.
+    - run: |
+        composer global require --no-interaction --no-progress phpbench/phpbench
+        composer global config bin-dir --absolute --quiet >> "$GITHUB_PATH"
     # The base and the pull request run the pull request's benchmarks on the same machine, one
     # after the other. Shared runners are noisy: only a slowdown beyond 25 % fails.
     - run: |
