@@ -115,50 +115,68 @@ final class EncodedWordEncoder
             PREG_SET_ORDER | PREG_OFFSET_CAPTURE,
         );
 
-        // Pieces of one name to encode, separated only by blanks, are encoded together: the decoder
-        // drops the blanks between two encoded-words, so encoding them apart would lose them.
+        // The pieces of one name (atoms and quoted-strings separated only by blanks) are encoded
+        // together as soon as one needs it: the decoder drops the blanks between two encoded-words,
+        // and rereads the whole name as one, so encoding pieces apart would not survive a rewrite.
         $written = '';
         $end = 0;
-        $pending = null;
+        $name = [];
         foreach ($matches as $match) {
             [$token, $offset] = $match[0];
             $gap = substr($addresses, $end, $offset - $end);
-            $text = self::displayText(array_map(static fn(array $group): string => $group[0], $match));
-            if ($text !== null && $pending !== null && strspn($gap, " \t") === \strlen($gap)) {
-                $pending .= $gap . $text;
+            // Glued to the previous piece, an encoded word would no longer be a whole word.
+            $text = $gap === '' && $end > 0
+                ? null
+                : self::displayText(array_map(static fn(array $group): string => $group[0], $match));
+            if ($name !== [] && ($text === null || strspn($gap, " \t") !== \strlen($gap))) {
+                $written .= self::writeName($name);
+                $name = [];
+            }
+            if ($text === null) {
+                $written .= $gap . $token;
             } else {
-                $written .= ($pending === null ? '' : self::encode($pending)) . $gap;
-                $pending = $text;
-                if ($text === null) {
-                    $written .= $token;
-                }
+                $name[] = new DisplayNamePiece($gap, $token, $text);
             }
             $end = $offset + \strlen($token);
         }
 
-        return $written . ($pending === null ? '' : self::encode($pending)) . substr($addresses, $end);
+        return $written . ($name === [] ? '' : self::writeName($name)) . substr($addresses, $end);
     }
 
     /**
-     * The text of a display-name piece to encode, null to keep the piece as is.
+     * @param non-empty-list<DisplayNamePiece> $pieces
+     */
+    private static function writeName(array $pieces): string
+    {
+        $needsEncoding = array_filter($pieces, static fn(DisplayNamePiece $piece): bool => Octets::hasEightBit($piece->token));
+        if ($needsEncoding === []) {
+            return implode('', array_map(static fn(DisplayNamePiece $piece): string => $piece->gap . $piece->token, $pieces));
+        }
+
+        $text = $pieces[0]->text;
+        foreach (\array_slice($pieces, 1) as $piece) {
+            $text .= $piece->gap . $piece->text;
+        }
+
+        return $pieces[0]->gap . self::encode($text);
+    }
+
+    /**
+     * The text of a display-name piece, null for what can never be encoded: an address, or a
+     * quoted-string glued to something else.
      *
      * @param array<int|string, string> $match a whole quoted-string with what is glued to it, or a run of atoms
      */
     private static function displayText(array $match): ?string
     {
         $token = $match[0];
-        if (!Octets::hasEightBit($token) || ($token[0] !== '"' && str_contains($token, '@'))) {
-            return null;
-        }
-
-        // A display name is encoded whole, quoted or not: both forms
-        // denote the same name and must be written the same way (stable rewrite).
         if (\count($match) === 1) {
-            return $token;
+            return str_contains($token, '@') ? null : $token;
         }
 
-        // Followed by a domain ("x"@d) or glued to a word (y"x", "x"y), an encoded word would no
-        // longer be a whole word (RFC 2047 §5): it is left as is.
+        // A display name is encoded whole, quoted or not: both forms denote the same name and
+        // must be written the same way (stable rewrite). Followed by a domain ("x"@d) or glued
+        // to a word (y"x", "x"y), an encoded word would no longer be a whole word (RFC 2047 §5).
         if ($match[1] !== '' || $match[3] === '' || $match[4] !== '') {
             return null;
         }
