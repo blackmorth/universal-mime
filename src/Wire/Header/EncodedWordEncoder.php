@@ -140,7 +140,14 @@ final class EncodedWordEncoder
             $end = $offset + \strlen($token);
         }
 
-        return $written . ($name === [] ? '' : self::writeName($name)) . substr($addresses, $end);
+        $written .= ($name === [] ? '' : self::writeName($name)) . substr($addresses, $end);
+
+        // A malformed list (quote never closed, stray backslash…) can be cut into pieces that do
+        // not read back as written. The encoding is then dropped: the octets stay as they are,
+        // which rereads the same, rather than a name that changes on each rewrite.
+        return $written === $addresses || EncodedWordDecoder::decodeAddresses($written) === $addresses
+            ? $written
+            : $addresses;
     }
 
     /**

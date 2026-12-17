@@ -49,6 +49,15 @@ final class EncodedWordEncoderTest extends TestCase
         );
     }
 
+    public function testNameAtTheEndAndWhatFollowsTheLastPiece(): void
+    {
+        $this->assertSame('x@example.com, ' . EncodedWordEncoder::encode('Zoé Noël') . ';', EncodedWordEncoder::encodeAddresses('x@example.com, Zoé Noël;'));
+        $this->assertSame(
+            EncodedWordEncoder::encode('Équipe') . ': ' . EncodedWordEncoder::encode('Zoé') . ' <z@example.com>;',
+            EncodedWordEncoder::encodeAddresses('Équipe: Zoé <z@example.com>;'),
+        );
+    }
+
     public function testLongNameIsCutBetweenWords(): void
     {
         preg_match_all('/=\?\S+?\?=/', EncodedWordEncoder::encode('Éloïse Dupont-Martin de la Fontaine'), $words);
@@ -81,6 +90,10 @@ final class EncodedWordEncoderTest extends TestCase
             'atom then quoted-string' => ["From:\xFF \"Joe Q. Pu\xD6blic\" <j@example.com>"],
             'ASCII atom then encoded quoted-string' => ["To:Z \"Mary Smith\xBA Personan Account\" <smith@home.example>"],
             'quoted-string glued to the previous one' => ["Cc: \"Giant; \\=?\"Big\\\" Bo\xD8x\" <w@example.net>"],
+            'quote never closed, ending with a backslash' => ["Sender: <boss@nil.test>, \"Giant;\xE6\x97\xA5\xE6\x9C\xAC \\"],
+            'stray quote after the name' => ["To: \"J\xD3\"\""],
+            'name glued to a local part' => ["Cc: \"Joe Q\xAE Public\" .public@exa"],
+            'encoded word holding spaces' => ['From: jdoe@=?ISO-8859-1?Q?A Smith <m@x.test>, j@=?ISO-8859-1?Q?Andr=E9?= Pirard <p@v.be>ndr=E9?= P <p@v.be>'],
             'encoded atom then ASCII quoted-string' => ["To: \xE9 \"Doe, J.\" <j@example.com>"],
             'quoted-string then atom' => ["Cc: \"Giant; \\\"Big\\\" Bo\xAFx\" \xEE<s@example.net>"],
             'quoted-string glued to what follows' => ["To: \"Gi\xE9nt\"rtsp://example.com"],

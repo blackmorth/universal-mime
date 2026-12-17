@@ -29,4 +29,11 @@ final class EncodedWordDecoderTest extends TestCase
 
         $this->assertSame($value, EncodedWordDecoder::decode($value));
     }
+
+    public function testEncodedTextHoldsNoSpace(): void
+    {
+        // RFC 2047 §2: encoded-text is printable ASCII other than "?" and SPACE.
+        $this->assertSame('=?UTF-8?Q?a b?=', EncodedWordDecoder::decode('=?UTF-8?Q?a b?='));
+        $this->assertSame('a_b', EncodedWordDecoder::decode('=?UTF-8?Q?a=5Fb?='));
+    }
 }

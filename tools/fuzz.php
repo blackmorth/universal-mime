@@ -4,7 +4,7 @@
  * Mutation fuzzing of the readers. Exits with 1 when it finds a crash, an unstable rewrite or a
  * slow input, saved in the findings directory; replay one with the same target and seed.
  *
- * Usage: php tools/fuzz.php <mime|cpim|dkim|h2|hpack|h3> <seed> <seconds> <findings directory>
+ * Usage: php tools/fuzz.php <mime|address|cpim|dkim|h2|hpack|h3> <seed> <seconds> <findings directory>
  */
 
 declare(strict_types=1);
@@ -17,7 +17,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 $arguments = $_SERVER['argv'] ?? null;
 if (!is_array($arguments) || count($arguments) !== 5) {
-    fwrite(STDERR, "Usage: php tools/fuzz.php <mime|cpim|dkim|h2|hpack|h3> <seed> <seconds> <findings directory>\n");
+    fwrite(STDERR, "Usage: php tools/fuzz.php <mime|address|cpim|dkim|h2|hpack|h3> <seed> <seconds> <findings directory>\n");
     exit(2);
 }
 [, $name, $seed, $seconds, $findings] = array_map(static fn(mixed $argument): string => is_string($argument) ? $argument : '', $arguments);
@@ -33,6 +33,7 @@ set_error_handler(static function (int $level, string $message, string $file, in
 $corpus = new Corpus(__DIR__ . '/../tests/fixtures');
 $target = match ($name) {
     'mime' => new Target\MimeTarget($corpus),
+    'address' => new Target\AddressTarget(),
     'cpim' => new Target\CpimTarget($corpus),
     'dkim' => new Target\DkimTarget($corpus),
     'h2' => new Target\Http2Target($corpus),
