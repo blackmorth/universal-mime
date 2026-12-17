@@ -45,11 +45,15 @@ final class HeaderParser implements HeaderParserInterface
                 continue;
             }
 
+            // Almost no value holds an encoded word: the address check is skipped for them.
             // Trimmed after decoding: an encoded word ending with "_" must not leave a
             // trailing space, which a reread would remove (a different value on each pass).
-            $headers[] = new Header(Header::sharedName($name), trim(Header::holdsAddresses($name)
-                ? EncodedWordDecoder::decodeAddresses($value)
-                : EncodedWordDecoder::decode($value), " \t"));
+            if (str_contains($value, '=?')) {
+                $value = Header::holdsAddresses($name)
+                    ? EncodedWordDecoder::decodeAddresses($value)
+                    : EncodedWordDecoder::decode($value);
+            }
+            $headers[] = new Header(Header::sharedName($name), trim($value, " \t"));
         }
 
         return new HeaderBag($headers);

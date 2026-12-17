@@ -22,4 +22,14 @@ final class HeaderTest extends TestCase
         $h = new Header("CONTENT-TYPE", "text/plain");
         $this->assertSame("content-type", $h->lowerName());
     }
+
+    public function testNameIsPrintableAsciiExceptColonOctetByOctet(): void
+    {
+        for ($octet = 0; $octet < 256; ++$octet) {
+            $valid = $octet >= 0x21 && $octet <= 0x7E && $octet !== 0x3A;
+            $this->assertSame($valid, Header::isValidName('X' . \chr($octet)), \sprintf('octet 0x%02X', $octet));
+        }
+        $this->assertFalse(Header::isValidName(''));
+        $this->assertTrue(Header::isValidName('imdn.Message-ID'));
+    }
 }

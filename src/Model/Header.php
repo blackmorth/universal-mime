@@ -24,6 +24,8 @@ final class Header
     private static array $lowerNames = [];
 
     private const MAX_REMEMBERED_NAMES = 1024;
+    /** RFC 5322 §3.6.8 ftext: printable ASCII except ":". */
+    private const NAME_CHARACTERS = '!"#$%&\'()*+,-./0123456789;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~';
 
     private const ADDRESS_HEADERS = [
         'from', 'sender', 'reply-to', 'to', 'cc', 'bcc',
@@ -72,7 +74,7 @@ final class Header
      */
     public static function isValidName(string $name): bool
     {
-        return preg_match('/^[\x21-\x39\x3B-\x7E]+$/D', $name) === 1;
+        return $name !== '' && strspn($name, self::NAME_CHARACTERS) === \strlen($name);
     }
 
     /**
