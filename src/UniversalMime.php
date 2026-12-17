@@ -42,6 +42,22 @@ final class UniversalMime
     }
 
     /**
+     * Reads an HTTP response, knowing the method of its request: after HEAD, or a successful
+     * CONNECT, the response has no body whatever its headers say.
+     *
+     * @throws ParseException if the message framing is invalid
+     */
+    public static function parseResponse(string|StreamInterface $response, string $requestMethod): Message
+    {
+        self::$messageParser ??= ParserFactory::message();
+
+        return self::$messageParser->parseResponse(
+            \is_string($response) ? new MemoryStream($response) : $response,
+            $requestMethod,
+        );
+    }
+
+    /**
      * A part is written with its content headers only: MHTML document, report to attach…
      *
      * @throws WriteException if a header cannot be written safely

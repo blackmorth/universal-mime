@@ -41,6 +41,21 @@ final class MessageStreamParser implements MessageParserInterface
 
     public function parse(StreamInterface $stream): Message
     {
+        return $this->read($stream, null);
+    }
+
+    /**
+     * Reads the response to a request sent with $requestMethod. Whether it has a body depends on
+     * that method, which the response does not repeat: never after HEAD, nor after a successful
+     * CONNECT, where the connection becomes a tunnel (RFC 9112 §6.3, 1 and 2).
+     */
+    public function parseResponse(StreamInterface $stream, string $requestMethod): Message
+    {
+        return $this->read($stream, $requestMethod);
+    }
+
+    private function read(StreamInterface $stream, ?string $requestMethod): Message
+    {
         $startLine = $this->readStartLine($stream);
         if ($startLine?->transactionId !== null) {
             $msrp = new MsrpFraming($stream, $startLine->transactionId);
@@ -70,7 +85,7 @@ final class MessageStreamParser implements MessageParserInterface
 
         $chunked = null;
         // An email may carry a Content-Length (mbox), but it delimits nothing there.
-        $framed = $startLine === null ? $stream : $this->delimitBody($startLine, $headers, $stream, $chunked);
+        $framed = $startLine === null ? $stream : $this->delimitBody($startLine, $headers, $stream, $requestMethod, $chunked);
         if ($chunked !== null && $headers->has('Trailer')) {
             // The trailers follow the body: a message announcing them (RFC 9110 §6.6.2)
             // is read whole so that they can be part of it.
@@ -154,11 +169,14 @@ final class MessageStreamParser implements MessageParserInterface
     /**
      * @param-out ?ChunkedStream $chunked the chunked framing, when there is one
      */
-    private function delimitBody(StartLine $startLine, HeaderBag $headers, StreamInterface $stream, ?ChunkedStream &$chunked): StreamInterface
+    private function delimitBody(StartLine $startLine, HeaderBag $headers, StreamInterface $stream, ?string $requestMethod, ?ChunkedStream &$chunked): StreamInterface
     {
-        // RFC 9112 §6.3 (1): these responses never have a body, whatever their headers.
+        // RFC 9112 §6.3 (1, 2): these responses never have a body, whatever their headers.
         $status = $startLine->statusCode;
-        if ($startLine->protocol === 'HTTP' && $status !== null && ($status < 200 || $status === 204 || $status === 304)) {
+        if ($startLine->protocol === 'HTTP' && $status !== null && (
+            $status < 200 || $status === 204 || $status === 304
+            || $requestMethod === 'HEAD' || ($requestMethod === 'CONNECT' && $status < 300)
+        )) {
             return new LengthLimitedStream($stream, 0);
         }
 
