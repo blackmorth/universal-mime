@@ -124,7 +124,7 @@ final class PartialReassembler implements MessageReassemblerInterface
             return null;
         }
         if ((int) $value > $this->maxFragments) {
-            throw new ParseException("Message en plus de {$this->maxFragments} fragments : relever maxFragments.");
+            throw new ParseException("Message in more than {$this->maxFragments} fragments: raise maxFragments.");
         }
 
         return (int) $value;
