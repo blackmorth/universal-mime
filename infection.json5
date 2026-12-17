@@ -10,6 +10,10 @@
         "github": true
     },
     "mutators": {
-        "@default": true
+        "@default": true,
+        // zlib only fails on memory exhaustion: these throws cannot be reached from a test.
+        "Throw_": {
+            "ignoreSourceCodeByRegex": [".*compression failed\\..*"]
+        }
     }
 }

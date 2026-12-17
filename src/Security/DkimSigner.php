@@ -134,7 +134,7 @@ final class DkimSigner
             return sodium_crypto_sign_detached(hash('sha256', $text, true), $this->ed25519Key);
         }
         if (!openssl_sign($text, $signature, $this->privateKey, OPENSSL_ALGO_SHA256) || !\is_string($signature)) {
-            throw OpensslFailure::because('Signature DKIM impossible');
+            throw OpensslFailure::because('DKIM signing failed');
         }
 
         return $signature;

@@ -42,7 +42,7 @@ final class GpgCommand
             $pipes,
         );
         if ($process === false) {
-            throw new SecurityException("Impossible de lancer {$this->binary}.");
+            throw new SecurityException("Cannot run {$this->binary}.");
         }
 
         fwrite($pipes[4], $passphrase . "\n");

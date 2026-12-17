@@ -35,7 +35,7 @@ final class DispositionNotification extends MultipartReport
         bool $headersOnly = true,
     ) {
         if (!\in_array($type, self::TYPES, true)) {
-            throw new \InvalidArgumentException("Disposition inconnue : {$type} (RFC 8098 §3.2.6.2).");
+            throw new \InvalidArgumentException("Unknown disposition: {$type} (RFC 8098 §3.2.6.2).");
         }
         parent::__construct($humanText, $original, $headersOnly);
     }

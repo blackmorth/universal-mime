@@ -21,6 +21,6 @@ final class OpensslFailure
             $details[] = $error;
         }
 
-        return new SecurityException($details === [] ? "{$reason}." : "{$reason} : " . end($details));
+        return new SecurityException($details === [] ? "{$reason}." : "{$reason}: " . end($details));
     }
 }

@@ -178,10 +178,10 @@ final class HpackTest extends TestCase
             'missing entry' => ['be'],
             'truncated block' => ['400a6375'],
             'endless integer' => ['ffffffffffffffffffffffff'],
-            'table trop grande' => ['3fffff03'],
-            'changement de taille tardif' => ['8220'],
+            'table too large' => ['3fffff03'],
+            'late size change' => ['8220'],
             'EOS in a Huffman text' => ['008161' . '84ffffffff'],
-            'remplissage Huffman faux' => ['00016181' . '00'],
+            'wrong Huffman padding' => ['00016181' . '00'],
             // A 500-octet field repeated by a single octet each time.
             'decompression bomb' => ['40016' . '1' . '7ff502' . str_repeat('61', 372) . 'bebebe'],
         ];

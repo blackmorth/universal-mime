@@ -1,0 +1,14 @@
+digraph message {
+  rankdir=TB;
+  node [shape=box, fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=8];
+  n0 -> n1;
+  n1 [label="text/plain\lbody: text/plain, 12 bytes\l"];
+  n0 -> n2;
+  n2 [label="application/octet-stream\lbody: application/octet-stream, 2 bytes\l"];
+  n0 -> n3;
+  n3 -> n4 [label="attached message"];
+  n4 [label="message text/plain\lSubject: a \"quoted\" subject that goes on and on, far longer…\lbody: text/plain, 2 bytes\l"];
+  n3 [label="message/rfc822\lbody: message/rfc822, 96 bytes\l"];
+  n0 [label="message multipart/mixed\lMESSAGE sip:bob@example.com SIP/2.0\ltrailer X-Trailer: end\l"];
+}

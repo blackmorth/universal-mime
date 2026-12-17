@@ -130,15 +130,15 @@ final class HttpFramingTest extends TestCase
         return [
             'injection in a value' => [[...$get, ['x', "a\r\nTransfer-Encoding: chunked"]]],
             'injection in the target' => [[[':method', 'GET'], [':scheme', 'https'], [':path', "/ HTTP/1.1\r\nX: 1"]]],
-            'majuscule' => [[...$get, ['X-A', '1']]],
+            'upper case' => [[...$get, ['X-A', '1']]],
             'transfer-encoding' => [[...$get, ['transfer-encoding', 'chunked']]],
             'pseudo-header after a header' => [[['a', '1'], ...$get]],
             'repeated pseudo-header' => [[...$get, [':path', '/b']]],
-            'pseudo-header manquant' => [[[':method', 'GET'], [':path', '/']]],
-            'pseudo-header inconnu' => [[...$get, [':evil', '1']]],
+            'missing pseudo-header' => [[[':method', 'GET'], [':path', '/']]],
+            'unknown pseudo-header' => [[...$get, [':evil', '1']]],
             'contradictory hosts' => [[...$get, [':authority', 'a'], ['host', 'b']]],
-            'longueur fausse' => [[...$get, ['content-length', '5']]],
-            'espace final' => [[...$get, ['a', 'b ']]],
+            'wrong length' => [[...$get, ['content-length', '5']]],
+            'final space' => [[...$get, ['a', 'b ']]],
         ];
     }
 
@@ -159,14 +159,14 @@ final class HttpFramingTest extends TestCase
         $open = new Http2Frame(Http2Frame::HEADERS, 0, 1, '');
 
         return [
-            'trame trop longue' => [new Http2Frame(Http2Frame::DATA, 0, 1, str_repeat('a', 16385))],
+            'frame too long' => [new Http2Frame(Http2Frame::DATA, 0, 1, str_repeat('a', 16385))],
             'DATA without a stream' => [new Http2Frame(Http2Frame::DATA, 0, 0, 'a')],
             'lone CONTINUATION' => [new Http2Frame(Http2Frame::CONTINUATION, 0, 1, '')],
-            'bloc interrompu' => [$open, new Http2Frame(Http2Frame::DATA, 0, 1, 'a')],
-            'remplissage trop long' => [new Http2Frame(Http2Frame::DATA, Http2Frame::PADDED, 1, "\x05a")],
+            'interrupted block' => [$open, new Http2Frame(Http2Frame::DATA, 0, 1, 'a')],
+            'padding too long' => [new Http2Frame(Http2Frame::DATA, Http2Frame::PADDED, 1, "\x05a")],
             'padding without a length' => [new Http2Frame(Http2Frame::DATA, Http2Frame::PADDED, 1, '')],
             'endless CONTINUATION' => [$open, new Http2Frame(Http2Frame::CONTINUATION, 0, 1, str_repeat('a', 1001))],
-            'PUSH_PROMISE trop courte' => [new Http2Frame(Http2Frame::PUSH_PROMISE, Http2Frame::END_HEADERS, 1, 'a')],
+            'PUSH_PROMISE too short' => [new Http2Frame(Http2Frame::PUSH_PROMISE, Http2Frame::END_HEADERS, 1, 'a')],
         ];
     }
 

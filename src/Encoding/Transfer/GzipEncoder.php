@@ -19,6 +19,6 @@ final class GzipEncoder implements TransferEncoderInterface
     {
         $encoded = gzencode($contents);
 
-        return $encoded === false ? throw new WriteException('Compression gzip impossible.') : $encoded;
+        return $encoded === false ? throw new WriteException('gzip compression failed.') : $encoded;
     }
 }

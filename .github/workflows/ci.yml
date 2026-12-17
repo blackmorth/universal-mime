@@ -95,8 +95,8 @@ jobs:
         tools: infection
     - run: composer install --no-interaction --no-progress --prefer-dist
     # A pull request mutates only the lines it changes. The weekly run mutates everything and
-    # fails if the score falls below the one reached (80.3 % on 2026-12-16).
+    # fails if the score falls below the one reached (85.6 % on 2026-12-17).
     - if: github.event_name == 'pull_request'
       run: infection --threads=max --git-diff-lines --git-diff-base=origin/${{ github.base_ref }} --min-covered-msi=80 --no-progress
     - if: github.event_name != 'pull_request'
-      run: infection --threads=max --min-msi=80 --no-progress
+      run: infection --threads=max --min-msi=85 --no-progress

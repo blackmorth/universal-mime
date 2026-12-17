@@ -1,0 +1,17 @@
+message multipart/mixed (MSRP $)
+  MESSAGE sip:bob@example.com SIP/2.0
+  Content-Type: multipart/mixed; boundary=b
+  Content-Length: 240
+  part text/plain
+    Content-Type: text/plain
+    body: text/plain, 12 bytes
+  part application/octet-stream
+    Content-Type: application/octet-stream
+    body: application/octet-stream, 2 bytes
+  part message/rfc822
+    Content-Type: message/rfc822
+    body: message/rfc822, 96 bytes
+    message text/plain
+      Subject: a "quoted" subject that goes on and on, far longer than any label should be shown
+      body: text/plain, 2 bytes
+  trailer X-Trailer: end

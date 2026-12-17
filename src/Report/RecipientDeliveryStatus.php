@@ -32,7 +32,7 @@ final class RecipientDeliveryStatus
         public readonly ?string $originalRecipient = null,
     ) {
         if (!\in_array($action, self::ACTIONS, true)) {
-            throw new \InvalidArgumentException("Action inconnue : {$action} (RFC 3464 §2.3.3).");
+            throw new \InvalidArgumentException("Unknown action: {$action} (RFC 3464 §2.3.3).");
         }
         // RFC 3464 §2.3.4: class 2, 4 or 5 means success, temporary or permanent failure.
         if (!preg_match('/^[245]\.\d{1,3}\.\d{1,3}$/D', $status)) {

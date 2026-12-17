@@ -79,7 +79,7 @@ final class SmimeSigner
             $intermediates?->path,
         );
         if (!$isSigned) {
-            throw OpensslFailure::because('Signature S/MIME impossible');
+            throw OpensslFailure::because('S/MIME signing failed');
         }
 
         return $content->signedBy(new Part(

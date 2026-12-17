@@ -173,7 +173,7 @@ final class DkimVerifierTest extends TestCase
         yield 'autre type' => ['k=ed25519; p=%s', DkimStatus::PermanentError];
         yield 'SHA-1 only' => ['h=sha1; p=%s', DkimStatus::PermanentError];
         yield 'autre service' => ['s=tlsrpt; p=%s', DkimStatus::PermanentError];
-        yield 'illisible' => ['p=AAAA', DkimStatus::PermanentError];
+        yield 'unreadable' => ['p=AAAA', DkimStatus::PermanentError];
         yield 'no version' => ['p=%s', DkimStatus::Pass];
         yield 'email and unknown tag' => ['s=email; h=sha1:sha256; n=note; t=s; p=%s', DkimStatus::Pass];
     }

@@ -38,7 +38,7 @@ final class AttachedFile implements AttachmentSource
         // A path coming from a user must not open a URL or a phar archive.
         $contents = !str_contains($path, '://') && is_file($path) ? @file_get_contents($path) : false;
         if ($contents === false) {
-            throw new \RuntimeException("Fichier illisible : {$path}");
+            throw new \RuntimeException("Unreadable file: {$path}");
         }
 
         return new self($contents, $name ?? basename($path), $mediaType);
