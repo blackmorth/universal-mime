@@ -203,6 +203,22 @@ $response = UniversalMime::parse(
 $response->body?->contents();               // the stream's SDP
 ```
 
+Once RTP runs over the RTSP connection, binary frames come between the messages:
+
+```php
+$connection = new RtspConnectionReader($socketStream);
+while (($next = $connection->next()) !== null) {
+    if ($next instanceof InterleavedFrame) {
+        $next->channel;                     // set by the Transport header: RTP, then RTCP
+        $next->payload;
+    } else {
+        $next->body?->contents();           // a message: read its body before the next one
+    }
+}
+
+$socketStream->write((new InterleavedFrame(0, $rtpPacket))->toBytes());
+```
+
 ## HTTP
 
 The fields and files of a form, without going through `$_POST` or `$_FILES`:
@@ -363,7 +379,8 @@ Every point where an application can plug in its own code has a contract:
 - A message with no valid header is written as an empty line followed by the body. If that body starts with a
   request or status line, reading it back sees a SIP, RTSP or HTTP request: a leading empty line is tolerated
   (RFC 9112 §2.2, RFC 3261 §7.5).
-- RTSP: binary data interleaved in the connection (`$`, RFC 7826 §14) is not handled.
+- RTSP binary data interleaved in the connection (`$`, RFC 7826 §14) is read by `RtspConnectionReader`,
+  not by `UniversalMime::parse()`.
 - HTTP/1.1 trailers are read only when the message announces them with a `Trailer` header (RFC 9110
   §6.6.2): its body is then read whole, since the trailers come after it; unannounced ones are skipped.
   They are written after the last chunk of a `chunked` message. HTTP/2 and HTTP/3 interim responses
