@@ -49,6 +49,15 @@ final class EncodedWordEncoderTest extends TestCase
         );
     }
 
+    public function testNameAtTheEndAndWhatFollowsTheLastPiece(): void
+    {
+        $this->assertSame('x@example.com, ' . EncodedWordEncoder::encode('Zoé Noël') . ';', EncodedWordEncoder::encodeAddresses('x@example.com, Zoé Noël;'));
+        $this->assertSame(
+            EncodedWordEncoder::encode('Équipe') . ': ' . EncodedWordEncoder::encode('Zoé') . ' <z@example.com>;',
+            EncodedWordEncoder::encodeAddresses('Équipe: Zoé <z@example.com>;'),
+        );
+    }
+
     public function testLongNameIsCutBetweenWords(): void
     {
         preg_match_all('/=\?\S+?\?=/', EncodedWordEncoder::encode('Éloïse Dupont-Martin de la Fontaine'), $words);
