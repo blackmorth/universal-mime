@@ -89,7 +89,7 @@ jobs:
         fetch-depth: 0
     - uses: shivammathur/setup-php@2cb9b829437ee246e9b3cac53555a39208ca6d28
       with:
-        php-version: '8.5'
+        php-version: '8.4' # pcov does not load under 8.5 on the runners yet
         extensions: zlib, mbstring, iconv, openssl, sodium, intl, fileinfo
         coverage: pcov
         tools: infection
