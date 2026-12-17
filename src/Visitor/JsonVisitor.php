@@ -99,7 +99,7 @@ final class JsonVisitor extends AbstractMessageVisitor
 
     private function current(): JsonNode
     {
-        return $this->open[array_key_last($this->open)] ?? throw new \LogicException('No open message: go through MessageWalker.');
+        return $this->open[array_key_last($this->open) ?? throw new \LogicException('No open message: go through MessageWalker.')];
     }
 
     /**

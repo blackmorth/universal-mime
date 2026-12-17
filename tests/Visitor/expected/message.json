@@ -1,0 +1,102 @@
+{
+    "type": "message",
+    "start_line": {
+        "raw": "MESSAGE sip:bob@example.com SIP/2.0",
+        "protocol": "SIP",
+        "version": "2.0",
+        "method": "MESSAGE",
+        "target": "sip:bob@example.com"
+    },
+    "headers": [
+        {
+            "name": "Content-Type",
+            "value": "multipart/mixed; boundary=b"
+        },
+        {
+            "name": "Content-Length",
+            "value": "240"
+        }
+    ],
+    "content_type": "multipart/mixed",
+    "body": null,
+    "parts": [
+        {
+            "type": "part",
+            "headers": [
+                {
+                    "name": "Content-Type",
+                    "value": "text/plain"
+                }
+            ],
+            "content_type": "text/plain",
+            "body": {
+                "size": 12,
+                "encodings": [],
+                "content": "hé \"quoted\""
+            },
+            "parts": [],
+            "message": null
+        },
+        {
+            "type": "part",
+            "headers": [
+                {
+                    "name": "Content-Type",
+                    "value": "application/octet-stream"
+                }
+            ],
+            "content_type": "application/octet-stream",
+            "body": {
+                "size": 2,
+                "encodings": [],
+                "content_base64": "/wA="
+            },
+            "parts": [],
+            "message": null
+        },
+        {
+            "type": "part",
+            "headers": [
+                {
+                    "name": "Content-Type",
+                    "value": "message/rfc822"
+                }
+            ],
+            "content_type": "message/rfc822",
+            "body": {
+                "size": 96,
+                "encodings": [],
+                "content": "Subject: a \"quoted\" subject that goes on and on, far longer than any label should be shown\r\n\r\nhi"
+            },
+            "parts": [],
+            "message": {
+                "type": "message",
+                "start_line": null,
+                "headers": [
+                    {
+                        "name": "Subject",
+                        "value": "a \"quoted\" subject that goes on and on, far longer than any label should be shown"
+                    }
+                ],
+                "content_type": "text/plain",
+                "body": {
+                    "size": 2,
+                    "encodings": [],
+                    "content": "hi"
+                },
+                "parts": [],
+                "trailers": [],
+                "msrp_flag": null,
+                "message": null
+            }
+        }
+    ],
+    "trailers": [
+        {
+            "name": "X-Trailer",
+            "value": "end"
+        }
+    ],
+    "msrp_flag": "$",
+    "message": null
+}
