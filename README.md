@@ -399,7 +399,7 @@ Beyond the gate, with PHP 8.3 or later (Infection and PhpBench are installed apa
 `phive` or as PHARs):
 
 ```sh
-composer fuzz -- mime 1 60 build/fuzz   # mutation fuzzing: target (mime, cpim, dkim, h2, hpack, h3), seed, seconds, findings
+composer fuzz -- mime 1 60 build/fuzz   # mutation fuzzing: target (mime, address, cpim, dkim, h2, hpack, h3), seed, seconds, findings
 composer mutation                       # mutation testing (Infection), score 80.3 % on 2026-12-16
 composer bench                          # benchmarks (PhpBench)
 ```

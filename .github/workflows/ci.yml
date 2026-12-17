@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [ 'mime', 'cpim', 'dkim', 'h2', 'hpack', 'h3' ]
+        target: [ 'mime', 'address', 'cpim', 'dkim', 'h2', 'hpack', 'h3' ]
     steps:
     - uses: actions/checkout@v4
     - uses: shivammathur/setup-php@2cb9b829437ee246e9b3cac53555a39208ca6d28

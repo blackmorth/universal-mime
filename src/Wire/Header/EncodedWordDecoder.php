@@ -14,7 +14,7 @@ use UniversalMime\Attributes\RFC;
 ])]
 final class EncodedWordDecoder
 {
-    private const PATTERN = '/=\?(?<charset>[^?\s]+)\?(?<encoding>[bBqQ])\?(?<text>[^?]*)\?=/';
+    private const PATTERN = '/=\?(?<charset>[^?\s]+)\?(?<encoding>[bBqQ])\?(?<text>[^?\s]*)\?=/';
 
     public static function decode(string $value): string
     {
