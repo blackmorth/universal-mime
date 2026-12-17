@@ -34,7 +34,7 @@ final class Http2Writer
         private readonly MessageWriter $writer = new MessageWriter(),
     ) {
         if ($maxFrameSize < 16384 || $maxFrameSize > 16777215) {
-            throw new \InvalidArgumentException('Taille de trame HTTP/2 hors limites.');
+            throw new \InvalidArgumentException('HTTP/2 frame size out of range.');
         }
         $this->maxFrameSize = $maxFrameSize;
         $this->hpack = new HpackEncoder();

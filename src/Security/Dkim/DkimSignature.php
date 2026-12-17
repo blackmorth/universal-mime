@@ -49,14 +49,14 @@ final class DkimSignature
             ?? throw new DkimRejection(DkimStatus::PermanentError, "Missing {$name}= tag.");
 
         if ($value('v') !== '1') {
-            throw new DkimRejection(DkimStatus::PermanentError, 'Version DKIM inconnue.');
+            throw new DkimRejection(DkimStatus::PermanentError, 'Unknown DKIM version.');
         }
 
         $keyType = match (strtolower($value('a'))) {
             'rsa-sha256' => 'rsa',
             'ed25519-sha256' => 'ed25519',
             // RFC 8301 §3.1: SHA-1 must no longer be accepted.
-            'rsa-sha1' => throw new DkimRejection(DkimStatus::Policy, 'Signature en SHA-1.'),
+            'rsa-sha1' => throw new DkimRejection(DkimStatus::Policy, 'SHA-1 signature.'),
             default => throw new DkimRejection(DkimStatus::PermanentError, 'Unknown algorithm.'),
         };
 

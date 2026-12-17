@@ -55,7 +55,7 @@ final class SmimeEncrypter
             OPENSSL_CIPHER_AES_256_CBC,
         );
         if (!$isEncrypted) {
-            throw OpensslFailure::because('Chiffrement S/MIME impossible');
+            throw OpensslFailure::because('S/MIME encryption failed');
         }
 
         return $message->withReplacedContent(new Part(

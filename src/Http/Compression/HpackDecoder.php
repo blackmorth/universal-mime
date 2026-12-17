@@ -90,7 +90,7 @@ final class HpackDecoder
     private function resize(int $size, bool $isStart): void
     {
         if (!$isStart || $size > $this->maxTableSize) {
-            throw new ParseException('Changement de taille de table HPACK interdit.');
+            throw new ParseException('HPACK table size change not allowed here.');
         }
         $this->dynamicTable->resize($size);
     }

@@ -75,6 +75,33 @@ final class MessageWriterTest extends TestCase
         $this->assertSame($raw, UniversalMime::write(UniversalMime::parse($raw)));
     }
 
+    /** RFC 9110 §8.6: 1xx, 204 and 304 never have a body, so their Content-Length is kept as is. */
+    #[DataProvider('statusesAndLengths')]
+    public function testContentLengthOfAnEmptyResponse(int $status, string $length): void
+    {
+        $message = new Message(
+            StartLine::response('HTTP', '1.1', $status, 'Reason'),
+            new HeaderBag([new Header('Content-Length', '1234')]),
+            Body::fromString(''),
+        );
+
+        $this->assertSame("HTTP/1.1 {$status} Reason\r\nContent-Length: {$length}\r\n\r\n", UniversalMime::write($message));
+    }
+
+    /** @return iterable<string, array{int, string}> */
+    public static function statusesAndLengths(): iterable
+    {
+        yield '100' => [100, '1234'];
+        yield '199' => [199, '1234'];
+        yield '200' => [200, '0'];
+        yield '203' => [203, '0'];
+        yield '204' => [204, '1234'];
+        yield '205' => [205, '0'];
+        yield '303' => [303, '0'];
+        yield '304' => [304, '1234'];
+        yield '305' => [305, '0'];
+    }
+
     #[DataProvider('encodingHeaders')]
     public function testEncodingsAreReapplied(string $headers, string $body): void
     {
@@ -99,7 +126,7 @@ final class MessageWriterTest extends TestCase
         return [
             'gzip' => ['Content-Encoding: gzip', $gzip],
             'gzip puis chunked' => ['Transfer-Encoding: gzip, chunked', $chunked],
-            'encodage inconnu' => ['Content-Encoding: gzip, br', 'opaque'],
+            'unknown encoding' => ['Content-Encoding: gzip, br', 'opaque'],
         ];
     }
 

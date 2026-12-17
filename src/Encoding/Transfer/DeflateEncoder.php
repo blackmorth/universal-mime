@@ -18,6 +18,6 @@ final class DeflateEncoder implements TransferEncoderInterface
     {
         $encoded = gzcompress($contents);
 
-        return $encoded === false ? throw new WriteException('Compression deflate impossible.') : $encoded;
+        return $encoded === false ? throw new WriteException('deflate compression failed.') : $encoded;
     }
 }

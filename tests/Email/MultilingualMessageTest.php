@@ -26,7 +26,7 @@ final class MultilingualMessageTest extends TestCase
     {
         yield '8.1 espagnol' => ['8.1', ['es'], 'Hola, el contenido'];
         yield '8.1 "en" finds en-GB' => ['8.1', ['en'], 'Hello, this message'];
-        yield '8.1 en-GB-oed raccourci en en-GB' => ['8.1', ['en-GB-oed'], 'Hello, this message'];
+        yield '8.1 en-GB-oed shortened to en-GB' => ['8.1', ['en-GB-oed'], 'Hello, this message'];
         yield '8.1 missing language: first translation' => ['8.1', ['de'], 'Hello, this message'];
         yield '8.1 second preference, truncated (RFC 4647 §3.4)' => ['8.1', ['de', 'es-MX'], 'Hola, el contenido'];
         yield '8.2 es-ES' => ['8.2', ['es-ES'], 'Hola, el contenido'];

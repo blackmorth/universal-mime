@@ -31,7 +31,7 @@ final class StreamedFile implements AttachmentSource
     ) {
         // A path coming from a user must not open a URL or a phar archive.
         if (str_contains($path, '://') || !is_file($path) || !is_readable($path)) {
-            throw new \RuntimeException("Fichier illisible : {$path}");
+            throw new \RuntimeException("Unreadable file: {$path}");
         }
         $this->name = $name ?? basename($path);
         $this->mediaType = $mediaType ?? MediaTypeGuesser::guessFile($path, $this->name);
@@ -56,7 +56,7 @@ final class StreamedFile implements AttachmentSource
     {
         $handle = @fopen($this->path, 'rb');
         if ($handle === false) {
-            throw new \RuntimeException("Fichier illisible : {$this->path}");
+            throw new \RuntimeException("Unreadable file: {$this->path}");
         }
 
         return new Body(new ResourceStream($handle));
